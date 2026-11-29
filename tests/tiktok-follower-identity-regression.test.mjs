@@ -19,6 +19,8 @@ test('TikTok follower status is read from nested connector envelopes',()=>{
   assert.equal(scope.read({data:{data:{userInfo:{followInfo:{followStatus:1}}}}},{}),true);
   assert.equal(scope.read({data:{data:{authorInfo:{followStatus:'FOLLOW_STATUS_FOLLOWING'}}}},{}),true);
   assert.equal(scope.read({data:{userInfo:{followStatus:'FOLLOW_STATUS_NOT_FOLLOW'}}},{}),false);
+  assert.equal(scope.read({data:{isFollower:false,data:{userInfo:{followInfo:{followStatus:1}}}}},{}),true,'positive nested follow metadata must override a stale outer false flag');
+  assert.equal(scope.read({data:{isFollowing:false,data:{authorInfo:{followStatus:'FOLLOW_STATUS_FOLLOWING'}}}},{}),true,'positive nested enum must override an outer false flag');
   assert.equal(scope.read({data:{userInfo:{}}},{}),null);
   assert.equal(scope.read({data:{user:{}}},{}),null);
 });
