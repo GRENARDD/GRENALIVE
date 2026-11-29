@@ -57,6 +57,11 @@ jobs:
           node -e "const p=require('./package.json');if(p.version!=='6.0.12')process.exit(1)"
           test -s index.html
           test -s chat.html
+          test -s chat-en-contexto.html
+          test -s chat-en-contexto-ranking.html
+          test -s contexto-spanish-engine.mjs
+          test -s contexto-semantic.mjs
+          test -s CONTEXTO-MODEL-NOTICE.md
           test -s grena-v4-live.js
           test -s 'design/reference/GRENA_LIVE_6_Premium_Interactivo_V4(3).html'
           node --test tests/chat-en-contexto-integration.test.mjs
@@ -118,7 +123,8 @@ jobs:
           GREÑA Live Desktop v6.0.12 — ESTABLE
 
           NOVEDAD PRINCIPAL:
-          - Chat en Contexto en español: palabra secreta aleatoria por partida, recepción de mensajes del multichat, ranking por proximidad y TOP WINS para OBS.
+          - Chat en Contexto en español: palabra secreta aleatoria por partida, recepción de mensajes del multichat, ranking por proximidad FastText SBWC local y TOP WINS para OBS.
+          - El modelo FastText SBWC (aprox. 802 MB comprimido) se descarga la primera vez que se usa y queda en caché local; no aumenta el tamaño del instalador.
           - Ventana independiente del juego, enlace OBS seleccionable y ranking TOP WINS.
           - La lectura TTS permanece independiente del juego.
 
