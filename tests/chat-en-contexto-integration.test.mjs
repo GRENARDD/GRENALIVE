@@ -114,7 +114,8 @@ test('el historial salta al tramo más reciente cuando caduca el cursor', async 
 });
 
 test('el JavaScript del juego se puede compilar sin errores de sintaxis', () => {
-  const match = game.match(/<script>([\\s\\S]*?)<\\/script>/);
-  assert.ok(match, 'El juego debe contener su script');
-  assert.doesNotThrow(() => new Script(match[1]));
+  const start = game.indexOf('<script>') + '<script>'.length;
+  const end = game.indexOf('</script>', start);
+  assert.ok(start >= '<script>'.length && end > start, 'El juego debe contener su script');
+  assert.doesNotThrow(() => new Script(game.slice(start, end)));
 });
