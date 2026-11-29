@@ -574,8 +574,8 @@ $("#launchContextGame")?.addEventListener("click",()=>{
   :"http://127.0.0.1:8787/chat-en-contexto.html";
  const popup=window.open(gameUrl,"grena-chat-en-contexto","popup=yes,width=1280,height=900,resizable=yes,scrollbars=yes");
  if(!popup||popup.closed){
-  // If Chromium/Electron blocks child windows, still open the game instead of doing nothing.
-  location.assign(gameUrl);
+  // Never replace the GREÑA Live main window: the game must stay in its own window.
+  alert("GREÑA no pudo abrir la ventana del juego. Permite las ventanas emergentes para GREÑA Live y vuelve a intentarlo.");
   return;
  }
  try{popup.focus()}catch{}
