@@ -15,6 +15,12 @@ test('TikTok follower status is read from nested connector envelopes',()=>{
   assert.equal(scope.read({data:{user:{followRole:1}}},{}),true);
   assert.equal(scope.read({data:{data:{user:{followRole:2}}}},{}),true);
   assert.equal(scope.read({data:{user:{isFollower:true}}},{}),true);
+  // TikTok WebcastChatMessage.UserIdentity is the authoritative relation to the LIVE creator.
+  assert.equal(scope.read({userIdentity:{isFollowerOfAnchor:true}},{}),true);
+  assert.equal(scope.read({userIdentity:{isFollowerOfAnchor:false}},{}),false);
+  assert.equal(scope.read({UserIdentity:{isMutualFollowingWithAnchor:true}},{}),true);
+  assert.equal(scope.read({data:{userIdentity:{isFollowerOfAnchor:true}}},{}),true);
+  assert.equal(scope.read({data:{userIdentity:{isFollowerOfAnchor:false}}},{}),false);
   assert.equal(scope.read({data:{user:{followRole:0}}},{}),false);
   assert.equal(scope.read({data:{data:{userInfo:{followInfo:{followStatus:1}}}}},{}),true);
   assert.equal(scope.read({data:{data:{authorInfo:{followStatus:'FOLLOW_STATUS_FOLLOWING'}}}},{}),true);
