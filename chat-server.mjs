@@ -487,7 +487,7 @@ const broadcast = data => {
   // no quede vacío hasta que llegue el siguiente mensaje. Esto es especialmente
   // útil para OBS, que puede recargar la Fuente de navegador en cualquier momento.
   if (data?.type === 'chat' && ['tiktok','twitch','kick','youtube'].includes(String(data?.platform||'').toLowerCase())) {
-    const item = {...data, _historyId: data._historyId || `${Date.now()}-${Math.random().toString(36).slice(2,9)}`, _historyCursor: `${CHAT_HISTORY_EPOCH}.${++chatHistorySequence}`};
+    const item = {...data, receivedAt: Number(data.receivedAt)||Date.now(), _historyId: data._historyId || `${Date.now()}-${Math.random().toString(36).slice(2,9)}`, _historyCursor: `${CHAT_HISTORY_EPOCH}.${++chatHistorySequence}`};
     recentChatHistory.push(item);
     if (recentChatHistory.length > CHAT_HISTORY_LIMIT) recentChatHistory.splice(0, recentChatHistory.length - CHAT_HISTORY_LIMIT);
     data = item;
@@ -2802,7 +2802,7 @@ const server =
           const limit=Math.max(1,Math.min(300,Number(url.searchParams.get('limit')||300)||300));
           const found=after?recentChatHistory.findIndex(item=>item._historyCursor===after):-1;
           const gap=!!after&&found<0;
-          const start=!after?Math.max(0,recentChatHistory.length-limit):found>=0?found+1:0;
+          const start=gap?Math.max(0,recentChatHistory.length-limit):!after?Math.max(0,recentChatHistory.length-limit):found>=0?found+1:0;
           const messages=recentChatHistory.slice(start,start+limit);
           const cursor=messages.length?messages[messages.length-1]._historyCursor:(gap?'':after);
           response.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});

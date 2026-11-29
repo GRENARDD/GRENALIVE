@@ -568,15 +568,14 @@ pg(6,"🎮 Juegos","Dinámicas conectadas al chat real de TikTok, Twitch, Kick y
 <div class="card"><h3>Conectar Minecraft Bedrock PC</h3><small>Abre el chat de Minecraft con permisos de operador y pega el comando una vez por sesión.</small><div class="code" style="margin:10px 0">/connect ws://127.0.0.1:19135</div><button class="btn go" data-copy-near="1">Copiar comando</button><p class="m" style="font-size:12.5px">Puente listo · todavía no conectado.</p></div></div>
 <div class="g2"><div class="card"><h3>Jugar con amigos</h3><small>Sala GREÑA ID central: sin sala creada</small><label class="fld" style="margin:10px 0">Tu gamertag de Minecraft<input placeholder="Ejemplo: Sr Omi1524"></label><button class="btn go" data-v4-action="minecraft-save-gamertag">Guardar jugador</button><label class="fld" style="margin:10px 0">GREÑA ID de tu amigo<input placeholder="Usuario GREÑA ID"></label><button class="btn" data-v4-action="minecraft-invite">Enviar invitación</button></div>
 <div class="card"><h3>Votación activa</h3><p class="m">No hay votación activa.</p><div style="height:10px;border-radius:9px;background:var(--s2);margin:8px 0 18px"></div><h3>Resultados recientes</h3><p class="m">—</p></div></div>`);
-// Fallback seguro: si Electron bloquea el popup, abrir el juego en esta misma ventana.
 $("#launchContextGame")?.addEventListener("click",()=>{
  const gameUrl=location.protocol==="http:"||location.protocol==="https:"
   ?new URL("/chat-en-contexto.html",location.href).href
   :"http://127.0.0.1:8787/chat-en-contexto.html";
  const popup=window.open(gameUrl,"grena-chat-en-contexto","popup=yes,width=1280,height=900,resizable=yes,scrollbars=yes");
  if(!popup||popup.closed){
-  // If Chromium/Electron blocks child windows, still open the game instead of doing nothing.
-  location.assign(gameUrl);
+  // Never replace the GREÑA Live main window: the game must stay in its own window.
+  alert("GREÑA no pudo abrir la ventana del juego. Permite las ventanas emergentes para GREÑA Live y vuelve a intentarlo.");
   return;
  }
  try{popup.focus()}catch{}
