@@ -1,4 +1,4 @@
-# Gate de publicación: instalar v6.0.11, actualizar EN EL MISMO DIRECTORIO
+# Gate de publicación: instalar v6.0.10, actualizar EN EL MISMO DIRECTORIO
 # con el instalador compilado v6.0.11 y comprobar la persistencia de APPDATA.
 # Se ejecuta exclusivamente en un Windows runner efímero de GitHub Actions.
 $ErrorActionPreference='Stop'
@@ -51,7 +51,7 @@ Install-Silent $oldSetup $oldVersion
 $installedExe=Join-Path $install 'GREÑA LIVE.exe'
 $appPackage=Join-Path $install 'resources\app\package.json'
 if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.10 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
-if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.11 no dejó package.json en resources/app.'}
+if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.10 no dejó package.json en resources/app.'}
 if((Get-Content $appPackage -Raw -Encoding UTF8|ConvertFrom-Json).version -ne $oldVersion){
  throw 'El instalador 6.0.10 no contiene la versión 6.0.10.'
 }
