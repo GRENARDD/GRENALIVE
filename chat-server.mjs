@@ -2802,7 +2802,7 @@ const server =
           const limit=Math.max(1,Math.min(300,Number(url.searchParams.get('limit')||300)||300));
           const found=after?recentChatHistory.findIndex(item=>item._historyCursor===after):-1;
           const gap=!!after&&found<0;
-          const start=!after?Math.max(0,recentChatHistory.length-limit):found>=0?found+1:0;
+          const start=gap?Math.max(0,recentChatHistory.length-limit):!after?Math.max(0,recentChatHistory.length-limit):found>=0?found+1:0;
           const messages=recentChatHistory.slice(start,start+limit);
           const cursor=messages.length?messages[messages.length-1]._historyCursor:(gap?'':after);
           response.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
