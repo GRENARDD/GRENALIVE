@@ -47,7 +47,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 <script>
 (()=> {
 const $=id=>document.getElementById(id),platforms=['tiktok','twitch','kick','youtube'];
-let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),rounds=0,queue=[],roundHistory=[],roundId=0;
+let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),rounds=0,queue=[],roundHistory=[],roundId=0,pollCursor='',pollBusy=false,processedMessageIds=new Set(),pollTimer=null;
 const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(ok,msg){$('led').classList.toggle('on',ok);$('connection').textContent=msg}
@@ -56,6 +56,26 @@ socket.addEventListener('open',()=>status(true,'Multichat conectado'));
 socket.addEventListener('message',e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='chat')onChat(d)});
 socket.addEventListener('close',()=>{status(false,'Reconectando multichat…');retry=setTimeout(connect,1500)});
 socket.addEventListener('error',()=>{try{socket.close()}catch{}})}catch{retry=setTimeout(connect,2000)}}
+async function pollChat(){
+ if(pollBusy)return;
+ pollBusy=true;
+ try{
+  let more=true,pages=0;
+  while(more&&pages<6){
+   const u=new URL('/api/chat/live-messages',location.href);
+   if(pollCursor)u.searchParams.set('after',pollCursor);
+   u.searchParams.set('limit','300');
+   const r=await fetch(u,{cache:'no-store',credentials:'same-origin'});
+   if(!r.ok)break;
+   const d=await r.json();
+   for(const m of d.messages||[])onChat(m);
+   if(d.cursor)pollCursor=d.cursor;
+   more=!!d.more;pages++;
+   if(d.gap&&!d.cursor)break;
+  }
+  if(socket?.readyState!==WebSocket.OPEN)status(true,'Multichat · respaldo HTTP activo');
+ }catch{}finally{pollBusy=false}
+}
 function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,h='']=x.split('|');return {word:normalize(w),hint:h.trim()}}).filter(x=>normalize(x.word)&&!normalize(x.word).includes(' ')&&normalize(x.hint))}
 async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
 async function loadRanking(){try{const r=await fetch('/api/contexto/ranking',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();for(const x of d.entries||[])if(x.name)wins.set(x.name,Number(x.wins)||0);drawRanking()}catch{}}
@@ -101,6 +121,7 @@ function endRound(kind,winner=''){
  // La partida queda cerrada. Los mensajes se ignoran hasta iniciar otra.
 }
 async function startRound(){
+ await pollChat();
  const q=parseQueue();
  if(!q.length){$('roundState').textContent='Añade palabras y pistas con formato palabra|pista';return}
  const randomIndex=Math.floor(Math.random()*q.length),item=q[randomIndex];
@@ -124,6 +145,8 @@ async function startRound(){
  clearInterval(clock);clock=setInterval(updateTimer,1000);updateTimer();
 }
 function onChat(m){
+ const messageId=String(m._historyId||m.messageId||m.message_id||m.id||'');
+ if(messageId){if(processedMessageIds.has(messageId))return;processedMessageIds.add(messageId);if(processedMessageIds.size>5000)processedMessageIds.delete(processedMessageIds.values().next().value)}
  if(!active||!platforms.includes(String(m.platform||'').toLowerCase()))return;
  const p=String(m.platform||'').toLowerCase(),checkbox=document.querySelector('[data-platform="'+p+'"]');
  if(!checkbox?.checked)return;
@@ -142,6 +165,6 @@ $('start').addEventListener('click',startRound);$('surrender').addEventListener(
 $('copyObs').addEventListener('click',async()=>{const u=new URL(location.href);u.searchParams.set('overlay','1');const tokenResponse=await fetch('/api/obs-token',{credentials:'same-origin'});const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.token)throw new Error('No se pudo generar el token privado de OBS');u.searchParams.set('obs',tokenData.token);$('obsUrl').value=u.href;try{await navigator.clipboard.writeText(u.href);$('copyObs').textContent='Enlace copiado'}catch{$('obsUrl').focus();$('obsUrl').select();try{document.execCommand('copy');$('copyObs').textContent='Enlace copiado'}catch{$('copyObs').textContent='Selecciona el enlace para copiarlo'}}});
 $('backToApp').addEventListener('click',()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch{}location.href='/'});
 if(new URLSearchParams(location.search).get('overlay')==='1'){document.body.classList.add('overlay');$('copyObs').hidden=true;$('backToApp').hidden=true}
-connect();loadRanking();
+connect();loadRanking();pollChat();pollTimer=setInterval(pollChat,1200);
 })();
 </script></body></html>
