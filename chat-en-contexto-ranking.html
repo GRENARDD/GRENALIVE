@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>CHAT EN CONTEXTO · TOP WINS</title>
+<style>
+:root{color-scheme:dark;--gold:#f4c96b;--gold2:#fff0bd;--violet:#9c78ff;--cyan:#62dcff;--text:#fff8eb;--muted:#b8aec9;font:600 16px Inter,Segoe UI,Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:var(--text)}
+.stage{width:100%;height:100%;padding:24px;display:flex;align-items:center;justify-content:center}
+.board{position:relative;width:min(100%,1050px);padding:24px 28px 28px;border:1px solid #d8b5ff45;border-radius:26px;background:linear-gradient(145deg,#120c24ed,#090b18e8 72%);box-shadow:0 18px 65px #0007,0 0 35px #8053ff20;overflow:hidden;isolation:isolate}
+.board:before{content:"";position:absolute;inset:-2px;background:radial-gradient(ellipse at 12% 0,#8c5aff32,transparent 48%),radial-gradient(ellipse at 100% 100%,#e6ad4d24,transparent 45%);z-index:-1}
+.header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px}.crown{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#4b3178,#201633);border:1px solid #d6b0ff55;font-size:24px;box-shadow:0 0 22px #9b70ff33}
+.kicker{font-size:10px;letter-spacing:.22em;color:#c8b3ff;font-weight:900}.title{font-size:26px;font-weight:1000;letter-spacing:.04em;margin-top:2px}.title span{color:var(--gold)}
+.live{font-size:10px;letter-spacing:.14em;color:#78efc0;border:1px solid #55dca34d;background:#1b8e5920;padding:8px 11px;border-radius:99px}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:12px;min-height:194px;padding:10px 4px 18px}
+.pod{position:relative;text-align:center;min-width:0;animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.pod:nth-child(1){order:2}.pod:nth-child(2){order:1}.pod:nth-child(3){order:3}
+.avatar{width:54px;height:54px;margin:0 auto 9px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:1000;color:#25152d;background:linear-gradient(145deg,#f6d98a,#a87bff);border:2px solid #ffffff99;box-shadow:0 0 25px #a27cff45}
+.pod.first .avatar{width:68px;height:68px;font-size:23px;background:linear-gradient(145deg,#fff0ac,#e3a82c);box-shadow:0 0 30px #ffc95d70}
+.name{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000}.wins{font-size:12px;color:var(--gold2);margin-top:4px;font-weight:800}
+.pillar{margin-top:10px;border:1px solid #ffffff18;border-radius:14px 14px 7px 7px;padding:12px 6px 10px;background:linear-gradient(180deg,#9c78ff26,#ffffff08);font-size:22px;font-weight:1000;color:#e9dfff}
+.first .pillar{height:80px;background:linear-gradient(180deg,#f5c85d50,#9d6dff18);border-color:#f5ce6d70;color:#ffe8a2}
+.second .pillar{height:58px}.third .pillar{height:43px}
+.list{display:grid;gap:7px;margin-top:8px}
+.item{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 13px;border-radius:12px;background:linear-gradient(90deg,#ffffff0d,#ffffff05);border:1px solid #ffffff10;transition:transform .55s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s;animation:slidein .45s both}
+.item.up{background:linear-gradient(90deg,#7c50c944,#ffffff08);border-color:#c49bff99;box-shadow:0 0 22px #8d5aff24}
+.pos{font-size:14px;font-weight:1000;color:#c6b7e8;text-align:center}.player{font-size:14px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.count{font-size:13px;color:var(--gold2);font-weight:1000;white-space:nowrap}.change{font-size:9px;font-weight:1000;color:#7df0b9;letter-spacing:.08em;min-width:55px;text-align:right}
+.empty{text-align:center;padding:34px 12px;color:var(--muted);font-size:13px}
+.footer{display:flex;justify-content:space-between;align-items:center;margin-top:15px;color:#a99cbd;font-size:9px;letter-spacing:.13em;text-transform:uppercase}
+.spark{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffe8a2;box-shadow:0 0 12px #ffcf5c;pointer-events:none;animation:spark 1.3s ease-out forwards}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes slidein{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0)}}
+@media(max-width:600px){.stage{padding:8px}.board{padding:15px;border-radius:18px}.title{font-size:19px}.podium{min-height:145px;gap:6px}.avatar{width:43px;height:43px}.pod.first .avatar{width:54px;height:54px}.name{font-size:11px}.pillar{font-size:18px}.item{grid-template-columns:28px minmax(0,1fr) auto auto;padding:8px;gap:7px}.player{font-size:11px}.count{font-size:11px}.change{font-size:8px;min-width:38px}.footer{font-size:8px}}
+</style></head><body><main class="stage"><section class="board" id="board">
+<header class="header"><div class="brand"><div class="crown">♛</div><div><div class="kicker">RANKING DEL DIRECTO</div><div class="title">TOP <span>WINS</span></div></div></div><div class="live">● EN VIVO</div></header>
+<div class="podium" id="podium"></div><div class="list" id="list"></div><div class="empty" id="empty">La clasificación aparecerá cuando alguien gane una ronda.</div>
+<footer class="footer"><span>CHAT EN CONTEXTO</span><span id="updated">ESPERANDO RESULTADOS</span></footer></section></main>
+<script>
+(()=>{const params=new URLSearchParams(location.search),token=params.get('obs')||'';let previous=new Map(),lastSignature='';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function spark(){const b=document.getElementById('board');for(let i=0;i<18;i++){const s=document.createElement('i');s.className='spark';s.style.left=(8+Math.random()*84)+'%';s.style.top=(12+Math.random()*76)+'%';s.style.setProperty('--dx',(Math.random()*150-75)+'px');s.style.setProperty('--dy',(Math.random()*-130-20)+'px');b.append(s);setTimeout(()=>s.remove(),1400)}}
+function render(data){const rows=Array.isArray(data.entries)?data.entries.slice(0,10):[];rows.sort((a,b)=>Number(b.wins)-Number(a.wins)||String(a.name).localeCompare(String(b.name)));const sig=rows.map(x=>x.name+':'+x.wins).join('|');if(sig===lastSignature)return;lastSignature=sig;
+const moved=new Set(rows.filter((x,i)=>previous.has(x.name)&&i<previous.get(x.name)).map(x=>x.name));
+const podium=document.getElementById('podium'),list=document.getElementById('list'),empty=document.getElementById('empty');
+const medals=['👑','🥈','🥉'];const order=[0,1,2];podium.innerHTML=rows.length?order.filter(i=>rows[i]).map(i=>{const x=rows[i],cls=i===0?'first':i===1?'second':'third';return '<div class="pod '+cls+'"><div class="avatar">'+(i===0?'♛':esc(String(x.name).slice(0,1).toUpperCase()))+'</div><div class="name">'+esc(x.name)+'</div><div class="wins">'+Number(x.wins)+' WIN'+(Number(x.wins)===1?'':'S')+'</div><div class="pillar">'+medals[i]+'</div></div>'}).join(''):'';
+list.innerHTML=rows.slice(3).map((x,j)=>{const pos=j+4,up=moved.has(x.name);return '<div class="item '+(up?'up':'')+'"><div class="pos">#'+pos+'</div><div class="player">'+esc(x.name)+'</div><div class="count">'+Number(x.wins)+' WINS</div><div class="change">'+(up?'▲ SUBIÓ':'')+'</div></div>'}).join('');
+empty.style.display=rows.length?'none':'block';document.getElementById('updated').textContent=rows.length?'ACTUALIZADO EN VIVO':'ESPERANDO RESULTADOS';
+if(moved.size||rows.length&&previous.size===0)spark();previous=new Map(rows.map((x,i)=>[x.name,i]));
+}
+async function poll(){try{const r=await fetch('/api/contexto/ranking'+(token?'?obs='+encodeURIComponent(token):''),{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('No autorizado');render(await r.json())}catch{}}
+poll();setInterval(poll,1400);
+})();
+</script></body></html>
