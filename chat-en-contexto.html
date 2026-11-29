@@ -49,7 +49,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 (()=> {
 const $=id=>document.getElementById(id),platforms=['tiktok','twitch','kick','youtube'];
 let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),rounds=0,queue=[],roundHistory=[],roundId=0;
-const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim().replace(/\\s+/g,' ');
+const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(ok,msg){$('led').classList.toggle('on',ok);$('connection').textContent=msg}
 function connect(){clearTimeout(retry);try{const obsToken=new URLSearchParams(location.search).get('obs')||'';const wsUrl=(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/chat-ws'+(obsToken?'?obs='+encodeURIComponent(obsToken):'');socket=new WebSocket(wsUrl);
