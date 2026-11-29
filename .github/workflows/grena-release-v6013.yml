@@ -123,18 +123,14 @@ jobs:
           GREÑA Live Desktop v6.0.13 — ESTABLE
 
           NOVEDADES Y CORRECCIONES:
-- Filtro TikTok «Solo seguidores»: amplía la lectura de metadatos de seguimiento anidados y estados enumerados para reconocer seguidores reales sin tratar estados desconocidos como seguidores.
-- Chat en Contexto: «Abrir juego» abre una ventana nativa independiente de Electron y no depende de los permisos de ventanas emergentes del navegador interno.
-- Se conservan las funciones y el diseño Premium V4 negro y dorado, las cuentas GREÑA ID, ajustes, licencias, widgets OBS y alertas.
-
-SIN CAMBIOS DE DISEÑO:
-          - Se mantiene el Centro de mando Premium V4 negro y dorado, los contadores transparentes y los cuatro canales.
-          - Se mantienen las cuentas GREÑA ID, voces, ajustes, licencias, widgets OBS y alertas del usuario.
+          - Filtro TikTok «Solo seguidores»: amplía la lectura de metadatos de seguimiento anidados y estados enumerados para reconocer seguidores reales sin tratar estados desconocidos como seguidores.
+          - Chat en Contexto: «Abrir juego» abre una ventana nativa independiente de Electron y no depende de los permisos de ventanas emergentes del navegador interno.
+          - Se conservan las funciones y el diseño Premium V4 negro y dorado, las cuentas GREÑA ID, ajustes, licencias, widgets OBS y alertas.
 
           VALIDACIÓN:
           - Publicación condicionada al resultado satisfactorio de GitHub Actions en Windows, suite Node y pruebas de empaquetado.
           - Comprobación de actualización real de la versión oficial 6.0.12 a 6.0.13 conservando archivos por perfil y configuración local.
-          - La recepción efectiva de comentarios y espectadores requiere un LIVE real en un canal YouTube vinculado. Si YouTube oculta concurrentViewers, el programa no inventa el valor.
+          - El filtro de seguidores debe confirmarse también en un TikTok LIVE real, porque los metadatos disponibles dependen de los eventos que entregue TikTok.
           - Puede aparecer SmartScreen si el instalador no tiene firma de editor reconocida.
           EOF
           gh release create "v$VERSION" dist-release/GRENA.LIVE.Setup.6.0.13.exe dist-release/latest.yml dist-release/SHA256SUMS.txt \
