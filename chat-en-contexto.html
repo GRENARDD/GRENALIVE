@@ -47,7 +47,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 <script>
 (()=> {
 const $=id=>document.getElementById(id),platforms=['tiktok','twitch','kick','youtube'];
-let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),queue=[],roundHistory=[],roundId=0,pollCursor='',pollBusy=false,processedMessageIds=new Set(),pollTimer=null;
+let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),queue=[],roundHistory=[],roundId=0,pollCursor='',pollTask=null,processedMessageIds=new Set(),pollTimer=null;
 const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(ok,msg){$('led').classList.toggle('on',ok);$('connection').textContent=msg}
@@ -56,25 +56,27 @@ socket.addEventListener('open',()=>status(true,'Multichat conectado'));
 socket.addEventListener('message',e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='chat')onChat(d)});
 socket.addEventListener('close',()=>{status(false,'Reconectando multichat…');retry=setTimeout(connect,1500)});
 socket.addEventListener('error',()=>{try{socket.close()}catch{}})}catch{retry=setTimeout(connect,2000)}}
-async function pollChat(){
- if(pollBusy)return;
- pollBusy=true;
- try{
-  let more=true,pages=0;
-  while(more&&pages<6){
-   const u=new URL('/api/chat/live-messages',location.href);
-   if(pollCursor)u.searchParams.set('after',pollCursor);
-   u.searchParams.set('limit','300');
-   const r=await fetch(u,{cache:'no-store',credentials:'same-origin'});
-   if(!r.ok)break;
-   const d=await r.json();
-   for(const m of d.messages||[])onChat(m);
-   if(d.cursor)pollCursor=d.cursor;
-   more=!!d.more;pages++;
-   if(d.gap&&!d.cursor)break;
-  }
-  if(socket?.readyState!==WebSocket.OPEN)status(true,'Multichat · respaldo HTTP activo');
- }catch{}finally{pollBusy=false}
+function pollChat(){
+ if(pollTask)return pollTask;
+ pollTask=(async()=>{
+  try{
+   let more=true,pages=0;
+   while(more&&pages<6){
+    const u=new URL('/api/chat/live-messages',location.href);
+    if(pollCursor)u.searchParams.set('after',pollCursor);
+    u.searchParams.set('limit','300');
+    const r=await fetch(u,{cache:'no-store',credentials:'same-origin'});
+    if(!r.ok)break;
+    const d=await r.json();
+    for(const m of d.messages||[])onChat(m);
+    if(d.cursor)pollCursor=d.cursor;
+    more=!!d.more;pages++;
+    if(d.gap&&!d.cursor)break;
+   }
+   if(socket?.readyState!==WebSocket.OPEN)status(true,'Multichat · respaldo HTTP activo');
+  }catch{}
+ })().finally(()=>{pollTask=null});
+ return pollTask;
 }
 function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,h='']=x.split('|');return {word:normalize(w),hint:h.trim()}}).filter(x=>normalize(x.word)&&!normalize(x.word).includes(' ')&&normalize(x.hint))}
 async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
@@ -148,6 +150,7 @@ function onChat(m){
  const messageId=String(m._historyId||m.messageId||m.message_id||m.id||'');
  if(messageId){if(processedMessageIds.has(messageId))return;processedMessageIds.add(messageId);if(processedMessageIds.size>5000)processedMessageIds.delete(processedMessageIds.values().next().value)}
  if(!active||!platforms.includes(String(m.platform||'').toLowerCase()))return;
+ const receivedAt=Number(m.receivedAt||0);if(receivedAt&&receivedAt<startedAt)return;
  const p=String(m.platform||'').toLowerCase(),checkbox=document.querySelector('[data-platform="'+p+'"]');
  if(!checkbox?.checked)return;
  const raw=String(m.text||m.message||m.comment||m.content||'').trim(),word=normalize(raw);
