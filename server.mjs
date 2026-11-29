@@ -20,6 +20,7 @@ import { normalizeCustomRules, normalizeCustomRule, findCustomRule } from './cus
 import { makeLicensing } from './grena-licensing.mjs';
 import { oauthCallbackBelongsToProfile } from './oauth-callback-ownership.mjs';
 import ownerFishVault from './fish-owner-vault.cjs';
+import { requestJinaEmbeddings, cosineSimilarity } from './contexto-semantic.mjs';
 const {readOwnerFishKeys,storeOwnerFishKey}=ownerFishVault;
 
 // GREÑA 3.1.7: evita los fallbacks premium de EulerStream para resolver Room ID / estado LIVE.
@@ -2166,6 +2167,15 @@ const PUBLIC_GET=new Set(['/health','/api/account/me','/api/account/recovery/sta
 const PUBLIC_GET_CLOUD=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite']);
 const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
 let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
+const contextoSemanticCache=new Map(),contextoSemanticRate=new Map();
+async function contextoEmbedding(word){
+  const key=String(word||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('es').trim();
+  const cached=contextoSemanticCache.get(key);if(cached&&Date.now()-cached.at<12*60*60*1000)return cached.vector;
+  const [vector]=await requestJinaEmbeddings([String(word).trim()]);
+  contextoSemanticCache.set(key,{vector,at:Date.now()});
+  if(contextoSemanticCache.size>5000)contextoSemanticCache.delete(contextoSemanticCache.keys().next().value);
+  return vector;
+}
 const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html']);
 const PUBLIC_POST=new Set(['/api/mobile/pair/consume','/api/account/register','/api/account/login','/api/account/logout','/api/account/recovery/request','/api/account/recovery/reset','/api/app/window-heartbeat','/api/app/window-closing','/webhooks/kick','/api/twitch/token','/api/viewers/test']);
 const LOCAL_HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
@@ -2456,7 +2466,18 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    const entries=contextoRankingState.ownerId===ownerId?contextoRankingState.entries:[];
    return json(res,200,{ok:true,entries,updatedAt:contextoRankingState.updatedAt});
  }
- if(pathname==='/api/contexto/ranking'&&req.method==='POST'){
+ if(pathname==='/api/contexto/semantic'&&req.method==='POST'){
+    const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+    const now=Date.now(),rate=contextoSemanticRate.get(String(owner.id))||[];
+    const recent=rate.filter(t=>now-t<60000);if(recent.length>=50)return json(res,429,{ok:false,error:'Límite temporal de análisis alcanzado. Inténtalo en un minuto.'});
+    let body;try{body=JSON.parse(await readBody(req,4096)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+    const secret=String(body.secret||'').trim(),guess=String(body.guess||'').trim();
+    if(!secret||!guess||secret.length>60||guess.length>60||/[\\r\\n]/.test(secret+guess))return json(res,400,{ok:false,error:'Palabra secreta o intento no válido.'});
+    contextoSemanticRate.set(String(owner.id),[...recent,now]);
+    try{const [secretVector,guessVector]=await Promise.all([contextoEmbedding(secret),contextoEmbedding(guess)]);return json(res,200,{ok:true,similarity:Number(cosineSimilarity(secretVector,guessVector).toFixed(5)),metric:'cosine-similarity'});}
+    catch(error){const status=error.statusCode===401||error.statusCode===403?502:(error.statusCode||503);return json(res,status,{ok:false,error:error.code==='JINA_NOT_CONFIGURED'?'Falta configurar JINA_API_KEY en el servidor.':'No se pudo consultar Jina Embeddings.',detail:String(error.message||error).slice(0,300)});}
+  }
+  if(pathname==='/api/contexto/ranking'&&req.method==='POST'){
    const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
    let body;try{body=JSON.parse(await readBody(req,8192)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
    const input=Array.isArray(body.entries)?body.entries:[];
