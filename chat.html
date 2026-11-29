@@ -3113,7 +3113,7 @@ function convertEmojisAndLimit(text){
 // velocidad ni el resto de las palabras del usuario.
 function shortenRepeatedLaughsForVoice(input=''){
   const original=String(input??'');
-  const laugh=/(^|[^\p{L}\p{N}_@#])((?:[jh][aeiou]+){2,}|(?:xd){2,}|xd{2,}|k{3,}|(?:ha[,\s]+){1,}ha|(?:ja[,\s]+){1,}ja|(?:je[,\s]+){1,}je)(?=$|[^\p{L}\p{N}_])/giu;
+  const laugh=/(^|[^\p{L}\p{N}_@#])((?:[jh][aeiou]+){3,}|(?:xd){3,}|xd{3,}|k{3,}|(?:ha[,\s]+){2,}ha|(?:ja[,\s]+){2,}ja|(?:je[,\s]+){2,}je)(?=$|[^\p{L}\p{N}_])/giu;
   return original.replace(laugh,(whole,prefix,sequence,offset,full)=>{
     const sinceSpace=full.slice(Math.max(0,offset-250),offset+prefix.length).split(/\s/).pop()||'';
     if(/(?:https?:\/\/|www\.)[^\s]*$/i.test(sinceSpace))return whole;
