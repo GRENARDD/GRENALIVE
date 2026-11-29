@@ -2484,6 +2484,10 @@ function isUserAllowed(m){
   }
 
   if(mode === 'followers'){
+    // TikTok: read messages when relationship metadata is unavailable; only
+    // suppress when TikTok explicitly confirms the author is not a follower.
+    // This avoids silently dropping legitimate followers on incomplete events.
+    if(platform === 'tiktok') return m.isFollower !== false;
     return m.isFollower === true;
   }
   if(mode === 'subscribers'){
