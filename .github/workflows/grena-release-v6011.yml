@@ -1,57 +1,29 @@
 name: GREÑA · Publicar Desktop v6.0.11 estable
 on:
-  push:
+  workflow_run:
+    workflows:
+      - GREÑA LIVE Desktop (kit de integración)
+    types:
+      - completed
     branches:
       - main
-    paths:
-      - 'package.json'
-      - 'index.html'
-      - 'server.mjs'
-      - 'grena-v4-live.js'
-      - 'chat-en-contexto.html'
-      - 'chat-en-contexto-ranking.html'
-      - 'contexto-spanish-engine.mjs'
-      - 'desktop-build/**'
-      - 'tests/**'
-      - '.github/workflows/grena-desktop-from-kit.yml'
-      - '.github/workflows/grena-release-v6011.yml'
 permissions:
   contents: write
   actions: read
 jobs:
   release:
     # Publish only after the exact V4 PR is merged and the main Windows CI succeeds.
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       VERSION: '6.0.11'
+      TESTED_RUN: ${{ github.event.workflow_run.id }}
+      TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v5
         with:
           ref: main
-      - name: Wait for successful Windows build for this exact commit
-        id: wait_windows_build
-        shell: bash
-        run: |
-          set -euo pipefail
-          run_id=''
-          for attempt in $(seq 1 90); do
-            runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow grena-desktop-from-kit.yml --branch main --commit "$GITHUB_SHA" --json databaseId,status,conclusion --limit 20)"
-            run_id="$(jq -r '.[0].databaseId // empty' <<< "$runs")"
-            if [[ -n "$run_id" ]]; then
-              read -r status conclusion < <(gh run view "$run_id" --repo "$GITHUB_REPOSITORY" --json status,conclusion --jq '[.status,.conclusion] | @tsv')
-              echo "Windows run $run_id: $status / $conclusion"
-              if [[ "$status" == 'completed' ]]; then
-                [[ "$conclusion" == 'success' ]] || { echo 'La compilación Windows de este commit falló; no se publicará.'; exit 1; }
-                echo "TESTED_RUN=$run_id" >> "$GITHUB_ENV"
-                echo "TESTED_SHA=$GITHUB_SHA" >> "$GITHUB_ENV"
-                exit 0
-              fi
-            fi
-            sleep 10
-          done
-          echo 'No terminó la compilación Windows del commit exacto dentro del tiempo permitido.'
-          exit 1
       - name: Skip when v6.0.11 is already official
         id: existing_release
         shell: bash
