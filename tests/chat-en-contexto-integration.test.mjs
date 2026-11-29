@@ -27,7 +27,7 @@ test('el juego solo acepta una palabra española y descarta frases, números y m
 test('la ronda bloquea duplicados, detecta la palabra exacta y conserva ranking de sesión', () => {
   assert.ok(game.includes('seen.has(word)'));
   assert.ok(game.includes('normalize(secret)===word'));
-  assert.ok(game.includes('const wins=new Map()'));
+  assert.ok(game.includes('wins=new Map()'));
   assert.ok(game.includes('Ranking del directo'));
 });
 
