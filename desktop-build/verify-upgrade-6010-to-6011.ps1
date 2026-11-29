@@ -3,11 +3,11 @@
 # Se ejecuta exclusivamente en un Windows runner efímero de GitHub Actions.
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
-$oldVersion='6.0.11'
+$oldVersion='6.0.10'
 $newVersion='6.0.11'
 $work=Join-Path $env:RUNNER_TEMP 'grena-upgrade-6010-to-6011'
 $install=Join-Path $work 'Installed'
-$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.11.exe'
+$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.10.exe'
 $userdata=Join-Path $env:APPDATA 'GREÑA LIVE PRO'
 $checkpoint=Join-Path $userdata 'profiles\ci-upgrade-preservation'
 $files=@{
@@ -50,12 +50,12 @@ if((Get-Item $oldSetup).Length -lt 60010000){throw 'El instalador anterior está
 Install-Silent $oldSetup $oldVersion
 $installedExe=Join-Path $install 'GREÑA LIVE.exe'
 $appPackage=Join-Path $install 'resources\app\package.json'
-if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.11 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
+if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.10 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
 if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.11 no dejó package.json en resources/app.'}
 if((Get-Content $appPackage -Raw -Encoding UTF8|ConvertFrom-Json).version -ne $oldVersion){
- throw 'El instalador 6.0.11 no contiene la versión 6.0.11.'
+ throw 'El instalador 6.0.10 no contiene la versión 6.0.10.'
 }
-Assert-ProfilePreserved '6.0.11'
+Assert-ProfilePreserved '6.0.10'
 $latest=Get-ChildItem -Path (Join-Path (Get-Location) 'dist') -File -Filter "*6.0.11.exe"
 if(@($latest).Count -ne 1){throw "Esperaba un solo instalador v6.0.11, encontrados: $(@($latest).Count)"}
 Install-Silent (@($latest)[0].FullName) $newVersion
@@ -68,4 +68,4 @@ foreach($mod in @('universalify','fs-extra','electron-updater')){
  if(!(Test-Path -LiteralPath $modulePath)){throw "Dependencia ausente tras actualizar: $mod"}
 }
 Assert-ProfilePreserved '6.0.11'
-Write-Host 'OK: instalación real 6.0.11 -> 6.0.11; código y dependencias nuevos; datos persistentes intactos.'
+Write-Host 'OK: instalación real 6.0.10 -> 6.0.11; código y dependencias nuevos; datos persistentes intactos.'
