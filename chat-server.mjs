@@ -727,10 +727,13 @@ function getTikTokFollowerStatus(data, user) {
     const record=queue.shift();
     if(!record||typeof record!=='object'||seen.has(record))continue;
     seen.add(record);
-    for(const flag of [record.isFollower,record.is_follower,record.isFollowing,record.is_following]){
+    // WebcastChatMessage puede incluir UserIdentity, que expresa la relación
+    // directamente respecto al creador (no respecto a otras cuentas).
+    for(const flag of [record.isFollower,record.is_follower,record.isFollowing,record.is_following,record.isFollowerOfAnchor,record.is_follower_of_anchor]){
       if(flag===true||flag===1||flag==='1'||String(flag).toLowerCase()==='true')return true;
       if(flag===false||flag===0||flag==='0'||String(flag).toLowerCase()==='false')sawNegative=true;
     }
+    if(record.isMutualFollowingWithAnchor===true||record.is_mutual_following_with_anchor===true)return true;
     const rawRole=record.followRole??record.follow_role??record.followStatus??record.follow_status;
     if(rawRole!==undefined&&rawRole!==null&&rawRole!==''){
       const role=Number(rawRole);
@@ -741,7 +744,7 @@ function getTikTokFollowerStatus(data, user) {
       if(/NOT_FOLLOW|UNFOLLOW|FOLLOW_STATUS_NONE|FOLLOW_STATUS_UNFOLLOW/.test(label))sawNegative=true;
     }
     for(const [key,value] of Object.entries(record)){
-      if(value&&typeof value==='object'&&/^(user|userinfo|author|authorinfo|data|followinfo|follow_info|follow_status|followstatus)$/i.test(key))
+      if(value&&typeof value==='object'&&/^(user|userinfo|author|authorinfo|data|followinfo|follow_info|follow_status|followstatus|useridentity|identity)$/i.test(key))
         queue.push(value);
     }
   }
