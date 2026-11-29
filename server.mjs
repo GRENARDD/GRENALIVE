@@ -2472,7 +2472,7 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
  if(pathname==='/api/contexto/semantic'&&req.method==='POST'){
     const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
     const now=Date.now(),rate=contextoSemanticRate.get(String(owner.id))||[];
-    const recent=rate.filter(t=>now-t<60000);if(recent.length>=600)return json(res,429,{ok:false,error:'Límite temporal de palabras alcanzado. Inténtalo en un minuto.'});
+    const recent=rate.filter(t=>now-t<60000);if(recent.length>=6000)return json(res,429,{ok:false,error:'Límite temporal de palabras alcanzado. Inténtalo en un minuto.'});
     let body;try{body=JSON.parse(await readBody(req,4096)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
     const secret=String(body.secret||'').trim(),guess=String(body.guess||'').trim();
     if(!secret||!guess||secret.length>60||guess.length>60||/[\\r\\n]/.test(secret+guess))return json(res,400,{ok:false,error:'Palabra secreta o intento no válido.'});
