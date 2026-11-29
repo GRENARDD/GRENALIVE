@@ -33,7 +33,7 @@ test('Follow events cache both normalized username and stable user ID',()=>{
 });
 
 test('A follower role learned from a follow event is preserved when chat omits role metadata',()=>{
-  assert.match(source,/chat\.isFollower === null && typeof oldUser\?\.isFollower === 'boolean'/);
+  assert.match(source,/oldByUsername\?\.isFollower===true\|\|oldById\?\.isFollower===true/);
   assert.match(source,/const idKey=chat\.userId\?'id:'\+String\(chat\.userId\):''/);
 });
 
