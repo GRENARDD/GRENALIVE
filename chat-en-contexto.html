@@ -128,7 +128,8 @@ function onChat(m){
  const p=String(m.platform||'').toLowerCase(),checkbox=document.querySelector('[data-platform="'+p+'"]');
  if(!checkbox?.checked)return;
  const raw=String(m.text||'').trim(),word=normalize(raw);
- if(!word||word.includes(' ')||word.length>40)return;
+ // El juego procesa exclusivamente una palabra española; frases, números y mensajes mixtos no son jugadas.
+ if(!/^[a-záéíóúüñ]{1,40}$/u.test(word))return;
  if($('dedupe').checked&&seen.has(word))return;
  seen.add(word);
  const user=String(m.nickname||m.user||'Usuario').replace(/^@/,'').trim();players.add(user);
