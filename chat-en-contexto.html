@@ -43,7 +43,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
   <div class="head"><strong>Ranking del directo</strong><span class="tag">SOLO ESTA SESIÓN</span></div><div id="ranking"><div class="muted">Todavía no hay ganadores.</div></div>
  </section>
 </aside></div>
-<div class="foot">Las palabras se normalizan para evitar duplicados por mayúsculas, acentos y puntuación. La cercanía se muestra como una posición numérica calculada con Jina frente a un vocabulario español de referencia. Las palabras nuevas también reciben posición.</div>
+<div class="foot">Las palabras se normalizan para evitar duplicados. La posición se calcula localmente con un vocabulario amplio de embeddings españoles. Las palabras que no estén en el vocabulario se descartan.</div>
 </div>
 <script>
 (()=> {
@@ -70,7 +70,7 @@ function drawFeed(){
   const hasScore=Number.isFinite(g.rank),score=hasScore?proximityScore(g.rank,g.vocabularySize):0;
   const rank=hasScore?(g.winner?1:g.rank):null;
   const tone=g.winner?'winner':score>=70?'close':score>=35?'medium':'far';
-  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">Cercanía '+rank+'</span>':'<small>Calculando…</small>')+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
+  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">Cercanía '+rank+'</span>':(g.invalid?'<small>Palabra no reconocida</small>':'<small>Calculando…</small>'))+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
  }).join('')||'<div class="muted">Esperando palabras del chat…</div>';
  $('guessCount').textContent=seen.size;$('playersCount').textContent=players.size;
 }
@@ -80,7 +80,7 @@ async function evaluateGuess(g,requestRoundId){
   const d=await r.json();
   if(requestRoundId!==roundId)return;
   if(r.ok&&d.ok){g.similarity=Number(d.similarity);g.rank=Number(d.rank);g.vocabularySize=Number(d.vocabularySize)||7000;drawFeed()}
-  else if(d.error){$('roundState').textContent=d.error}
+  else if(d.error){if(r.status===422){g.invalid=true;drawFeed()}$('roundState').textContent=d.error}
  }catch{$('roundState').textContent='No se pudo calcular la cercanía de una palabra.'}
 }
 function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.shown&&hintWord){$('hint').dataset.shown='1';$('hint').style.display='block';$('hint').textContent='PISTA: '+hintWord}}
@@ -100,10 +100,22 @@ function endRound(kind,winner=''){
  $('secret').textContent=secret.toLocaleUpperCase('es');$('roundCount').textContent=rounds;drawFeed();drawRanking();
  // La partida queda cerrada. Los mensajes se ignoran hasta iniciar otra.
 }
-function startRound(){
+async function startRound(){
  const q=parseQueue();
  if(!q.length){$('roundState').textContent='Añade palabras y pistas con formato palabra|pista';return}
- const item=q.shift();$('wordQueue').value=q.map(x=>x.word+(x.hint?'|'+x.hint:'')).join('\n');
+ const item=q[0];
+ $('start').disabled=true;
+ $('roundState').textContent='Preparando el motor español. La primera vez descarga el modelo (aprox. 802 MB); después queda guardado en este equipo…';
+ try{
+  const check=await fetch('/api/contexto/semantic',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({secret:item.word,guess:item.word})});
+  const result=await check.json();
+  if(!check.ok||!result.ok)throw new Error(result.error||'No se pudo validar la palabra secreta.');
+ }catch(error){
+  $('start').disabled=false;
+  $('roundState').textContent=String(error.message||'No se pudo preparar el motor español.');
+  return;
+ }
+ q.shift();$('wordQueue').value=q.map(x=>x.word+(x.hint?'|'+x.hint:'')).join('\n');
  secret=item.word;hintWord=item.hint;active=true;roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];rounds++;
  $('roundState').textContent='Ronda '+rounds+' · En vivo';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
