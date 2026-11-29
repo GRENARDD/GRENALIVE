@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>CHAT EN CONTEXTO · GREÑA Live</title>
+<style>
+:root{color-scheme:dark;--bg:#090807;--panel:#15120e;--panel2:#201a12;--line:#3b2d19;--gold:#e2b65c;--gold2:#f4d990;--mut:#a99b84;--txt:#f7f0e4;--green:#42d69a;--red:#ff657e;--blue:#69baff;font:14px Inter,Segoe UI,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0,#3c2a1433,transparent 45%),var(--bg);color:var(--txt);min-height:100vh}
+body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22px}.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}.brand{font-weight:900;letter-spacing:.05em;font-size:22px}.brand span{color:var(--gold)}.status{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--mut);font-size:12px}.led{width:8px;height:8px;border-radius:50%;background:var(--red)}.led.on{background:var(--green);box-shadow:0 0 12px #42d69a88}
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.8fr);gap:14px}.card{background:linear-gradient(160deg,#19150f,#100e0b);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 35px #0005}.main{min-height:480px}.head{display:flex;align-items:center;justify-content:space-between;gap:10px}.eyebrow{font-size:10px;color:var(--gold);letter-spacing:.16em;font-weight:800}.timer{font-variant-numeric:tabular-nums;font-size:22px;color:var(--gold2);font-weight:800}.secret{font-size:clamp(40px,7vw,76px);font-weight:900;letter-spacing:.12em;text-align:center;padding:35px 0 8px;color:var(--gold2);text-shadow:0 0 35px #e2b65c33}.sub{text-align:center;color:var(--mut);margin-bottom:22px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}.metric b{font-size:24px;display:block}.metric small{color:var(--mut)}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.input,textarea{width:100%;background:#0c0a08;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:11px;font:inherit}.input:focus,textarea:focus{outline:1px solid var(--gold)}textarea{min-height:82px;resize:vertical}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:10px;padding:10px 13px;font-weight:800;cursor:pointer}.btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#211707;border:0}.btn.red{background:#35151b;border-color:#74303d;color:#ff9aaa}.btn:disabled{opacity:.45;cursor:not-allowed}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hint{margin-top:14px;padding:14px;border:1px dashed #94743b;border-radius:12px;background:#2a2112;color:var(--gold2);display:none}.feed{display:flex;flex-direction:column;gap:7px;max-height:410px;overflow:auto;margin-top:12px}.guess{display:flex;justify-content:space-between;gap:10px;background:var(--panel2);padding:10px;border-radius:10px;border:1px solid #ffffff0d}.guess small,.muted{color:var(--mut)}
+.guess{align-items:center}.guess-main{flex:1;min-width:0}.guess-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:5px}.guess-score{font-weight:900;font-variant-numeric:tabular-nums}.guess-rank{font-size:10px;border:1px solid var(--line);border-radius:999px;padding:3px 7px;color:var(--gold2)}.proximity{height:7px;background:#352d25;border-radius:99px;overflow:hidden;margin-top:7px;max-width:100%}.proximity-fill{height:100%;width:0;border-radius:99px;transition:width .65s ease,background .65s ease}.guess.far .proximity-fill{background:#ed4545}.guess.medium .proximity-fill{background:#e9b83f}.guess.close .proximity-fill,.guess.winner .proximity-fill{background:#35d18a}.guess.winner{border-color:#35d18a;background:#143323;box-shadow:0 0 18px #35d18a22}.winner-banner{display:none;text-align:center;margin:14px 0 4px;padding:14px;border:1px solid #35d18a;border-radius:14px;background:linear-gradient(100deg,#123c28,#1c5838);color:#b9ffda;font-size:20px;font-weight:900}.winner-banner.show{display:block;animation:winnerPop .55s cubic-bezier(.2,.9,.3,1.3) both}@keyframes winnerPop{0%{opacity:0;transform:scale(.75) translateY(12px)}70%{transform:scale(1.04)}100%{opacity:1;transform:scale(1) translateY(0)}}.platform{font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em}.rankrow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #ffffff12}.tag{border:1px solid var(--line);border-radius:999px;padding:4px 8px;font-size:10px;color:var(--mut)}.settings{display:grid;gap:10px}.settings label{font-size:12px;color:var(--mut);display:grid;gap:5px}.settings .checks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.checks label{display:flex;align-items:center;gap:7px}.foot{color:var(--mut);font-size:11px;margin-top:12px;line-height:1.5}.winner{color:var(--green);font-weight:900}.overlay .app{max-width:900px;padding:12px}.overlay .top,.overlay .settings,.overlay .side,.overlay .foot{display:none}.overlay .layout{display:block}.overlay .main{min-height:0;background:#090807d9}.overlay .secret{padding:15px 0}.overlay .metrics{margin:8px 0}.overlay .feed{max-height:190px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.app{padding:12px}.main{min-height:380px}}
+</style></head><body><div class="app">
+<header class="top"><div class="brand">CHAT EN <span>CONTEXTO</span></div><span class="tag">GREÑA LIVE · JUEGOS</span><div class="status"><i class="led" id="led"></i><span id="connection">Conectando al multichat…</span></div></header>
+<div class="layout">
+<section class="card main">
+ <div class="head"><div><div class="eyebrow">PARTIDA ACTUAL</div><div class="muted" id="roundState">Esperando al streamer</div></div><div class="timer" id="timer">00:00</div></div>
+ <div class="secret" id="secret">¿ ?</div><div class="sub" id="sub">El chat intenta descubrir la palabra secreta.</div><div class="winner-banner" id="winnerBanner" aria-live="polite"></div>
+ <div class="metrics"><div class="metric"><b id="guessCount">0</b><small>Palabras únicas</small></div><div class="metric"><b id="playersCount">0</b><small>Participantes</small></div><div class="metric"><b id="roundCount">0</b><small>Rondas</small></div></div>
+ <div class="hint" id="hint"></div>
+ <div class="head"><strong>Palabras del chat</strong><span class="tag" id="lastPlatform">Sin mensajes</span></div><div class="feed" id="feed"><div class="muted">Los intentos aparecerán aquí cuando inicie la partida.</div></div>
+</section>
+<aside class="side">
+ <section class="card settings">
+  <div class="eyebrow">CONTROL DEL STREAMER</div>
+  <label>Cola de palabras secretas · una por línea, formato palabra|pista<textarea id="wordQueue" placeholder="puerto|barco&#10;mascarpone|queso&#10;merengue|música"></textarea></label>
+  <div class="row"><button class="btn gold" id="start">Iniciar partida</button></div>
+  <div class="row"><button class="btn red" id="surrender" disabled>Rendirse</button><button class="btn" id="resetRanking">Reiniciar ranking</button></div>
+  <div class="eyebrow">CONFIGURACIÓN</div>
+  <div class="settings">
+   <label>Primera pista automática<select class="input" id="hintMinutes"><option value="15" selected>15 minutos</option></select></label>
+   <div class="checks">
+    
+    <label><input type="checkbox" id="dedupe" checked>Bloquear duplicados</label>
+    <label><input type="checkbox" id="obs" checked>Overlay OBS</label>
+   </div>
+   <div class="checks">
+    <label><input type="checkbox" data-platform="tiktok" checked>TikTok</label><label><input type="checkbox" data-platform="twitch" checked>Twitch</label>
+    <label><input type="checkbox" data-platform="kick" checked>Kick</label><label><input type="checkbox" data-platform="youtube" checked>YouTube</label>
+   </div>
+  </div>
+  <button class="btn" id="copyObs">Copiar enlace OBS</button>
+  <div class="foot">El ranking se mantiene solo durante este directo. El juego recibe mensajes del multichat real de GREÑA Live; no consulta espectadores silenciosos.</div>
+ </section>
+ <section class="card">
+  <div class="head"><strong>Ranking del directo</strong><span class="tag">SOLO ESTA SESIÓN</span></div><div id="ranking"><div class="muted">Todavía no hay ganadores.</div></div>
+ </section>
+</aside></div>
+<div class="foot">Las palabras se normalizan para evitar duplicados. La posición se calcula localmente con embeddings FastText del Spanish Billion Word Corpus (Jorge Pérez, CC BY 4.0). Las palabras que no estén en el vocabulario se descartan.</div>
+</div>
+<script>
+(()=> {
+const $=id=>document.getElementById(id),platforms=['tiktok','twitch','kick','youtube'];
+let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),rounds=0,queue=[],roundHistory=[],roundId=0;
+const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function status(ok,msg){$('led').classList.toggle('on',ok);$('connection').textContent=msg}
+function connect(){clearTimeout(retry);try{const obsToken=new URLSearchParams(location.search).get('obs')||'';const wsUrl=(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/chat-ws'+(obsToken?'?obs='+encodeURIComponent(obsToken):'');socket=new WebSocket(wsUrl);
+socket.addEventListener('open',()=>status(true,'Multichat conectado'));
+socket.addEventListener('message',e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='chat')onChat(d)});
+socket.addEventListener('close',()=>{status(false,'Reconectando multichat…');retry=setTimeout(connect,1500)});
+socket.addEventListener('error',()=>{try{socket.close()}catch{}})}catch{retry=setTimeout(connect,2000)}}
+function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,h='']=x.split('|');return {word:normalize(w),hint:h.trim()}}).filter(x=>normalize(x.word)&&!normalize(x.word).includes(' ')&&normalize(x.hint))}
+async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
+async function loadRanking(){try{const r=await fetch('/api/contexto/ranking',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();for(const x of d.entries||[])if(x.name)wins.set(x.name,Number(x.wins)||0);drawRanking()}catch{}}
+function drawRanking(){const rows=[...wins.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));$('ranking').innerHTML=rows.length?rows.map(([n,w],i)=>'<div class="rankrow"><span>'+(i+1)+'. '+esc(n)+'</span><b>'+w+' win'+(w===1?'':'s')+'</b></div>').join(''):'<div class="muted">Todavía no hay ganadores.</div>'}
+function proximityScore(rank,vocabularySize){
+ const safeRank=Math.max(1,Number(rank)||vocabularySize||1),size=Math.max(2,Number(vocabularySize)||7000);
+ return Math.max(0,Math.min(100,Math.round(100-(100*Math.log(safeRank)/Math.log(size)))));
+}
+function drawFeed(){
+ $('feed').innerHTML=roundHistory.slice(-80).reverse().map(g=>{
+  const hasScore=Number.isFinite(g.rank),score=hasScore?proximityScore(g.rank,g.vocabularySize):0;
+  const rank=hasScore?(g.winner?1:g.rank):null;
+  const tone=g.winner?'winner':score>=70?'close':score>=35?'medium':'far';
+  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.displayWord||g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">Cercanía '+rank+'</span>':(g.invalid?'<small>Palabra no reconocida</small>':'<small>Calculando…</small>'))+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
+ }).join('')||'<div class="muted">Esperando palabras del chat…</div>';
+ $('guessCount').textContent=seen.size;$('playersCount').textContent=players.size;
+}
+async function evaluateGuess(g,requestRoundId){
+ try{
+  const r=await fetch('/api/contexto/semantic',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({secret,guess:g.word})});
+  const d=await r.json();
+  if(requestRoundId!==roundId)return;
+  if(r.ok&&d.ok){g.similarity=Number(d.similarity);g.rank=Number(d.rank);g.vocabularySize=Number(d.vocabularySize)||7000;drawFeed()}
+  else if(d.error){if(r.status===422){g.invalid=true;drawFeed()}else $('roundState').textContent=d.error}
+ }catch{$('roundState').textContent='No se pudo calcular la cercanía de una palabra.'}
+}
+function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.shown&&hintWord){$('hint').dataset.shown='1';$('hint').style.display='block';$('hint').textContent='PISTA: '+hintWord}}
+function endRound(kind,winner=''){
+ if(!active)return;
+ active=false;clearInterval(clock);$('surrender').disabled=true;$('start').disabled=false;
+ if(kind==='win'){
+  wins.set(winner,(wins.get(winner)||0)+1);publishRanking();
+  $('roundState').innerHTML='<span class="winner">'+esc(winner)+' ganó la ronda</span>';
+  $('sub').textContent='¡Palabra encontrada!';
+  $('winnerBanner').textContent='🏆 '+winner+' GANÓ · ¡POSICIÓN #1!';
+  $('winnerBanner').classList.remove('show');void $('winnerBanner').offsetWidth;$('winnerBanner').classList.add('show');
+ }else{
+  $('roundState').textContent=kind==='surrender'?'El streamer se ha rendido':'Ronda terminada por el streamer';
+  $('sub').textContent='La palabra era: '+secret;
+ }
+ $('secret').textContent=secret.toLocaleUpperCase('es');$('roundCount').textContent=rounds;drawFeed();drawRanking();
+ // La partida queda cerrada. Los mensajes se ignoran hasta iniciar otra.
+}
+async function startRound(){
+ const q=parseQueue();
+ if(!q.length){$('roundState').textContent='Añade palabras y pistas con formato palabra|pista';return}
+ const item=q[0];
+ $('start').disabled=true;
+ $('roundState').textContent='Preparando el motor español. La primera vez descarga el modelo (aprox. 802 MB); después queda guardado en este equipo…';
+ try{
+  const check=await fetch('/api/contexto/semantic',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({secret:item.word,guess:item.word})});
+  const result=await check.json();
+  if(!check.ok||!result.ok)throw new Error(result.error||'No se pudo validar la palabra secreta.');
+ }catch(error){
+  $('start').disabled=false;
+  $('roundState').textContent=String(error.message||'No se pudo preparar el motor español.');
+  return;
+ }
+ q.shift();$('wordQueue').value=q.map(x=>x.word+(x.hint?'|'+x.hint:'')).join('\n');
+ secret=item.word;hintWord=item.hint;active=true;roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];rounds++;
+ $('roundState').textContent='Ronda '+rounds+' · En vivo';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
+ $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
+ $('hint').style.display='none';delete $('hint').dataset.shown;$('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';
+ $('surrender').disabled=false;$('start').disabled=true;$('roundCount').textContent=rounds;$('guessCount').textContent='0';$('playersCount').textContent='0';
+ clearInterval(clock);clock=setInterval(updateTimer,1000);updateTimer();
+}
+function onChat(m){
+ if(!active||!platforms.includes(String(m.platform||'').toLowerCase()))return;
+ const p=String(m.platform||'').toLowerCase(),checkbox=document.querySelector('[data-platform="'+p+'"]');
+ if(!checkbox?.checked)return;
+ const raw=String(m.text||'').trim(),word=normalize(raw);
+ // El juego procesa exclusivamente una palabra española; frases, números y mensajes mixtos no son jugadas.
+ if(!/^[a-záéíóúüñ]{1,40}$/u.test(word))return;
+ if($('dedupe').checked&&seen.has(word))return;
+ seen.add(word);
+ const user=String(m.nickname||m.user||'Usuario').replace(/^@/,'').trim();players.add(user);
+ const guess={word,displayWord:raw,user,platform:p};roundHistory.push(guess);drawFeed();$('lastPlatform').textContent=p.toUpperCase();
+ if(normalize(secret)===word){
+  guess.similarity=1;guess.rank=1;guess.vocabularySize=7000;guess.winner=true;drawFeed();endRound('win',user);
+ }else evaluateGuess(guess,roundId);
+}
+$('start').addEventListener('click',startRound);$('surrender').addEventListener('click',()=>{if(active&&confirm('¿Rendirse y revelar la palabra secreta?'))endRound('surrender')});$('resetRanking').addEventListener('click',()=>{if(confirm('¿Reiniciar las victorias del ranking de este directo?')){wins.clear();drawRanking();publishRanking()}});
+$('copyObs').addEventListener('click',async()=>{const u=new URL(location.href);u.searchParams.set('overlay','1');const tokenResponse=await fetch('/api/obs-token',{credentials:'same-origin'});const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.token)throw new Error('No se pudo generar el token privado de OBS');u.searchParams.set('obs',tokenData.token);try{await navigator.clipboard.writeText(u.href);$('copyObs').textContent='Enlace copiado'}catch{$('copyObs').textContent=u.href}});
+if(new URLSearchParams(location.search).get('overlay')==='1'){document.body.classList.add('overlay');$('copyObs').hidden=true}
+connect();loadRanking();
+})();
+</script></body></html>

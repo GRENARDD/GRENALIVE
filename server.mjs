@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';
 import { homedir, networkInterfaces } from 'node:os';
 import { randomBytes, randomInt, createHash, createVerify, scryptSync, scrypt, timingSafeEqual } from 'node:crypto';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { WebSocketServer, WebSocket } from 'ws';
 import { TikTokLiveConnection, WebcastEvent, RoomIdRouteConfig, IsLiveRouteConfig } from 'tiktok-live-connector';
 import { chromium } from 'playwright-core';
@@ -20,6 +21,7 @@ import { normalizeCustomRules, normalizeCustomRule, findCustomRule } from './cus
 import { makeLicensing } from './grena-licensing.mjs';
 import { oauthCallbackBelongsToProfile } from './oauth-callback-ownership.mjs';
 import ownerFishVault from './fish-owner-vault.cjs';
+import { loadSpanishWordEngine } from './contexto-spanish-engine.mjs';
 const {readOwnerFishKeys,storeOwnerFishKey}=ownerFishVault;
 
 // GREÑA 3.1.7: evita los fallbacks premium de EulerStream para resolver Room ID / estado LIVE.
@@ -2164,8 +2166,20 @@ function camWsMessageInner(ws,req,data){
 // Rutas que usan los overlays de OBS (sin cookie) o que deben ser públicas por diseño.
 const PUBLIC_GET=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite','/api/afterglow-settings','/api/overlay-version','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/twitch/device/status','/auth/twitch/callback']);
 const PUBLIC_GET_CLOUD=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite']);
-const OBS_PUBLIC_API=new Set(['/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
-const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html']);
+const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
+let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
+const contextoSemanticRate=new Map();
+let contextoSpanishEngine=null,contextoSpanishEnginePromise=null;
+async function getContextoSpanishEngine(){
+  if(contextoSpanishEngine)return contextoSpanishEngine;
+  if(!contextoSpanishEnginePromise){
+    contextoSpanishEnginePromise=loadSpanishWordEngine(DATA_DIR).then(engine=>{
+      contextoSpanishEngine=engine;return engine;
+    }).finally(()=>{contextoSpanishEnginePromise=null});
+  }
+  return contextoSpanishEnginePromise;
+}
+const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html']);
 const PUBLIC_POST=new Set(['/api/mobile/pair/consume','/api/account/register','/api/account/login','/api/account/logout','/api/account/recovery/request','/api/account/recovery/reset','/api/app/window-heartbeat','/api/app/window-closing','/webhooks/kick','/api/twitch/token','/api/viewers/test']);
 const LOCAL_HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
 const MOBILE_PAIRS=new Map();
@@ -2448,6 +2462,38 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
       viewerLastGoodAt:Number(viewerMeta.youtube?.lastGoodAt||0),viewerSource:String(viewerMeta.youtube?.source||'')}});
  }
  if(pathname==='/api/obs-token'&&req.method==='GET'){const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Sesión requerida.'});res.setHeader('Cache-Control','no-store');return json(res,200,{ok:true,token:obsToken});}
+ if(pathname==='/api/contexto/ranking'&&req.method==='GET'){
+   const viewer=sessionUser(req);if(!viewer&&!obsAuthorized(req))return json(res,401,{ok:false,error:'Enlace privado OBS requerido.'});
+   const ownerId=String(viewer?.id||activeUserId||'');
+   res.setHeader('Cache-Control','no-store');
+   const entries=contextoRankingState.ownerId===ownerId?contextoRankingState.entries:[];
+   return json(res,200,{ok:true,entries,updatedAt:contextoRankingState.updatedAt});
+ }
+ if(pathname==='/api/contexto/semantic'&&req.method==='POST'){
+    const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+    const now=Date.now(),rate=contextoSemanticRate.get(String(owner.id))||[];
+    const recent=rate.filter(t=>now-t<60000);if(recent.length>=6000)return json(res,429,{ok:false,error:'Límite temporal de palabras alcanzado. Inténtalo en un minuto.'});
+    let body;try{body=JSON.parse(await readBody(req,4096)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+    const secret=String(body.secret||'').trim(),guess=String(body.guess||'').trim();
+    if(!secret||!guess||secret.length>60||guess.length>60||/[\\r\\n]/.test(secret+guess))return json(res,400,{ok:false,error:'Palabra secreta o intento no válido.'});
+    contextoSemanticRate.set(String(owner.id),[...recent,now]);
+    try{
+      const engine=await getContextoSpanishEngine();
+      const result=engine.rank(secret,guess);
+      return json(res,200,{ok:true,...result,metric:'spanish-fasttext-ordinal',rankingSource:'SBWC-FastText',similarity:null});
+    }catch(error){
+      const unknown=error.code==='CONTEXTO_WORD_UNKNOWN'||error.code==='CONTEXTO_WORD_INVALID';
+      return json(res,unknown?422:503,{ok:false,error:String(error.message||'No se pudo calcular la posición semántica.').slice(0,220),code:error.code||'CONTEXTO_ENGINE_ERROR'});
+    }
+  }
+  if(pathname==='/api/contexto/ranking'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   let body;try{body=JSON.parse(await readBody(req,8192)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   const input=Array.isArray(body.entries)?body.entries:[];
+   const entries=input.slice(0,100).map(x=>({name:String(x?.name||'').replace(/^@/,'').trim().slice(0,48),wins:Math.max(0,Math.min(100000,Math.trunc(Number(x?.wins)||0)))})).filter(x=>x.name&&x.wins>0);
+   contextoRankingState={ownerId:String(owner.id),entries,updatedAt:Date.now()};
+   return json(res,200,{ok:true,entries:contextoRankingState.entries,updatedAt:contextoRankingState.updatedAt});
+ }
  if(pathname==='/api/soundboard'&&req.method==='GET'){
    const u=sessionUser(req);if(!u)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA.'});
    const board=await soundboardState(u.id);
