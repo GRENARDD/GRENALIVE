@@ -6,14 +6,14 @@
 body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22px}.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}.brand{font-weight:900;letter-spacing:.05em;font-size:22px}.brand span{color:var(--gold)}.status{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--mut);font-size:12px}.led{width:8px;height:8px;border-radius:50%;background:var(--red)}.led.on{background:var(--green);box-shadow:0 0 12px #42d69a88}
 .layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,.8fr);gap:14px}.card{background:linear-gradient(160deg,#19150f,#100e0b);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 35px #0005}.main{min-height:480px}.head{display:flex;align-items:center;justify-content:space-between;gap:10px}.eyebrow{font-size:10px;color:var(--gold);letter-spacing:.16em;font-weight:800}.timer{font-variant-numeric:tabular-nums;font-size:22px;color:var(--gold2);font-weight:800}.secret{font-size:clamp(40px,7vw,76px);font-weight:900;letter-spacing:.12em;text-align:center;padding:35px 0 8px;color:var(--gold2);text-shadow:0 0 35px #e2b65c33}.sub{text-align:center;color:var(--mut);margin-bottom:22px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}.metric b{font-size:24px;display:block}.metric small{color:var(--mut)}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.input,textarea{width:100%;background:#0c0a08;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:11px;font:inherit}.input:focus,textarea:focus{outline:1px solid var(--gold)}textarea{min-height:82px;resize:vertical}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:10px;padding:10px 13px;font-weight:800;cursor:pointer}.btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#211707;border:0}.btn.red{background:#35151b;border-color:#74303d;color:#ff9aaa}.btn:disabled{opacity:.45;cursor:not-allowed}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hint{margin-top:14px;padding:14px;border:1px dashed #94743b;border-radius:12px;background:#2a2112;color:var(--gold2);display:none}.feed{display:flex;flex-direction:column;gap:7px;max-height:410px;overflow:auto;margin-top:12px}.guess{display:flex;justify-content:space-between;gap:10px;background:var(--panel2);padding:10px;border-radius:10px;border:1px solid #ffffff0d}.guess small,.muted{color:var(--mut)}
 .guess{align-items:center}.guess-main{flex:1;min-width:0}.guess-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:5px}.guess-score{font-weight:900;font-variant-numeric:tabular-nums}.guess-rank{font-size:10px;border:1px solid var(--line);border-radius:999px;padding:3px 7px;color:var(--gold2)}.proximity{height:7px;background:#352d25;border-radius:99px;overflow:hidden;margin-top:7px;max-width:100%}.proximity-fill{height:100%;width:0;border-radius:99px;transition:width .65s ease,background .65s ease}.guess.far .proximity-fill{background:#ed4545}.guess.medium .proximity-fill{background:#e9b83f}.guess.close .proximity-fill,.guess.winner .proximity-fill{background:#35d18a}.guess.winner{border-color:#35d18a;background:#143323;box-shadow:0 0 18px #35d18a22}.winner-banner{display:none;text-align:center;margin:14px 0 4px;padding:14px;border:1px solid #35d18a;border-radius:14px;background:linear-gradient(100deg,#123c28,#1c5838);color:#b9ffda;font-size:20px;font-weight:900}.winner-banner.show{display:block;animation:winnerPop .55s cubic-bezier(.2,.9,.3,1.3) both}@keyframes winnerPop{0%{opacity:0;transform:scale(.75) translateY(12px)}70%{transform:scale(1.04)}100%{opacity:1;transform:scale(1) translateY(0)}}.platform{font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em}.rankrow{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #ffffff12}.tag{border:1px solid var(--line);border-radius:999px;padding:4px 8px;font-size:10px;color:var(--mut)}.settings{display:grid;gap:10px}.settings label{font-size:12px;color:var(--mut);display:grid;gap:5px}.settings .checks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.checks label{display:flex;align-items:center;gap:7px}.foot{color:var(--mut);font-size:11px;margin-top:12px;line-height:1.5}.winner{color:var(--green);font-weight:900}.overlay .app{max-width:900px;padding:12px}.overlay .top,.overlay .settings,.overlay .side,.overlay .foot{display:none}.overlay .layout{display:block}.overlay .main{min-height:0;background:#090807d9}.overlay .secret{padding:15px 0}.overlay .metrics{margin:8px 0}.overlay .feed{max-height:190px}
-@media(max-width:850px){.layout{grid-template-columns:1fr}.app{padding:12px}.main{min-height:380px}}
+.playing .side{display:none}.playing .layout{display:block}.playing .main{min-height:0}.playing .secret,.playing .sub{display:none}.playing .feed{max-height:calc(100vh - 190px)}#obsUrl{user-select:text;-webkit-user-select:text}#backToApp{white-space:nowrap}@media(max-width:850px){.layout{grid-template-columns:1fr}.app{padding:12px}.main{min-height:380px}.head>.row{flex-wrap:wrap;justify-content:flex-end}.timer{font-size:18px}}
 </style></head><body><div class="app">
-<header class="top"><div class="brand">CHAT EN <span>CONTEXTO</span></div><span class="tag">GREÑA LIVE · JUEGOS</span><div class="status"><i class="led" id="led"></i><span id="connection">Conectando al multichat…</span></div></header>
+<header class="top"><div class="brand">CHAT EN <span>CONTEXTO</span></div><span class="tag">GREÑA LIVE · JUEGOS</span><button class="btn" id="backToApp" type="button">Volver a GREÑA Live</button><div class="status"><i class="led" id="led"></i><span id="connection">Conectando al multichat…</span></div></header>
 <div class="layout">
 <section class="card main">
- <div class="head"><div><div class="eyebrow">PARTIDA ACTUAL</div><div class="muted" id="roundState">Esperando al streamer</div></div><div class="timer" id="timer">00:00</div></div>
+ <div class="head"><div><div class="eyebrow">PARTIDA ACTUAL</div><div class="muted" id="roundState">Esperando al streamer</div></div><div class="row"><div class="timer" id="timer">00:00</div><button class="btn gold" id="start">Iniciar partida</button><button class="btn red" id="surrender" disabled>Rendirse</button></div></div>
  <div class="secret" id="secret">¿ ?</div><div class="sub" id="sub">El chat intenta descubrir la palabra secreta.</div><div class="winner-banner" id="winnerBanner" aria-live="polite"></div>
- <div class="metrics"><div class="metric"><b id="guessCount">0</b><small>Palabras únicas</small></div><div class="metric"><b id="playersCount">0</b><small>Participantes</small></div><div class="metric"><b id="roundCount">0</b><small>Rondas</small></div></div>
+ 
  <div class="hint" id="hint"></div>
  <div class="head"><strong>Palabras del chat</strong><span class="tag" id="lastPlatform">Sin mensajes</span></div><div class="feed" id="feed"><div class="muted">Los intentos aparecerán aquí cuando inicie la partida.</div></div>
 </section>
@@ -21,8 +21,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
  <section class="card settings">
   <div class="eyebrow">CONTROL DEL STREAMER</div>
   <label>Cola de palabras secretas · una por línea, formato palabra|pista<textarea id="wordQueue" placeholder="puerto|barco&#10;mascarpone|queso&#10;merengue|música"></textarea></label>
-  <div class="row"><button class="btn gold" id="start">Iniciar partida</button></div>
-  <div class="row"><button class="btn red" id="surrender" disabled>Rendirse</button><button class="btn" id="resetRanking">Reiniciar ranking</button></div>
+  <div class="row"><button class="btn" id="resetRanking">Reiniciar ranking</button></div>
   <div class="eyebrow">CONFIGURACIÓN</div>
   <div class="settings">
    <label>Primera pista automática<select class="input" id="hintMinutes"><option value="15" selected>15 minutos</option></select></label>
@@ -36,7 +35,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
     <label><input type="checkbox" data-platform="kick" checked>Kick</label><label><input type="checkbox" data-platform="youtube" checked>YouTube</label>
    </div>
   </div>
-  <button class="btn" id="copyObs">Copiar enlace OBS</button>
+  <button class="btn" id="copyObs">Copiar enlace OBS</button><input class="input" id="obsUrl" type="text" readonly placeholder="El enlace OBS aparecerá aquí y podrás seleccionarlo." aria-label="Enlace OBS">
   <div class="foot">El ranking se mantiene solo durante este directo. El juego recibe mensajes del multichat real de GREÑA Live; no consulta espectadores silenciosos.</div>
  </section>
  <section class="card">
@@ -48,7 +47,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 <script>
 (()=> {
 const $=id=>document.getElementById(id),platforms=['tiktok','twitch','kick','youtube'];
-let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),rounds=0,queue=[],roundHistory=[],roundId=0;
+let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),queue=[],roundHistory=[],roundId=0,pollCursor='',pollTask=null,processedMessageIds=new Set(),pollTimer=null;
 const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(ok,msg){$('led').classList.toggle('on',ok);$('connection').textContent=msg}
@@ -57,6 +56,28 @@ socket.addEventListener('open',()=>status(true,'Multichat conectado'));
 socket.addEventListener('message',e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='chat')onChat(d)});
 socket.addEventListener('close',()=>{status(false,'Reconectando multichat…');retry=setTimeout(connect,1500)});
 socket.addEventListener('error',()=>{try{socket.close()}catch{}})}catch{retry=setTimeout(connect,2000)}}
+function pollChat(){
+ if(pollTask)return pollTask;
+ pollTask=(async()=>{
+  try{
+   let more=true,pages=0;
+   while(more&&pages<6){
+    const u=new URL('/api/chat/live-messages',location.href);
+    if(pollCursor)u.searchParams.set('after',pollCursor);
+    u.searchParams.set('limit','300');
+    const r=await fetch(u,{cache:'no-store',credentials:'same-origin'});
+    if(!r.ok)break;
+    const d=await r.json();
+    for(const m of d.messages||[])onChat(m);
+    if(d.cursor)pollCursor=d.cursor;
+    more=!!d.more;pages++;
+    if(d.gap&&!d.cursor)break;
+   }
+   if(socket?.readyState!==WebSocket.OPEN)status(true,'Multichat · respaldo HTTP activo');
+  }catch{}
+ })().finally(()=>{pollTask=null});
+ return pollTask;
+}
 function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,h='']=x.split('|');return {word:normalize(w),hint:h.trim()}}).filter(x=>normalize(x.word)&&!normalize(x.word).includes(' ')&&normalize(x.hint))}
 async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
 async function loadRanking(){try{const r=await fetch('/api/contexto/ranking',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();for(const x of d.entries||[])if(x.name)wins.set(x.name,Number(x.wins)||0);drawRanking()}catch{}}
@@ -66,13 +87,14 @@ function proximityScore(rank,vocabularySize){
  return Math.max(0,Math.min(100,Math.round(100-(100*Math.log(safeRank)/Math.log(size)))));
 }
 function drawFeed(){
- $('feed').innerHTML=roundHistory.slice(-80).reverse().map(g=>{
+ const ordered=roundHistory.slice().sort((a,b)=>(Number.isFinite(a.rank)?a.rank:Number.POSITIVE_INFINITY)-(Number.isFinite(b.rank)?b.rank:Number.POSITIVE_INFINITY));
+ $('feed').innerHTML=ordered.slice(0,80).map(g=>{
   const hasScore=Number.isFinite(g.rank),score=hasScore?proximityScore(g.rank,g.vocabularySize):0;
   const rank=hasScore?(g.winner?1:g.rank):null;
   const tone=g.winner?'winner':score>=70?'close':score>=35?'medium':'far';
   return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.displayWord||g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">Cercanía '+rank+'</span>':(g.invalid?'<small>Palabra no reconocida</small>':'<small>Calculando…</small>'))+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
  }).join('')||'<div class="muted">Esperando palabras del chat…</div>';
- $('guessCount').textContent=seen.size;$('playersCount').textContent=players.size;
+ 
 }
 async function evaluateGuess(g,requestRoundId){
  try{
@@ -86,24 +108,25 @@ async function evaluateGuess(g,requestRoundId){
 function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.shown&&hintWord){$('hint').dataset.shown='1';$('hint').style.display='block';$('hint').textContent='PISTA: '+hintWord}}
 function endRound(kind,winner=''){
  if(!active)return;
- active=false;clearInterval(clock);$('surrender').disabled=true;$('start').disabled=false;
+ active=false;document.body.classList.remove('playing');clearInterval(clock);$('surrender').disabled=true;$('start').disabled=false;
  if(kind==='win'){
   wins.set(winner,(wins.get(winner)||0)+1);publishRanking();
-  $('roundState').innerHTML='<span class="winner">'+esc(winner)+' ganó la ronda</span>';
+  $('roundState').innerHTML='<span class="winner">'+esc(winner)+' ganó la partida</span>';
   $('sub').textContent='¡Palabra encontrada!';
   $('winnerBanner').textContent='🏆 '+winner+' GANÓ · ¡POSICIÓN #1!';
   $('winnerBanner').classList.remove('show');void $('winnerBanner').offsetWidth;$('winnerBanner').classList.add('show');
  }else{
-  $('roundState').textContent=kind==='surrender'?'El streamer se ha rendido':'Ronda terminada por el streamer';
+  $('roundState').textContent=kind==='surrender'?'El streamer se ha rendido':'Partida terminada por el streamer';
   $('sub').textContent='La palabra era: '+secret;
  }
- $('secret').textContent=secret.toLocaleUpperCase('es');$('roundCount').textContent=rounds;drawFeed();drawRanking();
+ $('secret').textContent=secret.toLocaleUpperCase('es');drawFeed();drawRanking();
  // La partida queda cerrada. Los mensajes se ignoran hasta iniciar otra.
 }
 async function startRound(){
+ await pollChat();
  const q=parseQueue();
  if(!q.length){$('roundState').textContent='Añade palabras y pistas con formato palabra|pista';return}
- const item=q[0];
+ const randomIndex=Math.floor(Math.random()*q.length),item=q[randomIndex];
  $('start').disabled=true;
  $('roundState').textContent='Preparando el motor español. La primera vez descarga el modelo (aprox. 802 MB); después queda guardado en este equipo…';
  try{
@@ -115,32 +138,37 @@ async function startRound(){
   $('roundState').textContent=String(error.message||'No se pudo preparar el motor español.');
   return;
  }
- q.shift();$('wordQueue').value=q.map(x=>x.word+(x.hint?'|'+x.hint:'')).join('\n');
- secret=item.word;hintWord=item.hint;active=true;roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];rounds++;
- $('roundState').textContent='Ronda '+rounds+' · En vivo';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
+ // No modificar la lista visible: eliminar la palabra elegida revelaría el secreto al streamer.
+ secret=item.word;hintWord=item.hint;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];
+ $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
  $('hint').style.display='none';delete $('hint').dataset.shown;$('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';
- $('surrender').disabled=false;$('start').disabled=true;$('roundCount').textContent=rounds;$('guessCount').textContent='0';$('playersCount').textContent='0';
+ $('surrender').disabled=false;$('start').disabled=true;
  clearInterval(clock);clock=setInterval(updateTimer,1000);updateTimer();
 }
 function onChat(m){
+ const messageId=String(m._historyId||m.messageId||m.message_id||m.id||'');
+ if(messageId){if(processedMessageIds.has(messageId))return;processedMessageIds.add(messageId);if(processedMessageIds.size>5000)processedMessageIds.delete(processedMessageIds.values().next().value)}
  if(!active||!platforms.includes(String(m.platform||'').toLowerCase()))return;
+ const receivedAt=Number(m.receivedAt||0);if(receivedAt&&receivedAt<startedAt)return;
  const p=String(m.platform||'').toLowerCase(),checkbox=document.querySelector('[data-platform="'+p+'"]');
  if(!checkbox?.checked)return;
- const raw=String(m.text||'').trim(),word=normalize(raw);
+ const raw=String(m.text||m.message||m.comment||m.content||'').trim(),word=normalize(raw);
  // El juego procesa exclusivamente una palabra española; frases, números y mensajes mixtos no son jugadas.
  if(!/^[a-záéíóúüñ]{1,40}$/u.test(word))return;
  if($('dedupe').checked&&seen.has(word))return;
  seen.add(word);
- const user=String(m.nickname||m.user||'Usuario').replace(/^@/,'').trim();players.add(user);
+ const user=String(m.nickname||m.user||m.displayName||m.username||'Usuario').replace(/^@/,'').trim();players.add(user);
  const guess={word,displayWord:raw,user,platform:p};roundHistory.push(guess);drawFeed();$('lastPlatform').textContent=p.toUpperCase();
  if(normalize(secret)===word){
   guess.similarity=1;guess.rank=1;guess.vocabularySize=7000;guess.winner=true;drawFeed();endRound('win',user);
  }else evaluateGuess(guess,roundId);
 }
 $('start').addEventListener('click',startRound);$('surrender').addEventListener('click',()=>{if(active&&confirm('¿Rendirse y revelar la palabra secreta?'))endRound('surrender')});$('resetRanking').addEventListener('click',()=>{if(confirm('¿Reiniciar las victorias del ranking de este directo?')){wins.clear();drawRanking();publishRanking()}});
-$('copyObs').addEventListener('click',async()=>{const u=new URL(location.href);u.searchParams.set('overlay','1');const tokenResponse=await fetch('/api/obs-token',{credentials:'same-origin'});const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.token)throw new Error('No se pudo generar el token privado de OBS');u.searchParams.set('obs',tokenData.token);try{await navigator.clipboard.writeText(u.href);$('copyObs').textContent='Enlace copiado'}catch{$('copyObs').textContent=u.href}});
-if(new URLSearchParams(location.search).get('overlay')==='1'){document.body.classList.add('overlay');$('copyObs').hidden=true}
-connect();loadRanking();
+$('copyObs').addEventListener('click',async()=>{const u=new URL('/chat-en-contexto-ranking.html',location.href);const tokenResponse=await fetch('/api/obs-token',{credentials:'same-origin'});const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.token)throw new Error('No se pudo generar el token privado de OBS');u.searchParams.set('obs',tokenData.token);$('obsUrl').value=u.href;try{await navigator.clipboard.writeText(u.href);$('copyObs').textContent='Enlace copiado'}catch{$('obsUrl').focus();$('obsUrl').select();try{document.execCommand('copy');$('copyObs').textContent='Enlace copiado'}catch{$('copyObs').textContent='Selecciona el enlace para copiarlo'}}});
+$('backToApp').addEventListener('click',()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch{}location.href='/'});
+if(new URLSearchParams(location.search).get('overlay')==='1'){document.body.classList.add('overlay');$('copyObs').hidden=true;$('backToApp').hidden=true}
+connect();loadRanking();pollChat();pollTimer=setInterval(pollChat,1200);
 })();
 </script></body></html>
+<!-- Build trigger: validate the Contexto RC installer on Windows. -->
