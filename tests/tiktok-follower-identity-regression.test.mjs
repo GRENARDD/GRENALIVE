@@ -46,20 +46,12 @@ test('A follower role learned from a follow event is preserved when chat omits r
 test('TikTok follower-only voice reads unknown status but blocks confirmed non-followers',()=>{
   assert.match(chat,/if\(platform === 'tiktok'\) return m\.isFollower !== false;/);
   assert.match(chat,/return m\.isFollower === true;/,'other platforms retain strict follower filtering');
-  const start=chat.indexOf('function isUserAllowed(m){');
-  const stop=chat.indexOf('/* =====================================================\n   BLOQUEADOS',start);
-  assert.ok(start>=0&&stop>start,'voice permission filter is missing');
-  const body=chat.slice(start,stop);
-  const scope={
-    $:id=>({checked:true,value:''}),
-    getSelectedMode:()=> 'followers',
-    blockedUsers:()=>[],
-    getList:()=>[]
-  };
-  runInNewContext(body+';this.allowed=isUserAllowed',scope);
-  assert.equal(scope.allowed({platform:'tiktok',isFollower:true}),true);
-  assert.equal(scope.allowed({platform:'tiktok',isFollower:false}),false);
-  assert.equal(scope.allowed({platform:'tiktok',isFollower:null}),true);
-  assert.equal(scope.allowed({platform:'tiktok'}),true);
-  assert.equal(scope.allowed({platform:'twitch',isFollower:null}),false);
+  const branch=chat.match(/if\(mode === 'followers'\)\{([\\s\\S]*?)\\n  \}/);
+  assert.ok(branch,'voice follower filter is missing');
+  const allowed=new Function('platform','m',branch[1]);
+  assert.equal(allowed('tiktok',{isFollower:true}),true);
+  assert.equal(allowed('tiktok',{isFollower:false}),false);
+  assert.equal(allowed('tiktok',{isFollower:null}),true);
+  assert.equal(allowed('tiktok',{}),true);
+  assert.equal(allowed('twitch',{isFollower:null}),false);
 });
