@@ -339,6 +339,27 @@ jobs:
           foreach ($file in @('live-panel.html','mobile.html','mobile-device.html','chat-realtime-guard.mjs','oauth-callback-ownership.mjs')) {
             if (!(Test-Path (Join-Path 'dist/win-unpacked/resources/app' $file))) { throw "Falta $file en la aplicación empaquetada" }
           }
+      - name: Verify Chat en Contexto and Spanish FastText engine are packaged
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'dist/win-unpacked/resources/app'
+          foreach ($file in @('chat-en-contexto.html','chat-en-contexto-ranking.html','chat-server.mjs','contexto-semantic.mjs','contexto-spanish-engine.mjs','CONTEXTO-MODEL-NOTICE.md')) {
+            if (!(Test-Path -LiteralPath (Join-Path $root $file))) { throw "Falta componente de Chat en Contexto dentro del instalador: $file" }
+          }
+          $server = Get-Content -LiteralPath (Join-Path $root 'server.mjs') -Raw -Encoding UTF8
+          if (!$server.Contains("loadSpanishWordEngine") -or !$server.Contains("/api/contexto/semantic")) {
+            throw 'El servidor empaquetado no conecta el motor semántico español.'
+          }
+          $engine = Get-Content -LiteralPath (Join-Path $root 'contexto-spanish-engine.mjs') -Raw -Encoding UTF8
+          if (!$engine.Contains('fasttext-sbwc.vec.gz') -or !$engine.Contains('DIMENSIONS = 300')) {
+            throw 'El motor FastText SBWC español no está completo.'
+          }
+          $game = Get-Content -LiteralPath (Join-Path $root 'chat-en-contexto.html') -Raw -Encoding UTF8
+          if (!$game.Contains('/api/contexto/semantic') -or !$game.Contains('pollChat()')) {
+            throw 'El juego empaquetado no consulta el motor ni recupera el multichat.'
+          }
+          Write-Host 'OK: juego, ranking OBS, servidor y motor FastText SBWC incluidos en el instalador.'
       - name: Verify bundled GREÑA G branding
         shell: pwsh
         run: |
