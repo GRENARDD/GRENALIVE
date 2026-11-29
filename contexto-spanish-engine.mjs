@@ -17,7 +17,7 @@ function normalizeSpanishWord(value) {
 }
 
 function validSpanishToken(word) {
-  return /^\p{L}{1,40}$/u.test(word) && !STOP.has(word);
+  return /^\p{L}{1,40}$/u.test(word);
 }
 
 async function downloadModel(file) {
