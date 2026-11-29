@@ -6,7 +6,7 @@ const {join}=require('node:path');
 const root=join(__dirname,'..');
 const source=p=>readFileSync(join(root,p),'utf8');
 
-test('6.0.10 ships a real transparent 256px GREÑA G mark instead of default Electron branding',()=>{
+test('6.0.11 ships a real transparent 256px GREÑA G mark instead of default Electron branding',()=>{
  const svg=source('favicon.svg');
  assert.match(svg,/G Dorada/);
  assert.match(svg,/<linearGradient id="body"/);
@@ -24,15 +24,15 @@ test('6.0.10 ships a real transparent 256px GREÑA G mark instead of default Ele
 
 test('6.0.10 stable gate requires verified Windows build and preserves profiles during upgrade',()=>{
  const ci=source('.github/workflows/grena-desktop-from-kit.yml');
- const release=source('.github/workflows/grena-release-v6010.yml');
- const upgrade=source('desktop-build/verify-upgrade-6009-to-6010.ps1');
- assert.match(ci,/Verify official GREÑA Live 6\.0\.10 version on main/);
- assert.match(ci,/GRENA-LIVE-Installer-Windows-v6\.0\.10/);
- assert.match(upgrade,/\$oldVersion='6\.0\.9'/);
- assert.match(upgrade,/\$newVersion='6\.0\.10'/);
- assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.9'/);
- assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.10'/);
- assert.match(release,/VERSION: '6\.0\.10'/);
+ const release=source('.github/workflows/grena-release-v6011.yml');
+ const upgrade=source('desktop-build/verify-upgrade-6010-to-6011.ps1');
+ assert.match(ci,/Verify official GREÑA Live 6\.0\.11 version on main/);
+ assert.match(ci,/GRENA-LIVE-Installer-Windows-v6\.0\.11/);
+ assert.match(upgrade,/\$oldVersion='6\.0\.11'/);
+ assert.match(upgrade,/\$newVersion='6\.0\.11'/);
+ assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.11'/);
+ assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.11'/);
+ assert.match(release,/VERSION: '6\.0\.11'/);
  assert.match(release,/\$TESTED_SHA/);
  assert.match(release,/gh run download/);
  assert.match(release,/gh release create/);
@@ -55,7 +55,7 @@ test('chat recovery is part of the 6.0.10 stable Windows build',()=>{
 
 test('6.0.10 PR preview does not run the official-only in-place Windows upgrade gate',()=>{
  const workflow=source('.github/workflows/grena-desktop-from-kit.yml');
- assert.match(workflow,/Verify installed upgrade from GREÑA 6\.0\.9 to 6\.0\.10 preserves user data\s*\n\s*if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
- assert.match(workflow,/Set distinct 6\.0\.10 release-candidate version for preview installer/);
- assert.match(workflow,/Verify official GREÑA Live 6\.0\.10 version on main/);
+ assert.match(workflow,/Verify installed upgrade from GREÑA 6\.0\.11 to 6\.0\.11 preserves user data\s*\n\s*if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+ assert.match(workflow,/Set distinct 6\.0\.11 release-candidate version for preview installer/);
+ assert.match(workflow,/Verify official GREÑA Live 6\.0\.11 version on main/);
 });
