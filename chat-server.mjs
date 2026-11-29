@@ -750,6 +750,25 @@ function getTikTokFollowerStatus(data, user) {
   return sawNegative?false:null;
 }
 
+function cacheTikTokFollowerIdentity(data) {
+  const user=data?.user||data?.User||data?.author||data?.authorInfo||data?.userInfo||
+    data?.data?.user||data?.data?.User||data?.data?.author||data?.data?.authorInfo||data?.data?.userInfo||data||{};
+  const status=getTikTokFollowerStatus(data,user);
+  if(status!==true)return status; // Solo una señal positiva puede promover a un usuario a seguidor.
+  const username=firstString(user?.uniqueId,user?.unique_id,user?.username,user?.displayId,
+    data?.uniqueId,data?.unique_id,data?.username,data?.data?.user?.uniqueId);
+  const userId=firstString(user?.id,user?.userId,user?.user_id,user?.user_id_str,
+    data?.userId,data?.user_id,data?.user_id_str,data?.data?.userId,data?.data?.user?.id);
+  const key=String(username||'').replace(/^@/,'').trim().toLowerCase();
+  const idKey=userId?'id:'+String(userId):'';
+  if(!key&&!idKey)return status;
+  const previous=(key&&tiktokUsers.get(key))||(idKey&&tiktokUsers.get(idKey))||{};
+  const cached={...previous,username:username||previous.username||'',userId:userId||previous.userId||'',isFollower:true,lastSeen:Date.now()};
+  if(key)tiktokUsers.set(key,cached);
+  if(idKey)tiktokUsers.set(idKey,cached);
+  return true;
+}
+
 function getTikTokSubscriberStatus(data, user) {
   const direct = [
     user?.isSubscriber,
@@ -2004,10 +2023,16 @@ async function connectTikTok(input,{automatic=false}={}) {
       ) {
         const userKey=String(chat.user||'').replace(/^@/,'').toLowerCase();
         const idKey=chat.userId?'id:'+String(chat.userId):'';
-        const oldUser=(userKey&&tiktokUsers.get(userKey))||(idKey&&tiktokUsers.get(idKey))||null;
+        const oldByUsername=userKey?tiktokUsers.get(userKey):null;
+        const oldById=idKey?tiktokUsers.get(idKey):null;
+        const oldUser=oldByUsername||oldById||null;
 
-        if (chat.isFollower === null && typeof oldUser?.isFollower === 'boolean') {
-          chat.isFollower = oldUser.isFollower;
+        // Una señal positiva ya observada para esta identidad no debe ser borrada
+        // por un flag negativo genérico/obsoleto de otro paquete de TikTok.
+        if(oldByUsername?.isFollower===true||oldById?.isFollower===true){
+          chat.isFollower=true;
+        }else if(chat.isFollower===null&&typeof oldUser?.isFollower==='boolean'){
+          chat.isFollower=oldUser.isFollower;
         }
         const cachedUser={
           ...(oldUser || {}),
@@ -2173,6 +2198,9 @@ async function connectTikTok(input,{automatic=false}={}) {
     if(tiktokConn!==connection)return;
     const username=firstString(data?.user?.uniqueId,data?.user?.unique_id,data?.uniqueId,data?.data?.user?.uniqueId);
     const nickname=firstString(data?.user?.nickname,data?.nickname,data?.data?.user?.nickname,username);
+    // MEMBER también puede transportar followRole/followInfo. Guardarlo permite
+    // clasificar el chat aunque el evento CHAT posterior omita esos campos.
+    cacheTikTokFollowerIdentity(data);
     if(username)broadcastPlatform('tiktok',{type:'join',user:username,nickname});
   });
   if (WebcastEvent.ROOM_USER) connection.on(WebcastEvent.ROOM_USER, data => {
