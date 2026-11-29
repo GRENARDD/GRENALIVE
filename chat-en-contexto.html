@@ -132,7 +132,7 @@ function onChat(m){
  if($('dedupe').checked&&seen.has(word))return;
  seen.add(word);
  const user=String(m.nickname||m.user||'Usuario').replace(/^@/,'').trim();players.add(user);
- const guess={word:raw,user,platform:p};roundHistory.push(guess);drawFeed();$('lastPlatform').textContent=p.toUpperCase();
+ const guess={word,displayWord:raw,user,platform:p};roundHistory.push(guess);drawFeed();$('lastPlatform').textContent=p.toUpperCase();
  if(normalize(secret)===word){
   guess.similarity=1;guess.rank=1;guess.vocabularySize=7000;guess.winner=true;drawFeed();endRound('win',user);
  }else evaluateGuess(guess,roundId);
