@@ -25,7 +25,7 @@ test('el juego recibe los mensajes reales del multichat y filtra las cuatro plat
 
 test('el juego solo acepta una palabra española y descarta frases, números y mensajes mixtos', () => {
   assert.ok(game.includes("if(!/^[a-záéíóúüñ]{1,40}$/u.test(word))return;"));
-  assert.ok(game.includes("const raw=String(m.text||'').trim(),word=normalize(raw)"));
+  assert.ok(game.includes("const raw=String(m.text||m.message||m.comment||m.content||'').trim(),word=normalize(raw)"));
 });
 
 test('la ronda bloquea duplicados, detecta la palabra exacta y conserva ranking de sesión', () => {
@@ -73,4 +73,25 @@ test('la API del ranking exige sesión para publicar y autoriza OBS con token', 
   assert.ok(server.includes("pathname==='/api/contexto/ranking'&&req.method==='GET'"));
   assert.ok(server.includes("OBS_PUBLIC_API=new Set(['/api/contexto/ranking'"));
   assert.ok(server.includes('chat-en-contexto-ranking.html'));
+});
+
+test('cada partida escoge una palabra aleatoria de la lista sin mostrarla durante el juego', () => {
+  assert.ok(game.includes('const randomIndex=Math.floor(Math.random()*q.length),item=q[randomIndex]'));
+  assert.ok(game.includes("q.splice(randomIndex,1)"));
+  assert.ok(game.includes("document.body.classList.add('playing')"));
+  assert.ok(game.includes('.playing .secret,.playing .sub{display:none}'));
+});
+
+test('las palabras se ordenan por proximidad y el panel del juego se mantiene compacto', () => {
+  assert.ok(game.includes('const ordered=roundHistory.slice().sort('));
+  assert.ok(game.includes('ordered.slice(0,80)'));
+  assert.ok(!game.includes('id="playersCount"'));
+  assert.ok(!game.includes('id="guessCount"'));
+});
+
+test('la ventana permite volver a GREÑA Live y copiar/seleccionar el enlace de OBS', () => {
+  assert.ok(game.includes('id="backToApp"'));
+  assert.ok(game.includes("window.opener.focus();window.close()"));
+  assert.ok(game.includes('id="obsUrl"'));
+  assert.ok(game.includes("document.execCommand('copy')"));
 });
