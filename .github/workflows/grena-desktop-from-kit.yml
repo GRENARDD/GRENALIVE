@@ -78,7 +78,7 @@ on:
       - '.github/workflows/grena-release-v5117.yml'
       - 'tests/premium-transparent-overlay.test.mjs'
       - '.github/workflows/grena-desktop-from-kit.yml'
-      - '.github/workflows/grena-release-v6010.yml'
+      - '.github/workflows/grena-release-v6011.yml'
   push:
     branches:
       - main
@@ -88,7 +88,7 @@ on:
       - 'youtube-live.mjs'
       - 'tests/youtube-chat-viewers-recovery.test.mjs'
       - 'desktop-build/verify-upgrade-6010-to-6011.ps1'
-      - '.github/workflows/grena-release-v6010.yml'
+      - '.github/workflows/grena-release-v6011.yml'
       - GRENA_LIVE_Desktop_v5_Kit.zip
       - 'server.mjs'
       - 'grena-avatar.js'
@@ -129,7 +129,7 @@ on:
       - '.github/workflows/grena-release-v5116.yml'
       - '.github/workflows/grena-release-v5117.yml'
       - '.github/workflows/grena-desktop-from-kit.yml'
-      - '.github/workflows/grena-release-v6010.yml'
+      - '.github/workflows/grena-release-v6011.yml'
       - '.github/workflows/grena-release-v517.yml'
       - '.github/workflows/grena-release-v518.yml'
       - '.github/workflows/grena-release-v519.yml'
@@ -160,7 +160,7 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             throw 'El script de actualización contiene errores de sintaxis PowerShell. No compilar instalador.'
           }
-          Write-Host 'OK: script de upgrade v6.0.9 -> v6.0.11 sin errores de sintaxis.'
+          Write-Host 'OK: script de upgrade v6.0.10 -> v6.0.11 sin errores de sintaxis.'
       - name: Verify and apply GREÑA Desktop integration
         shell: pwsh
         run: |
@@ -461,7 +461,7 @@ jobs:
       - name: Smoke test compiled Windows backend
         shell: pwsh
         run: ./desktop-build/smoke.ps1
-      - name: Verify installed upgrade from GREÑA 6.0.9 to 6.0.11 preserves user data
+      - name: Verify installed upgrade from GREÑA 6.0.10 to 6.0.11 preserves user data
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: ./desktop-build/verify-upgrade-6010-to-6011.ps1
