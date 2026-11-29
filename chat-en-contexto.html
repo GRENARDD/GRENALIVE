@@ -47,7 +47,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 <script>
 (()=> {
 const $=id=>document.getElementById(id),platforms=['tiktok','twitch','kick','youtube'];
-let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),rounds=0,queue=[],roundHistory=[],roundId=0,pollCursor='',pollBusy=false,processedMessageIds=new Set(),pollTimer=null;
+let socket=null,retry=null,active=false,secret='',hintWord='',startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),queue=[],roundHistory=[],roundId=0,pollCursor='',pollBusy=false,processedMessageIds=new Set(),pollTimer=null;
 const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(ok,msg){$('led').classList.toggle('on',ok);$('connection').textContent=msg}
@@ -109,12 +109,12 @@ function endRound(kind,winner=''){
  active=false;document.body.classList.remove('playing');clearInterval(clock);$('surrender').disabled=true;$('start').disabled=false;
  if(kind==='win'){
   wins.set(winner,(wins.get(winner)||0)+1);publishRanking();
-  $('roundState').innerHTML='<span class="winner">'+esc(winner)+' ganó la ronda</span>';
+  $('roundState').innerHTML='<span class="winner">'+esc(winner)+' ganó la partida</span>';
   $('sub').textContent='¡Palabra encontrada!';
   $('winnerBanner').textContent='🏆 '+winner+' GANÓ · ¡POSICIÓN #1!';
   $('winnerBanner').classList.remove('show');void $('winnerBanner').offsetWidth;$('winnerBanner').classList.add('show');
  }else{
-  $('roundState').textContent=kind==='surrender'?'El streamer se ha rendido':'Ronda terminada por el streamer';
+  $('roundState').textContent=kind==='surrender'?'El streamer se ha rendido':'Partida terminada por el streamer';
   $('sub').textContent='La palabra era: '+secret;
  }
  $('secret').textContent=secret.toLocaleUpperCase('es');drawFeed();drawRanking();
@@ -137,7 +137,7 @@ async function startRound(){
   return;
  }
  q.splice(randomIndex,1);$('wordQueue').value=q.map(x=>x.word+(x.hint?'|'+x.hint:'')).join('\n');
- secret=item.word;hintWord=item.hint;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];rounds++;
+ secret=item.word;hintWord=item.hint;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];
  $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
  $('hint').style.display='none';delete $('hint').dataset.shown;$('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';
