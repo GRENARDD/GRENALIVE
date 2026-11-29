@@ -46,7 +46,7 @@ test('A follower role learned from a follow event is preserved when chat omits r
 test('TikTok follower-only voice reads unknown status but blocks confirmed non-followers',()=>{
   assert.match(chat,/if\(platform === 'tiktok'\) return m\.isFollower !== false;/);
   assert.match(chat,/return m\.isFollower === true;/,'other platforms retain strict follower filtering');
-  const branch=chat.match(/if\(mode === 'followers'\)\{([\s\S]*?)\n  \}/);
+  const branch=chat.match(/if\(mode === 'followers'\)\{([\s\S]*?)\r?\n\s*\}/);
   assert.ok(branch,'voice follower filter is missing');
   const allowed=new Function('platform','m',branch[1]);
   assert.equal(allowed('tiktok',{isFollower:true}),true);
