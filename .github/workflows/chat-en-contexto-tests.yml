@@ -13,6 +13,10 @@ on:
       - 'tests/chat-en-contexto-integration.test.mjs'
       - 'tests/contexto-semantic.test.mjs'
       - 'tests/chat-recovery-cursor.test.mjs'
+      - 'tests/chat-realtime-tiktok.test.mjs'
+      - 'tests/kick-realtime.test.mjs'
+      - 'tests/twitch-youtube-chat-audience-isolation.test.mjs'
+      - 'tests/youtube-chat-viewers-recovery.test.mjs'
       - '.github/workflows/chat-en-contexto-tests.yml'
   pull_request:
     paths:
@@ -43,4 +47,4 @@ jobs:
           node --check contexto-semantic.mjs
           node --check contexto-spanish-engine.mjs
       - name: Test Contexto gameplay, semantic engine and chat recovery
-        run: node --test tests/chat-en-contexto-integration.test.mjs tests/contexto-semantic.test.mjs tests/chat-recovery-cursor.test.mjs
+        run: node --test tests/chat-en-contexto-integration.test.mjs tests/contexto-semantic.test.mjs tests/chat-recovery-cursor.test.mjs tests/chat-realtime-tiktok.test.mjs tests/kick-realtime.test.mjs tests/twitch-youtube-chat-audience-isolation.test.mjs tests/youtube-chat-viewers-recovery.test.mjs
