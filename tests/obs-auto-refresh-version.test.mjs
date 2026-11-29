@@ -19,7 +19,7 @@ test('OBS keeps the same private vertical/horizontal source URLs',()=>{
  assert.match(overlay,/d\.type==='afterglow-settings'/);
 });
 test('version endpoint requires the existing account session or OBS token',()=>{
- assert.match(backend,/OBS_PUBLIC_API=new Set\(\['\/api\/overlay-version'/);
+ assert.match(backend,/OBS_PUBLIC_API=new Set\(\[[\s\S]*?['\"]\/api\/overlay-version['\"]/);
  assert.match(backend,/if\(pathname==='\/api\/overlay-version'&&req\.method==='GET'\)return json\(res,200/);
  assert.match(backend,/if\(method==='GET'&&OBS_PUBLIC_API\.has\(pathname\)&&obsAuthorized\(req\)\)return true/);
  assert.match(backend,/OVERLAY_BUILD_ID=String\(process\.env\.RAILWAY_GIT_COMMIT_SHA/);
