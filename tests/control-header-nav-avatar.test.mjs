@@ -36,7 +36,7 @@ test('official v6.0.14 release gate is separate from PR previews and keeps histo
  assert.match(workflow,/verify-upgrade-6013-to-6014\.ps1/);
  assert.match(release,/Publish official v6\.0\.14 release/);
  assert.match(release,/Verify production GREÑA ID Worker has secure shared rooms/);
- assert.match(upgrade,/\$oldVersion='6\.0\.12'/);
+ assert.match(upgrade,/\$oldVersion='6\.0\.13'/);
  assert.match(upgrade,/\$newVersion='6\.0\.14'/);
  assert.match(previousRelease,/VERSION: '5\.1\.27'/);
 });
