@@ -70,7 +70,7 @@ function drawFeed(){
   const hasScore=Number.isFinite(g.rank),score=hasScore?proximityScore(g.rank,g.vocabularySize):0;
   const rank=hasScore?(g.winner?1:g.rank):null;
   const tone=g.winner?'winner':score>=70?'close':score>=35?'medium':'far';
-  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">Cercanía '+rank+'</span>':(g.invalid?'<small>Palabra no reconocida</small>':'<small>Calculando…</small>'))+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
+  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.displayWord||g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">Cercanía '+rank+'</span>':(g.invalid?'<small>Palabra no reconocida</small>':'<small>Calculando…</small>'))+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
  }).join('')||'<div class="muted">Esperando palabras del chat…</div>';
  $('guessCount').textContent=seen.size;$('playersCount').textContent=players.size;
 }
