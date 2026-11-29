@@ -3,7 +3,7 @@
 # Se ejecuta exclusivamente en un Windows runner efímero de GitHub Actions.
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
-$oldVersion='6.0.12'
+$oldVersion='6.0.11'
 $newVersion='6.0.12'
 $work=Join-Path $env:RUNNER_TEMP 'grena-upgrade-6011-to-6012'
 $install=Join-Path $work 'Installed'
