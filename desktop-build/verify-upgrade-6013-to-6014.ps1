@@ -1,4 +1,4 @@
-# Gate de publicación: instalar v6.0.14, actualizar EN EL MISMO DIRECTORIO
+# Gate de publicación: instalar v6.0.13, actualizar EN EL MISMO DIRECTORIO
 # con el instalador compilado v6.0.14 y comprobar la persistencia de APPDATA.
 # Se ejecuta exclusivamente en un Windows runner efímero de GitHub Actions.
 $ErrorActionPreference='Stop'
