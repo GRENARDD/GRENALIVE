@@ -79,7 +79,8 @@ test('la API del ranking exige sesión para publicar y autoriza OBS con token', 
 
 test('cada partida escoge una palabra aleatoria de la lista sin mostrarla durante el juego', () => {
   assert.ok(game.includes('const randomIndex=Math.floor(Math.random()*q.length),item=q[randomIndex]'));
-  assert.ok(game.includes("q.splice(randomIndex,1)"));
+  assert.ok(game.includes('No modificar la lista visible'));
+  assert.ok(!game.includes('q.splice(randomIndex,1)'));
   assert.ok(game.includes("document.body.classList.add('playing')"));
   assert.ok(game.includes('.playing .secret,.playing .sub{display:none}'));
 });
