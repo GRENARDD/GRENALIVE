@@ -21,7 +21,7 @@ permissions:
 jobs:
   release:
     # Publish only after the exact V4 PR is merged and the main Windows CI succeeds.
-    if: github.ref == 'refs/heads/main'
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
