@@ -28,9 +28,9 @@ test('6.0.11 stable gate requires verified Windows build and preserves profiles 
  const upgrade=source('desktop-build/verify-upgrade-6010-to-6011.ps1');
  assert.match(ci,/Verify official GREÑA Live 6\.0\.11 version on main/);
  assert.match(ci,/GRENA-LIVE-Installer-Windows-v6\.0\.11/);
- assert.match(upgrade,/\$oldVersion='6\.0\.11'/);
+ assert.match(upgrade,/\$oldVersion='6\.0\.10'/);
  assert.match(upgrade,/\$newVersion='6\.0\.11'/);
- assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.11'/);
+ assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.10'/);
  assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.11'/);
  assert.match(release,/VERSION: '6\.0\.11'/);
  assert.match(release,/\$TESTED_SHA/);
