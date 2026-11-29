@@ -15,6 +15,12 @@ test('TikTok follower status is read from nested connector envelopes',()=>{
   assert.equal(scope.read({data:{user:{followRole:1}}},{}),true);
   assert.equal(scope.read({data:{data:{user:{followRole:2}}}},{}),true);
   assert.equal(scope.read({data:{user:{isFollower:true}}},{}),true);
+  // TikTok WebcastChatMessage.UserIdentity is the authoritative relation to the LIVE creator.
+  assert.equal(scope.read({userIdentity:{isFollowerOfAnchor:true}},{}),true);
+  assert.equal(scope.read({userIdentity:{isFollowerOfAnchor:false}},{}),false);
+  assert.equal(scope.read({UserIdentity:{isMutualFollowingWithAnchor:true}},{}),true);
+  assert.equal(scope.read({data:{userIdentity:{isFollowerOfAnchor:true}}},{}),true);
+  assert.equal(scope.read({data:{userIdentity:{isFollowerOfAnchor:false}}},{}),false);
   assert.equal(scope.read({data:{user:{followRole:0}}},{}),false);
   assert.equal(scope.read({data:{data:{userInfo:{followInfo:{followStatus:1}}}}},{}),true);
   assert.equal(scope.read({data:{data:{authorInfo:{followStatus:'FOLLOW_STATUS_FOLLOWING'}}}},{}),true);
@@ -33,7 +39,7 @@ test('Follow events cache both normalized username and stable user ID',()=>{
 });
 
 test('A follower role learned from a follow event is preserved when chat omits role metadata',()=>{
-  assert.match(source,/chat\.isFollower === null && typeof oldUser\?\.isFollower === 'boolean'/);
+  assert.match(source,/oldByUsername\?\.isFollower===true\|\|oldById\?\.isFollower===true/);
   assert.match(source,/const idKey=chat\.userId\?'id:'\+String\(chat\.userId\):''/);
 });
 
