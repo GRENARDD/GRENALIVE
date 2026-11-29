@@ -120,3 +120,13 @@ test('el JavaScript del juego se puede compilar sin errores de sintaxis', () => 
   assert.ok(start >= '<script>'.length && end > start, 'El juego debe contener su script');
   assert.doesNotThrow(() => new Script(game.slice(start, end)));
 });
+
+test('el juego atribuye el modelo FastText SBWC y conserva los avisos de licencia', async () => {
+  const engine = await readFile(new URL('../contexto-spanish-engine.mjs', import.meta.url), 'utf8');
+  assert.ok(game.includes('https://creativecommons.org/licenses/by/4.0/'));
+  assert.ok(game.includes('https://github.com/dccuchile/spanish-word-embeddings'));
+  assert.ok(game.includes('Jorge Pérez'));
+  assert.ok(engine.includes('fasttext-sbwc.vec.gz'));
+  assert.ok(engine.includes('DIMENSIONS = 300'));
+  assert.ok(engine.includes('CC-BY-4.0'));
+});
