@@ -138,7 +138,7 @@ async function startRound(){
   $('roundState').textContent=String(error.message||'No se pudo preparar el motor español.');
   return;
  }
- q.splice(randomIndex,1);$('wordQueue').value=q.map(x=>x.word+(x.hint?'|'+x.hint:'')).join('\n');
+ // No modificar la lista visible: eliminar la palabra elegida revelaría el secreto al streamer.
  secret=item.word;hintWord=item.hint;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];
  $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
