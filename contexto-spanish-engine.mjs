@@ -11,7 +11,6 @@ const MODEL_URL = 'https://users.dcc.uchile.cl/~jperez/word-embeddings/fasttext-
 const DIMENSIONS = 300;
 const MODEL_VERSION = 1;
 const MODEL_NAME = 'contexto-es-fasttext-sbwc-v1';
-const STOP = new Set('de la que el en y a los del se las por un para con no una su al es lo como más o pero sus le ha me si sin sobre este ya entre cuando todo esta ser son dos también fue había era muy años hasta desde está mi porque qué sólo sí puede todos así nos ni contra otros ese eso ante ellos e'.split(' '));
 
 function normalizeSpanishWord(value) {
   return String(value ?? '').normalize('NFC').toLocaleLowerCase('es').trim();
@@ -106,8 +105,9 @@ export async function loadSpanishWordEngine(dataDir) {
     meta = JSON.parse(await readFile(metaFile, 'utf8'));
     const wordsStat = await stat(wordsFile);
     const vectorsStat = await stat(vectorsFile);
+    const savedWords = JSON.parse(await readFile(wordsFile, 'utf8'));
     if (meta.version !== MODEL_VERSION || meta.dimensions !== DIMENSIONS ||
-        !Array.isArray(JSON.parse(await readFile(wordsFile, 'utf8'))) ||
+        !Array.isArray(savedWords) || savedWords.length !== meta.indexedWords ||
         vectorsStat.size !== meta.indexedWords * DIMENSIONS || wordsStat.size < 1000) meta = null;
   } catch { meta = null; }
   if (!meta) {
@@ -149,7 +149,7 @@ export async function loadSpanishWordEngine(dataDir) {
       scores[index] = dot;
       order[index] = index;
     }
-    order.sort((a, b) => scores[b] - scores[a] || a - b);
+    order.sort((a, b) => scores[b] - scores[a] || (a === secretIndex ? -1 : b === secretIndex ? 1 : a - b));
     const ranks = new Uint32Array(words.length);
     for (let i = 0; i < order.length; i++) ranks[order[i]] = i + 1;
     const entry = { ranks, secretIndex };
