@@ -2169,7 +2169,7 @@ const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/a
 let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
 const contextoSemanticCache=new Map(),contextoSemanticRate=new Map();
 async function contextoEmbedding(word){
-  const key=String(word||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('es').trim();
+  const key=String(word||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim();
   const cached=contextoSemanticCache.get(key);if(cached&&Date.now()-cached.at<12*60*60*1000)return cached.vector;
   const [vector]=await requestJinaEmbeddings([String(word).trim()]);
   contextoSemanticCache.set(key,{vector,at:Date.now()});
