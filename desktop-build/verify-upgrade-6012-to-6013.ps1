@@ -1,4 +1,4 @@
-# Gate de publicación: instalar v6.0.13, actualizar EN EL MISMO DIRECTORIO
+# Gate de publicación: instalar v6.0.12, actualizar EN EL MISMO DIRECTORIO
 # con el instalador compilado v6.0.13 y comprobar la persistencia de APPDATA.
 # Se ejecuta exclusivamente en un Windows runner efímero de GitHub Actions.
 $ErrorActionPreference='Stop'
@@ -7,7 +7,7 @@ $oldVersion='6.0.12'
 $newVersion='6.0.13'
 $work=Join-Path $env:RUNNER_TEMP 'grena-upgrade-6012-to-6013'
 $install=Join-Path $work 'Installed'
-$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.13.exe'
+$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.12.exe'
 $userdata=Join-Path $env:APPDATA 'GREÑA LIVE PRO'
 $checkpoint=Join-Path $userdata 'profiles\ci-upgrade-preservation'
 $files=@{
@@ -50,12 +50,12 @@ if((Get-Item $oldSetup).Length -lt 60010000){throw 'El instalador anterior está
 Install-Silent $oldSetup $oldVersion
 $installedExe=Join-Path $install 'GREÑA LIVE.exe'
 $appPackage=Join-Path $install 'resources\app\package.json'
-if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.13 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
+if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.12 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
 if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.13 no dejó package.json en resources/app.'}
 if((Get-Content $appPackage -Raw -Encoding UTF8|ConvertFrom-Json).version -ne $oldVersion){
- throw 'El instalador anterior no contiene la versión 6.0.13.'
+ throw 'El instalador anterior no contiene la versión 6.0.12.'
 }
-Assert-ProfilePreserved '6.0.13'
+Assert-ProfilePreserved '6.0.12'
 $latest=Get-ChildItem -Path (Join-Path (Get-Location) 'dist') -File -Filter "*6.0.13.exe"
 if(@($latest).Count -ne 1){throw "Esperaba un solo instalador v6.0.13, encontrados: $(@($latest).Count)"}
 Install-Silent (@($latest)[0].FullName) $newVersion
@@ -68,4 +68,4 @@ foreach($mod in @('universalify','fs-extra','electron-updater')){
  if(!(Test-Path -LiteralPath $modulePath)){throw "Dependencia ausente tras actualizar: $mod"}
 }
 Assert-ProfilePreserved '6.0.13'
-Write-Host 'OK: instalación real 6.0.13 -> 6.0.13; código y dependencias nuevos; datos persistentes intactos.'
+Write-Host 'OK: instalación real 6.0.12 -> 6.0.13; código y dependencias nuevos; datos persistentes intactos.'
