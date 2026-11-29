@@ -3,18 +3,18 @@
 # Se ejecuta exclusivamente en un Windows runner efímero de GitHub Actions.
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
-$oldVersion='6.0.14'
+$oldVersion='6.0.13'
 $newVersion='6.0.14'
-$work=Join-Path $env:RUNNER_TEMP 'grena-upgrade-6013-to-6013'
+$work=Join-Path $env:RUNNER_TEMP 'grena-upgrade-6013-to-6014'
 $install=Join-Path $work 'Installed'
-$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.14.exe'
+$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.13.exe'
 $userdata=Join-Path $env:APPDATA 'GREÑA LIVE PRO'
 $checkpoint=Join-Path $userdata 'profiles\ci-upgrade-preservation'
 $files=@{
- 'chat-settings.json'='{"theme":"minecraft","test":"PRESERVE_CHAT_6013"}'
- 'chat-connections.json'='{"tiktokUrl":"https://www.tiktok.com/@ci-preserve/live","test":"PRESERVE_CONNECTIONS_6013"}'
- 'test-account.json'='{"user":"ci-upgrade-preservation","test":"PRESERVE_ACCOUNT_6013"}'
- 'test-voice.json'='{"voice":"fish-ci","test":"PRESERVE_VOICE_6013"}'
+ 'chat-settings.json'='{"theme":"minecraft","test":"PRESERVE_CHAT_6014"}'
+ 'chat-connections.json'='{"tiktokUrl":"https://www.tiktok.com/@ci-preserve/live","test":"PRESERVE_CONNECTIONS_6014"}'
+ 'test-account.json'='{"user":"ci-upgrade-preservation","test":"PRESERVE_ACCOUNT_6014"}'
+ 'test-voice.json'='{"voice":"fish-ci","test":"PRESERVE_VOICE_6014"}'
 }
 New-Item -ItemType Directory -Path $work,$checkpoint -Force | Out-Null
 $expected=@{}
@@ -50,12 +50,12 @@ if((Get-Item $oldSetup).Length -lt 60010000){throw 'El instalador anterior está
 Install-Silent $oldSetup $oldVersion
 $installedExe=Join-Path $install 'GREÑA LIVE.exe'
 $appPackage=Join-Path $install 'resources\app\package.json'
-if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.14 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
-if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.14 no dejó package.json en resources/app.'}
+if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.13 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
+if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.13 no dejó package.json en resources/app.'}
 if((Get-Content $appPackage -Raw -Encoding UTF8|ConvertFrom-Json).version -ne $oldVersion){
- throw 'El instalador anterior no contiene la versión 6.0.14.'
+ throw 'El instalador anterior no contiene la versión 6.0.13.'
 }
-Assert-ProfilePreserved '6.0.14'
+Assert-ProfilePreserved '6.0.13'
 $latest=Get-ChildItem -Path (Join-Path (Get-Location) 'dist') -File -Filter "*6.0.14.exe"
 if(@($latest).Count -ne 1){throw "Esperaba un solo instalador v6.0.14, encontrados: $(@($latest).Count)"}
 Install-Silent (@($latest)[0].FullName) $newVersion
@@ -68,4 +68,4 @@ foreach($mod in @('universalify','fs-extra','electron-updater')){
  if(!(Test-Path -LiteralPath $modulePath)){throw "Dependencia ausente tras actualizar: $mod"}
 }
 Assert-ProfilePreserved '6.0.14'
-Write-Host 'OK: instalación real 6.0.14 -> 6.0.14; código y dependencias nuevos; datos persistentes intactos.'
+Write-Host 'OK: instalación real 6.0.13 -> 6.0.14; código y dependencias nuevos; datos persistentes intactos.'
