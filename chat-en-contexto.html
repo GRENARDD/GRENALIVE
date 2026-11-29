@@ -92,7 +92,7 @@ function drawFeed(){
   const tone=g.winner?'winner':score>=70?'close':score>=35?'medium':'far';
   return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.displayWord||g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">Cercanía '+rank+'</span>':(g.invalid?'<small>Palabra no reconocida</small>':'<small>Calculando…</small>'))+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
  }).join('')||'<div class="muted">Esperando palabras del chat…</div>';
- $('guessCount').textContent=seen.size;$('playersCount').textContent=players.size;
+ 
 }
 async function evaluateGuess(g,requestRoundId){
  try{
@@ -117,7 +117,7 @@ function endRound(kind,winner=''){
   $('roundState').textContent=kind==='surrender'?'El streamer se ha rendido':'Ronda terminada por el streamer';
   $('sub').textContent='La palabra era: '+secret;
  }
- $('secret').textContent=secret.toLocaleUpperCase('es');$('roundCount').textContent=rounds;drawFeed();drawRanking();
+ $('secret').textContent=secret.toLocaleUpperCase('es');drawFeed();drawRanking();
  // La partida queda cerrada. Los mensajes se ignoran hasta iniciar otra.
 }
 async function startRound(){
@@ -138,10 +138,10 @@ async function startRound(){
  }
  q.splice(randomIndex,1);$('wordQueue').value=q.map(x=>x.word+(x.hint?'|'+x.hint:'')).join('\n');
  secret=item.word;hintWord=item.hint;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];rounds++;
- $('roundState').textContent='Ronda '+rounds+' · En vivo';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
+ $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
  $('hint').style.display='none';delete $('hint').dataset.shown;$('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';
- $('surrender').disabled=false;$('start').disabled=true;$('roundCount').textContent=rounds;$('guessCount').textContent='0';$('playersCount').textContent='0';
+ $('surrender').disabled=false;$('start').disabled=true;
  clearInterval(clock);clock=setInterval(updateTimer,1000);updateTimer();
 }
 function onChat(m){
@@ -162,7 +162,7 @@ function onChat(m){
  }else evaluateGuess(guess,roundId);
 }
 $('start').addEventListener('click',startRound);$('surrender').addEventListener('click',()=>{if(active&&confirm('¿Rendirse y revelar la palabra secreta?'))endRound('surrender')});$('resetRanking').addEventListener('click',()=>{if(confirm('¿Reiniciar las victorias del ranking de este directo?')){wins.clear();drawRanking();publishRanking()}});
-$('copyObs').addEventListener('click',async()=>{const u=new URL(location.href);u.searchParams.set('overlay','1');const tokenResponse=await fetch('/api/obs-token',{credentials:'same-origin'});const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.token)throw new Error('No se pudo generar el token privado de OBS');u.searchParams.set('obs',tokenData.token);$('obsUrl').value=u.href;try{await navigator.clipboard.writeText(u.href);$('copyObs').textContent='Enlace copiado'}catch{$('obsUrl').focus();$('obsUrl').select();try{document.execCommand('copy');$('copyObs').textContent='Enlace copiado'}catch{$('copyObs').textContent='Selecciona el enlace para copiarlo'}}});
+$('copyObs').addEventListener('click',async()=>{const u=new URL('/chat-en-contexto-ranking.html',location.href);const tokenResponse=await fetch('/api/obs-token',{credentials:'same-origin'});const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.token)throw new Error('No se pudo generar el token privado de OBS');u.searchParams.set('obs',tokenData.token);$('obsUrl').value=u.href;try{await navigator.clipboard.writeText(u.href);$('copyObs').textContent='Enlace copiado'}catch{$('obsUrl').focus();$('obsUrl').select();try{document.execCommand('copy');$('copyObs').textContent='Enlace copiado'}catch{$('copyObs').textContent='Selecciona el enlace para copiarlo'}}});
 $('backToApp').addEventListener('click',()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch{}location.href='/'});
 if(new URLSearchParams(location.search).get('overlay')==='1'){document.body.classList.add('overlay');$('copyObs').hidden=true;$('backToApp').hidden=true}
 connect();loadRanking();pollChat();pollTimer=setInterval(pollChat,1200);
