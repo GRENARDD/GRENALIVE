@@ -27,7 +27,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
   <div class="settings">
    <label>Primera pista automática<select class="input" id="hintMinutes"><option value="15" selected>15 minutos</option></select></label>
    <div class="checks">
-    <label><input type="checkbox" id="autoNext">Nueva ronda automática (desactivada)</label>
+    
     <label><input type="checkbox" id="dedupe" checked>Bloquear duplicados</label>
     <label><input type="checkbox" id="obs" checked>Overlay OBS</label>
    </div>
@@ -43,7 +43,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
   <div class="head"><strong>Ranking del directo</strong><span class="tag">SOLO ESTA SESIÓN</span></div><div id="ranking"><div class="muted">Todavía no hay ganadores.</div></div>
  </section>
 </aside></div>
-<div class="foot">Las palabras se normalizan para evitar duplicados por mayúsculas, acentos y puntuación. La afinidad semántica se calcula con Jina; es una similitud entre palabras, no una posición ordinal del ranking oficial de Contexto.</div>
+<div class="foot">Las palabras se normalizan para evitar duplicados por mayúsculas, acentos y puntuación. La cercanía se estima con similitud semántica de Jina. La posición (#) compara solo los intentos de esta partida; no es el ranking global oficial de Contexto.</div>
 </div>
 <script>
 (()=> {
@@ -71,7 +71,7 @@ function drawFeed(){
   const hasScore=Number.isFinite(g.similarity),score=hasScore?proximityScore(g.similarity):0;
   const rank=hasScore?(g.winner?1:rankOf(g)):null;
   const tone=g.winner?'winner':score>=70?'close':score>=35?'medium':'far';
-  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">'+score+'/100</span><span class="guess-rank">#'+rank+'</span>':'<small>Calculando…</small>')+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
+  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">Cercanía '+score+'/100</span><span class="guess-rank">#'+rank+'</span>':'<small>Calculando…</small>')+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
  }).join('')||'<div class="muted">Esperando palabras del chat…</div>';
  $('guessCount').textContent=seen.size;$('playersCount').textContent=players.size;
 }
