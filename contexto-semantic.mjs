@@ -17,8 +17,8 @@ export function cosineSimilarity(a, b) {
 }
 
 function cleanWord(value) {
-  return String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
-    .toLocaleLowerCase('es').replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim().replace(/\\s+/g, ' ');
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\\s+/g, ' ');
 }
 
 /**
