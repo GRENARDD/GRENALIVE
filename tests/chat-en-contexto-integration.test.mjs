@@ -31,7 +31,9 @@ test('la ronda bloquea duplicados, detecta la palabra exacta y conserva ranking 
 test('la ronda incluye pista a 15 minutos, siguiente ronda automática y rendición', () => {
   assert.match(game, /value="15" selected/);
   assert.match(game, /id="autoNext" checked/);
-  assert.match(game, /id="surrender"/);\n  assert.match(game, />Rendirse<\\/button>/);\n  assert.match(game, /normalize\\(x\\.hint\\)/);
+  assert.match(game, /id="surrender"/);
+  assert.match(game, />Rendirse<\/button>/);
+  assert.match(game, /normalize\(x\.hint\)/);
   assert.match(game, /endRound\('surrender'\)/);
 });
 
