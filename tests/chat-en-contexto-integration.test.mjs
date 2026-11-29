@@ -23,7 +23,7 @@ test('el juego recibe los mensajes reales del multichat y filtra las cuatro plat
 
 
 test('el juego solo acepta una palabra española y descarta frases, números y mensajes mixtos', () => {
-  assert.match(game, /!\\/\\^\\[a-záéíóúüñ\\]\\{1,40\\}\\$\\/u\\.test\\(word\\)/);
+  assert.match(game, /if\\(!\\/\\^\\[a-záéíóúüñ\\]\\{1,40\\}\\$\\/u\\.test\\(word\\)\\)return/);
   assert.match(game, /const raw=String\\(m\\.text\\|\\|''\\)\\.trim\\(\\),word=normalize\\(raw\\)/);
   assert.match(game, /if\\(!\\/\\^\\[a-záéíóúüñ\\]\\{1,40\\}\\$\\/u\\.test\\(word\\)\\)return/);
 });
