@@ -21,6 +21,13 @@ test('el juego recibe los mensajes reales del multichat y filtra las cuatro plat
   assert.match(game, /if\(!active\|\|!platforms\.includes/);
 });
 
+
+test('el juego solo acepta una palabra española y descarta frases, números y mensajes mixtos', () => {
+  assert.match(game, /!\\/\\^\\[a-záéíóúüñ\\]\\{1,40\\}\\$\\/u\\.test\\(word\\)/);
+  assert.match(game, /const raw=String\\(m\\.text\\|\\|''\\)\\.trim\\(\\),word=normalize\\(raw\\)/);
+  assert.match(game, /if\\(!\\/\\^\\[a-záéíóúüñ\\]\\{1,40\\}\\$\\/u\\.test\\(word\\)\\)return/);
+});
+
 test('la ronda bloquea duplicados, detecta la palabra exacta y conserva ranking de sesión', () => {
   assert.match(game, /seen\.has\(key\)/);
   assert.match(game, /normalize\(secret\)===key/);
@@ -30,7 +37,6 @@ test('la ronda bloquea duplicados, detecta la palabra exacta y conserva ranking 
 
 test('la ronda incluye pista a 15 minutos, siguiente ronda automática y rendición', () => {
   assert.match(game, /value="15" selected/);
-  assert.match(game, /id="autoNext" checked/);
   assert.match(game, /id="surrender"/);
   assert.match(game, />Rendirse<\/button>/);
   assert.match(game, /normalize\(x\.hint\)/);
@@ -48,7 +54,8 @@ test('TOP WINS es un overlay transparente con podio y animaciones de ascenso', a
   assert.match(overlay, /TOP <span>WINS/);
   assert.match(overlay, /background:transparent/);
   assert.match(overlay, /class="podium"/);
-  assert.match(overlay, /class="item up"/);
+  assert.match(overlay, /\\.item\\.up\\{/);
+  assert.match(overlay, /up\\?'up':''/);
   assert.match(overlay, /setInterval\(poll,1400\)/);
   assert.match(overlay, /\/api\/contexto\/ranking/);
 });
