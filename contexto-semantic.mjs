@@ -58,7 +58,8 @@ export function rankAgainstVocabulary(secretEmbedding, guesses, vocabulary) {
 export async function requestJinaEmbeddings(inputs, {
   apiKey = process.env.JINA_API_KEY,
   model = process.env.JINA_EMBEDDING_MODEL || 'jina-embeddings-v5-text-small',
-  fetchImpl = fetch
+  fetchImpl = fetch,
+  task = 'text-matching'
 } = {}) {
   if (!apiKey) {
     const error = new Error('Falta configurar JINA_API_KEY en el servidor.');
@@ -71,7 +72,7 @@ export async function requestJinaEmbeddings(inputs, {
   const response = await fetchImpl('https://api.jina.ai/v1/embeddings', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, input: inputs.map(text => String(text).trim()), normalized: true })
+    body: JSON.stringify({ model, task, input: inputs.map(text => String(text).trim()), normalized: true })
   });
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 500);
