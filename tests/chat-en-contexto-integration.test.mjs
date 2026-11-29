@@ -14,7 +14,8 @@ test('CHAT EN CONTEXTO se abre desde Juegos en una ventana independiente', () =>
   assert.ok(panel.includes('new URL("/chat-en-contexto.html",location.href)'));
   assert.ok(panel.includes('window.open(gameUrl,"grena-chat-en-contexto"'));
   assert.ok(panel.includes('if(!popup||popup.closed)'));
-  assert.ok(panel.includes('location.assign(gameUrl)'));
+  assert.ok(panel.includes('Permite las ventanas emergentes para GREÑA Live'));
+  assert.ok(!panel.includes('location.assign(gameUrl)'));
 });
 
 test('el juego recibe los mensajes reales del multichat y filtra las cuatro plataformas', () => {
@@ -94,4 +95,16 @@ test('la ventana permite volver a GREÑA Live y copiar/seleccionar el enlace de 
   assert.ok(game.includes("window.opener.focus();window.close()"));
   assert.ok(game.includes('id="obsUrl"'));
   assert.ok(game.includes("document.execCommand('copy')"));
+});
+
+test('el juego recupera mensajes por HTTP si el WebSocket pierde eventos y evita procesarlos dos veces', () => {
+  assert.ok(game.includes("new URL('/api/chat/live-messages',location.href)"));
+  assert.ok(game.includes('pollTimer=setInterval(pollChat,1200)'));
+  assert.ok(game.includes('processedMessageIds.has(messageId)'));
+  assert.ok(game.includes("if(socket?.readyState!==WebSocket.OPEN)status(true,'Multichat · respaldo HTTP activo')"));
+});
+
+test('el historial salta al tramo más reciente cuando caduca el cursor', async () => {
+  const chatServer = await readFile(new URL('../chat-server.mjs', import.meta.url), 'utf8');
+  assert.ok(chatServer.includes('const start=gap?Math.max(0,recentChatHistory.length-limit)'));
 });
