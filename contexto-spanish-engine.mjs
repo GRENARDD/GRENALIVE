@@ -149,7 +149,7 @@ export async function loadSpanishWordEngine(dataDir) {
       scores[index] = dot;
       order[index] = index;
     }
-    order.sort((a, b) => scores[b] - scores[a] || (a === secretIndex ? -1 : b === secretIndex ? 1 : a - b));
+    order.sort((a, b) => a === b ? 0 : a === secretIndex ? -1 : b === secretIndex ? 1 : scores[b] - scores[a] || a - b);
     const ranks = new Uint32Array(words.length);
     for (let i = 0; i < order.length; i++) ranks[order[i]] = i + 1;
     const entry = { ranks, secretIndex };
