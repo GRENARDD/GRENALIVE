@@ -1,0 +1,46 @@
+name: GREÑA · Chat en Contexto tests
+on:
+  push:
+    branches:
+      - feature/chat-en-contexto
+    paths:
+      - 'chat-en-contexto.html'
+      - 'chat-en-contexto-ranking.html'
+      - 'chat-server.mjs'
+      - 'server.mjs'
+      - 'index.html'
+      - 'contexto-*.mjs'
+      - 'tests/chat-en-contexto-integration.test.mjs'
+      - 'tests/contexto-semantic.test.mjs'
+      - 'tests/chat-recovery-cursor.test.mjs'
+      - '.github/workflows/chat-en-contexto-tests.yml'
+  pull_request:
+    paths:
+      - 'chat-en-contexto.html'
+      - 'chat-en-contexto-ranking.html'
+      - 'chat-server.mjs'
+      - 'server.mjs'
+      - 'index.html'
+      - 'contexto-*.mjs'
+      - 'tests/chat-en-contexto-integration.test.mjs'
+      - 'tests/contexto-semantic.test.mjs'
+      - 'tests/chat-recovery-cursor.test.mjs'
+      - '.github/workflows/chat-en-contexto-tests.yml'
+permissions:
+  contents: read
+jobs:
+  contexto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check server syntax
+        run: |
+          node --check server.mjs
+          node --check chat-server.mjs
+          node --check contexto-semantic.mjs
+          node --check contexto-spanish-engine.mjs
+      - name: Test Contexto gameplay, semantic engine and chat recovery
+        run: node --test tests/chat-en-contexto-integration.test.mjs tests/contexto-semantic.test.mjs tests/chat-recovery-cursor.test.mjs
