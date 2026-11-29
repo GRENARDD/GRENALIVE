@@ -10,7 +10,11 @@ const [game, panel, server] = await Promise.all([
 
 test('CHAT EN CONTEXTO se abre desde Juegos en una ventana independiente', () => {
   assert.ok(panel.includes('CHAT EN CONTEXTO'));
-  assert.ok(panel.includes('window.open("/chat-en-contexto.html"'));
+  assert.ok(panel.includes('id="launchContextGame"'));
+  assert.ok(panel.includes('new URL("/chat-en-contexto.html",location.href)'));
+  assert.ok(panel.includes('window.open(gameUrl,"grena-chat-en-contexto"'));
+  assert.ok(panel.includes('if(!popup||popup.closed)'));
+  assert.ok(panel.includes('location.assign(gameUrl)'));
 });
 
 test('el juego recibe los mensajes reales del multichat y filtra las cuatro plataformas', () => {
