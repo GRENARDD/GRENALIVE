@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { Script } from 'node:vm';
 
 const [game, panel, server] = await Promise.all([
   readFile(new URL('../chat-en-contexto.html', import.meta.url), 'utf8'),
@@ -101,10 +102,19 @@ test('el juego recupera mensajes por HTTP si el WebSocket pierde eventos y evita
   assert.ok(game.includes("new URL('/api/chat/live-messages',location.href)"));
   assert.ok(game.includes('pollTimer=setInterval(pollChat,1200)'));
   assert.ok(game.includes('processedMessageIds.has(messageId)'));
+  assert.ok(game.includes('if(pollTask)return pollTask'));
+  assert.ok(game.includes('receivedAt<startedAt'));
   assert.ok(game.includes("if(socket?.readyState!==WebSocket.OPEN)status(true,'Multichat · respaldo HTTP activo')"));
 });
 
 test('el historial salta al tramo más reciente cuando caduca el cursor', async () => {
   const chatServer = await readFile(new URL('../chat-server.mjs', import.meta.url), 'utf8');
   assert.ok(chatServer.includes('const start=gap?Math.max(0,recentChatHistory.length-limit)'));
+  assert.ok(chatServer.includes('receivedAt: Number(data.receivedAt)||Date.now()'));
+});
+
+test('el JavaScript del juego se puede compilar sin errores de sintaxis', () => {
+  const match = game.match(/<script>([\\s\\S]*?)<\\/script>/);
+  assert.ok(match, 'El juego debe contener su script');
+  assert.doesNotThrow(() => new Script(match[1]));
 });
