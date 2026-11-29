@@ -57,7 +57,7 @@ socket.addEventListener('open',()=>status(true,'Multichat conectado'));
 socket.addEventListener('message',e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.type==='chat')onChat(d)});
 socket.addEventListener('close',()=>{status(false,'Reconectando multichat…');retry=setTimeout(connect,1500)});
 socket.addEventListener('error',()=>{try{socket.close()}catch{}})}catch{retry=setTimeout(connect,2000)}}
-function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,h='']=x.split('|');return {word:w.trim(),hint:h.trim()}}).filter(x=>normalize(x.word)&&!normalize(x.word).includes(' ')&&normalize(x.hint))}
+function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,h='']=x.split('|');return {word:normalize(w),hint:h.trim()}}).filter(x=>normalize(x.word)&&!normalize(x.word).includes(' ')&&normalize(x.hint))}
 async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
 async function loadRanking(){try{const r=await fetch('/api/contexto/ranking',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();for(const x of d.entries||[])if(x.name)wins.set(x.name,Number(x.wins)||0);drawRanking()}catch{}}
 function drawRanking(){const rows=[...wins.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));$('ranking').innerHTML=rows.length?rows.map(([n,w],i)=>'<div class="rankrow"><span>'+(i+1)+'. '+esc(n)+'</span><b>'+w+' win'+(w===1?'':'s')+'</b></div>').join(''):'<div class="muted">Todavía no hay ganadores.</div>'}
@@ -80,7 +80,7 @@ async function evaluateGuess(g,requestRoundId){
   const d=await r.json();
   if(requestRoundId!==roundId)return;
   if(r.ok&&d.ok){g.similarity=Number(d.similarity);g.rank=Number(d.rank);g.vocabularySize=Number(d.vocabularySize)||7000;drawFeed()}
-  else if(d.error){if(r.status===422){g.invalid=true;drawFeed()}$('roundState').textContent=d.error}
+  else if(d.error){if(r.status===422){g.invalid=true;drawFeed()}else $('roundState').textContent=d.error}
  }catch{$('roundState').textContent='No se pudo calcular la cercanía de una palabra.'}
 }
 function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.shown&&hintWord){$('hint').dataset.shown='1';$('hint').style.display='block';$('hint').textContent='PISTA: '+hintWord}}
