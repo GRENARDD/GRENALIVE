@@ -38,7 +38,7 @@ test('6.0.12 stable gate requires verified Windows build and preserves profiles 
  assert.match(release,/gh release create/);
 });
 
-test('chat recovery is part of the 6.0.11 stable Windows build',()=>{
+test('chat recovery is part of the 6.0.12 stable Windows build',()=>{
  const ci=source('.github/workflows/grena-desktop-from-kit.yml');
  const server=source('chat-server.mjs');
  const guard=source('chat-realtime-guard.mjs');
