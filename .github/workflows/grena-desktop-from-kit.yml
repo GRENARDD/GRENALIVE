@@ -344,7 +344,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $root = 'dist/win-unpacked/resources/app'
-          foreach ($file in @('chat-en-contexto.html','chat-en-contexto-ranking.html','chat-server.mjs','contexto-semantic.mjs','contexto-spanish-engine.mjs','CONTEXTO-MODEL-NOTICE.md')) {
+          foreach ($file in @('chat-en-contexto.html','chat-en-contexto-ranking.html','chat-server.mjs','contexto-semantic.mjs','contexto-spanish-engine.mjs')) {
             if (!(Test-Path -LiteralPath (Join-Path $root $file))) { throw "Falta componente de Chat en Contexto dentro del instalador: $file" }
           }
           $server = Get-Content -LiteralPath (Join-Path $root 'server.mjs') -Raw -Encoding UTF8
@@ -358,6 +358,9 @@ jobs:
           $game = Get-Content -LiteralPath (Join-Path $root 'chat-en-contexto.html') -Raw -Encoding UTF8
           if (!$game.Contains('/api/contexto/semantic') -or !$game.Contains('pollChat()')) {
             throw 'El juego empaquetado no consulta el motor ni recupera el multichat.'
+          }
+          if (!$game.Contains('https://creativecommons.org/licenses/by/4.0/') -or !$game.Contains('https://github.com/dccuchile/spanish-word-embeddings')) {
+            throw 'El instalador no incluye atribución y licencia del modelo FastText SBWC.'
           }
           Write-Host 'OK: juego, ranking OBS, servidor y motor FastText SBWC incluidos en el instalador.'
       - name: Verify bundled GREÑA G branding
