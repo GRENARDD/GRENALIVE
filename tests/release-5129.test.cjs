@@ -28,9 +28,9 @@ test('6.0.13 stable gate requires verified Windows build and preserves profiles 
  const upgrade=source('desktop-build/verify-upgrade-6012-to-6013.ps1');
  assert.match(ci,/Verify official GREÑA Live 6\.0\.13 version on main/);
  assert.match(ci,/GRENA-LIVE-Installer-Windows-v6\.0\.13/);
- assert.match(upgrade,/\$oldVersion='6\.0\.13'/);
+ assert.match(upgrade,/\$oldVersion='6\.0\.12'/);
  assert.match(upgrade,/\$newVersion='6\.0\.13'/);
- assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.13'/);
+ assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.12'/);
  assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.13'/);
  assert.match(release,/VERSION: '6\.0\.13'/);
  assert.match(release,/\$TESTED_SHA/);
@@ -55,7 +55,7 @@ test('chat recovery is part of the 6.0.13 stable Windows build',()=>{
 
 test('6.0.13 PR preview does not run the official-only in-place Windows upgrade gate',()=>{
  const workflow=source('.github/workflows/grena-desktop-from-kit.yml');
- assert.match(workflow,/Verify installed upgrade from GREÑA 6\.0\.13 to 6\.0\.13 preserves user data\s*\n\s*if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+ assert.match(workflow,/Verify installed upgrade from GREÑA 6\.0\.12 to 6\.0\.13 preserves user data\s*\n\s*if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
  assert.match(workflow,/Set distinct 6\.0\.13 release-candidate version for preview installer/);
  assert.match(workflow,/Verify official GREÑA Live 6\.0\.13 version on main/);
 });
