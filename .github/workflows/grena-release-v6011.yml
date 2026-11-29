@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.event.workflow_run.head_sha }}
       - name: Skip when v6.0.11 is already official
         id: existing_release
         shell: bash
@@ -39,7 +39,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$TESTED_SHA" || { echo 'El código de main cambió después de compilar; no publicar un instalador antiguo'; exit 1; }
+          test "$(git rev-parse HEAD)" = "$TESTED_SHA" || { echo 'El checkout no corresponde al commit compilado'; exit 1; }
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$TESTED_SHA" || { echo 'Hay un commit más nuevo en main; no publicar un instalador anterior'; exit 1; }
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TESTED_RUN" --jq .conclusion)" = success
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TESTED_RUN" --jq .head_sha)" = "$TESTED_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TESTED_RUN" --jq .event)" = push
@@ -115,10 +116,10 @@ jobs:
           cat > release-notes.md <<'EOF'
           GREÑA Live Desktop v6.0.11 — ESTABLE
 
-NOVEDAD PRINCIPAL:
-- Chat en Contexto en español integrado al multichat: acepta palabras individuales y calcula cercanía semántica con el motor local FastText SBWC.
-- Ranking OBS para el juego Chat en Contexto.
-- La lectura TTS permanece independiente del juego.
+          NOVEDAD PRINCIPAL:
+          - Chat en Contexto en español integrado al multichat: acepta palabras individuales y calcula cercanía semántica con el motor local FastText SBWC.
+          - Ranking OBS para el juego Chat en Contexto.
+          - La lectura TTS permanece independiente del juego.
 
           CORRECCIONES:
           - Chat de Voz Fish Audio: la interfaz Premium V4 recupera automáticamente el iframe de voz al fallar el inicio del servicio y permite activar el interruptor cuando el motor esté listo, sin crear motores duplicados.
