@@ -233,6 +233,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python desktop-build/fix_bubble.py .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python desktop-build/fix_context_game_window.py .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python desktop-build/fix_soundboard_hotkeys.py .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python desktop-build/fix_official_updates.py .
