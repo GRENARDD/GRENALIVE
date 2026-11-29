@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';
 import { homedir, networkInterfaces } from 'node:os';
 import { randomBytes, randomInt, createHash, createVerify, scryptSync, scrypt, timingSafeEqual } from 'node:crypto';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { WebSocketServer, WebSocket } from 'ws';
 import { TikTokLiveConnection, WebcastEvent, RoomIdRouteConfig, IsLiveRouteConfig } from 'tiktok-live-connector';
 import { chromium } from 'playwright-core';
@@ -2168,13 +2169,57 @@ const PUBLIC_GET_CLOUD=new Set(['/health','/api/account/me','/api/account/recove
 const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
 let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
 const contextoSemanticCache=new Map(),contextoSemanticRate=new Map();
+const CONTEXTO_CORPUS_FILE=join(DATA_DIR,'contexto-es-embeddings-v1.json.gz');
+const CONTEXTO_CORPUS_SOURCE='https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2016/es/es_50k.txt';
+const CONTEXTO_CORPUS_LIMIT=7000;
+let contextoCorpusCache=null,contextoCorpusPromise=null;
 async function contextoEmbedding(word){
   const key=String(word||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es').trim();
   const cached=contextoSemanticCache.get(key);if(cached&&Date.now()-cached.at<12*60*60*1000)return cached.vector;
   const [vector]=await requestJinaEmbeddings([String(word).trim()]);
   contextoSemanticCache.set(key,{vector,at:Date.now()});
-  if(contextoSemanticCache.size>5000)contextoSemanticCache.delete(contextoSemanticCache.keys().next().value);
+  if(contextoSemanticCache.size>10000)contextoSemanticCache.delete(contextoSemanticCache.keys().next().value);
   return vector;
+}
+async function loadContextoCorpus(){
+  if(contextoCorpusCache)return contextoCorpusCache;
+  if(contextoCorpusPromise)return contextoCorpusPromise;
+  contextoCorpusPromise=(async()=>{
+    try{
+      const packed=await readFile(CONTEXTO_CORPUS_FILE);
+      const saved=JSON.parse(gunzipSync(packed).toString('utf8'));
+      if(saved?.version===1&&Array.isArray(saved.words)&&Array.isArray(saved.vectors)&&saved.words.length===saved.vectors.length&&saved.words.length>=1000){
+        contextoCorpusCache=saved;return saved;
+      }
+    }catch{}
+    const response=await fetch(CONTEXTO_CORPUS_SOURCE,{signal:AbortSignal.timeout(30000)});
+    if(!response.ok)throw new Error('No se pudo descargar el vocabulario español de referencia (HTTP '+response.status+').');
+    const source=await response.text();
+    const stop=new Set('a al algo algunas algunos ante bajo cabe cada como con contra cual cuando de del desde donde durante e el ella ellas ellos en entre era es esa ese eso esos esta estaba están este esto estos fue ha hasta hay la las le les lo los más me mi mis mucha muchas mucho muchos muy nada ni no nos o os otra otras otro otros para pero por porque que quien se sin sobre su sus te tener todo todos tras tu tus un una unas uno unos usted y ya'.split(' '));
+    const words=[],seenWords=new Set();
+    for(const line of source.split(/\r?\n/)){
+      const word=String(line.split(/\s+/)[0]||'').trim();
+      const normalized=word.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
+      if(!/^\p{L}{2,24}$/u.test(word)||stop.has(normalized)||seenWords.has(normalized))continue;
+      seenWords.add(normalized);words.push(word);
+      if(words.length>=CONTEXTO_CORPUS_LIMIT)break;
+    }
+    if(words.length<1000)throw new Error('El vocabulario español descargado está incompleto.');
+    const vectors=await requestJinaEmbeddings(words);
+    const corpus={version:1,source:'hermitdave/FrequencyWords (es, 2016)',words,vectors};
+    await mkdir(DATA_DIR,{recursive:true});
+    const compressed=gzipSync(Buffer.from(JSON.stringify(corpus),'utf8'),{level:6});
+    const temp=CONTEXTO_CORPUS_FILE+'.tmp';
+    await writeFile(temp,compressed);await rename(temp,CONTEXTO_CORPUS_FILE);
+    contextoCorpusCache=corpus;return corpus;
+  })();
+  try{return await contextoCorpusPromise}finally{contextoCorpusPromise=null}
+}
+function contextoOrdinalRank(secretVector,guessVector,corpus){
+  const guessScore=cosineSimilarity(secretVector,guessVector);
+  let ahead=0;
+  for(const vector of corpus.vectors)if(cosineSimilarity(secretVector,vector)>guessScore+1e-10)ahead++;
+  return {rank:1+ahead,similarity:Number(guessScore.toFixed(5)),vocabularySize:corpus.words.length};
 }
 const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html']);
 const PUBLIC_POST=new Set(['/api/mobile/pair/consume','/api/account/register','/api/account/login','/api/account/logout','/api/account/recovery/request','/api/account/recovery/reset','/api/app/window-heartbeat','/api/app/window-closing','/webhooks/kick','/api/twitch/token','/api/viewers/test']);
@@ -2474,8 +2519,14 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
     const secret=String(body.secret||'').trim(),guess=String(body.guess||'').trim();
     if(!secret||!guess||secret.length>60||guess.length>60||/[\\r\\n]/.test(secret+guess))return json(res,400,{ok:false,error:'Palabra secreta o intento no válido.'});
     contextoSemanticRate.set(String(owner.id),[...recent,now]);
-    try{const [secretVector,guessVector]=await Promise.all([contextoEmbedding(secret),contextoEmbedding(guess)]);return json(res,200,{ok:true,similarity:Number(cosineSimilarity(secretVector,guessVector).toFixed(5)),metric:'cosine-similarity'});}
-    catch(error){const status=error.statusCode===401||error.statusCode===403?502:(error.statusCode||503);return json(res,status,{ok:false,error:error.code==='JINA_NOT_CONFIGURED'?'Falta configurar JINA_API_KEY en el servidor.':'No se pudo consultar Jina Embeddings.',detail:String(error.message||error).slice(0,300)});}
+    try{
+      const [secretVector,guessVector,corpus]=await Promise.all([contextoEmbedding(secret),contextoEmbedding(guess),loadContextoCorpus()]);
+      const result=contextoOrdinalRank(secretVector,guessVector,corpus);
+      return json(res,200,{ok:true,...result,metric:'ordinal-semantic-rank',rankingSource:'spanish-frequency-vocabulary'});
+    }catch(error){
+      const status=error.code==='JINA_NOT_CONFIGURED'?503:(error.statusCode===401||error.statusCode===403?502:(error.statusCode||503));
+      return json(res,status,{ok:false,error:error.code==='JINA_NOT_CONFIGURED'?'Falta configurar JINA_API_KEY en el proceso del servidor GREÑA Live.':String(error.message||'No se pudo calcular la posición semántica.').slice(0,220),detail:String(error.message||error).slice(0,300)});
+    }
   }
   if(pathname==='/api/contexto/ranking'&&req.method==='POST'){
    const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
