@@ -1,6 +1,6 @@
 {
   "name": "grena-live-pro-web-tiktok",
-  "version": "6.0.12",
+  "version": "6.0.13",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,5 +15,5 @@
     "@grpc/grpc-js": "^1.14.0",
     "@grpc/proto-loader": "^0.8.0"
   },
-  "description": "GREÑA Live 6.0.12 Premium V4 · recuperación del Chat de Voz Fish Audio y comentarios y espectadores de YouTube · tema oscuro y dorado permanente; widgets OBS, alertas, GREÑA ID y cuatro plataformas. · Chat en Contexto en español"
+  "description": "GREÑA Live 6.0.13 Premium V4 · recuperación del Chat de Voz Fish Audio y comentarios y espectadores de YouTube · tema oscuro y dorado permanente; widgets OBS, alertas, GREÑA ID y cuatro plataformas. · Chat en Contexto en español"
 }

@@ -718,22 +718,34 @@ function findUrl(value) {
 // =====================================
 
 function getTikTokFollowerStatus(data, user) {
-  const records=[user,data?.user,data?.User,data?.author,data?.data?.user,
-    data?.data?.User,data?.data?.author,data?.data?.data?.user,data?.data?.data?.author,data];
-  for(const record of records){
-    if(!record||typeof record!=='object')continue;
+  // TikTokLiveConnector cambia la envoltura del objeto entre CHAT y DECoded_DATA.
+  // Recorrer las ramas de identidad evita perder followRole cuando viene bajo
+  // userInfo/authorInfo o varios niveles de data. Nunca inferir un follow si falta.
+  const queue=[user,data],seen=new Set();
+  let visited=0;
+  while(queue.length&&visited++<160){
+    const record=queue.shift();
+    if(!record||typeof record!=='object'||seen.has(record))continue;
+    seen.add(record);
     for(const flag of [record.isFollower,record.is_follower,record.isFollowing,record.is_following]){
       if(flag===true||flag===1||flag==='1'||String(flag).toLowerCase()==='true')return true;
       if(flag===false||flag===0||flag==='0'||String(flag).toLowerCase()==='false')return false;
     }
-    const rawRole=record.followRole??record.follow_role??record.followStatus??record.follow_status??
-      record.followInfo?.followStatus??record.follow_info?.follow_status;
-    if(rawRole===undefined||rawRole===null||rawRole==='')continue;
-    const role=Number(rawRole);
-    if(role===1||role===2)return true;
-    if(role===0)return false;
+    const rawRole=record.followRole??record.follow_role??record.followStatus??record.follow_status;
+    if(rawRole!==undefined&&rawRole!==null&&rawRole!==''){
+      const role=Number(rawRole);
+      if(role===1||role===2)return true;
+      if(role===0)return false;
+      const label=String(rawRole).trim().toUpperCase().replace(/[\\s-]+/g,'_');
+      if(/FOLLOWED|FOLLOWING|IS_FOLLOWER|FOLLOW_STATUS_FOLLOW/.test(label)&&!/(NOT_|UNFOLLOW|NO_FOLLOW)/.test(label))return true;
+      if(/NOT_FOLLOW|UNFOLLOW|FOLLOW_STATUS_NONE|FOLLOW_STATUS_UNFOLLOW/.test(label))return false;
+    }
+    for(const [key,value] of Object.entries(record)){
+      if(value&&typeof value==='object'&&/^(user|userinfo|author|authorinfo|data|followinfo|follow_info|follow_status|followstatus)$/i.test(key))
+        queue.push(value);
+    }
   }
-  // Missing metadata is not evidence that a viewer unfollowed.
+  // Unknown is not false: the strict follower-only filter will wait for real metadata.
   return null;
 }
 
