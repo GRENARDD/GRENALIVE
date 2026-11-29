@@ -42,3 +42,28 @@ test('OBS utiliza token privado y la página está autorizada como fuente públi
   assert.match(game, /obsToken.*\/chat-ws/);
   assert.match(server, /'\/chat-en-contexto\.html'/);
 });
+
+test('TOP WINS es un overlay transparente con podio y animaciones de ascenso', async () => {
+  const overlay = await readFile(new URL('../chat-en-contexto-ranking.html', import.meta.url), 'utf8');
+  assert.match(overlay, /TOP <span>WINS/);
+  assert.match(overlay, /background:transparent/);
+  assert.match(overlay, /class="podium"/);
+  assert.match(overlay, /class="item up"/);
+  assert.match(overlay, /setInterval\(poll,1400\)/);
+  assert.match(overlay, /\/api\/contexto\/ranking/);
+});
+
+test('el widget se configura desde Widgets con enlace OBS privado y vista previa', async () => {
+  const widgets = await readFile(new URL('../widgets.html', import.meta.url), 'utf8');
+  assert.match(widgets, /data-widget-module="contexto-ranking"/);
+  assert.match(widgets, /contextoRankingUrl/);
+  assert.match(widgets, /COPIAR LINK OBS/);
+  assert.match(widgets, /contextoRanking=protect\('\/chat-en-contexto-ranking\.html'\)/);
+});
+
+test('la API del ranking exige sesión para publicar y autoriza OBS con token', () => {
+  assert.match(server, /pathname==='\/api\/contexto\/ranking'&&req\.method==='POST'/);
+  assert.match(server, /pathname==='\/api\/contexto\/ranking'&&req\.method==='GET'/);
+  assert.match(server, /OBS_PUBLIC_API=new Set\(\['\/api\/contexto\/ranking'/);
+  assert.match(server, /OBS_PUBLIC_PAGES=new Set\([^\n]*chat-en-contexto-ranking\.html/);
+});
