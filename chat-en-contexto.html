@@ -15,7 +15,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
  <div class="secret" id="secret">¿ ?</div><div class="sub" id="sub">El chat intenta descubrir la palabra secreta.</div><div class="winner-banner" id="winnerBanner" aria-live="polite"></div>
  
  <div class="hint" id="hint"></div>
- <div class="head feed-title"><strong>Palabras del chat</strong><span class="tag" id="lastPlatform">Sin mensajes</span></div><div class="feed" id="feed"><div class="muted">Los intentos aparecerán aquí cuando inicie la partida.</div></div>
+ <div class="head feed-title"><strong>Palabras del chat</strong><span class="tag" id="lastPlatform">Sin mensajes</span></div><div class="feed" id="feed"><div class="muted">Los intentos aparecerán aquí cuando inicie la partida.</div></div><div class="eyebrow">INTENTOS POR PARTICIPANTE</div><div id="attemptSummary" class="settings"><div class="muted">Todavía no hay intentos.</div></div>
 </section>
 <aside class="side">
  <section class="card settings">
@@ -78,23 +78,8 @@ function pollChat(){
  })().finally(()=>{pollTask=null});
  return pollTask;
 }
-const SECRET_WORD_BANK=[
- {word:'puerto',hints:['barcos','mar','muelle']},{word:'manzana',hints:['fruta','árbol','roja']},
- {word:'montaña',hints:['cima','altura','sendero']},{word:'ventana',hints:['cristal','cortina','marco']},
- {word:'planeta',hints:['espacio','órbita','Tierra']},{word:'guitarra',hints:['música','cuerdas','acordes']},
- {word:'biblioteca',hints:['libros','lectura','estantería']},{word:'océano',hints:['agua','olas','profundidad']},
- {word:'elefante',hints:['animal','trompa','grande']},{word:'bicicleta',hints:['ruedas','pedales','transporte']},
- {word:'hospital',hints:['médicos','salud','pacientes']},{word:'reloj',hints:['hora','minutos','tiempo']},
- {word:'volcán',hints:['lava','montaña','erupción']},{word:'mariposa',hints:['insecto','alas','colores']},
- {word:'espejo',hints:['reflejo','cristal','imagen']},{word:'castillo',hints:['rey','torres','muralla']},
- {word:'teléfono',hints:['llamada','pantalla','comunicación']},{word:'cocina',hints:['comida','fogón','recetas']},
- {word:'estrella',hints:['cielo','noche','brillo']},{word:'zapato',hints:['pie','cordones','calzado']},
- {word:'tren',hints:['vagones','vías','estación']},{word:'tortuga',hints:['animal','caparazón','lenta']},
- {word:'desierto',hints:['arena','calor','dunas']},{word:'avión',hints:['volar','alas','aeropuerto']},
- {word:'diamante',hints:['joya','brillante','piedra']},{word:'pirámide',hints:['Egipto','triángulo','faraón']},
- {word:'fútbol',hints:['pelota','portería','deporte']},{word:'cascada',hints:['agua','caída','río']},
- {word:'helado',hints:['frío','postre','verano']},{word:'puente',hints:['río','cruzar','estructura']}
-];
+// La selección secreta se realiza exclusivamente en el servidor usando el vocabulario FastText completo.
+
 async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
 async function loadRanking(){try{const r=await fetch('/api/contexto/ranking',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();for(const x of d.entries||[])if(x.name)wins.set(x.name,Number(x.wins)||0);drawRanking()}catch{}}
 function drawRanking(){const rows=[...wins.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));$('ranking').innerHTML=rows.length?rows.map(([n,w],i)=>'<div class="rankrow"><span>'+(i+1)+'. '+esc(n)+'</span><b>'+w+' win'+(w===1?'':'s')+'</b></div>').join(''):'<div class="muted">Todavía no hay ganadores.</div>'}
@@ -108,83 +93,59 @@ function drawFeed(){
   const hasScore=Number.isFinite(g.rank),score=hasScore?proximityScore(g.rank,g.vocabularySize):0;
   const rank=hasScore?(g.winner?1:g.rank):null;
   const tone=g.winner?'winner':score>=70?'close':score>=35?'medium':'far';
-  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.displayWord||g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(hasScore?'<span class="guess-score">'+(score>=70?'MUY CERCA':score>=35?'INTERMEDIO':'LEJOS')+' · posición #'+rank+'</span>':(g.invalid?'<small>Palabra no reconocida</small>':'<small>Calculando…</small>'))+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
+  return '<div class="guess '+(hasScore?tone:'')+'"><div class="guess-main"><b>'+esc(g.displayWord||g.word)+'</b><div class="guess-meta"><small>'+esc(g.user)+' · '+esc(g.platform)+'</small>'+(Number.isFinite(g.attempt)?'<small>Intento '+g.attempt+'</small>':'')+(hasScore?'<span class="guess-score">'+(score>=70?'MUY CERCA':score>=35?'INTERMEDIO':'LEJOS')+' · posición #'+rank+'</span>':(g.invalid?'<small>Palabra no reconocida</small>':'<small>Calculando…</small>'))+'</div>'+(hasScore?'<div class="proximity"><div class="proximity-fill" style="width:'+score+'%"></div></div>':'')+'</div></div>';
  }).join('')||'<div class="muted">Esperando palabras del chat…</div>';
  
 }
 async function evaluateGuess(g,requestRoundId){
  try{
-  const r=await fetch('/api/contexto/semantic',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({secret,guess:g.word})});
+  const r=await fetch('/api/contexto/round/guess',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({roundId:requestRoundId,guess:g.word,user:g.user,platform:g.platform})});
   const d=await r.json();
   if(requestRoundId!==roundId)return;
-  if(r.ok&&d.ok){g.similarity=Number(d.similarity);g.rank=Number(d.rank);g.vocabularySize=Number(d.vocabularySize)||7000;drawFeed()}
-  else if(d.error){if(r.status===422){g.invalid=true;drawFeed()}else $('roundState').textContent=d.error}
+  if(r.ok&&d.ok){
+   if(d.duplicate)return;
+   g.rank=Number(d.rank);g.vocabularySize=Number(d.vocabularySize)||1;g.attempt=d.attempts;g.winner=!!d.winner;drawFeed();
+   updateAttemptSummary(d.attemptCounts);
+   if(d.winner)endRound('win',g.user,d.secret,d.attemptCounts);
+  }else if(d.error){if(r.status===422){g.invalid=true;drawFeed()}else $('roundState').textContent=d.error}
  }catch{$('roundState').textContent='No se pudo calcular la cercanía de una palabra.'}
+}
+function updateAttemptSummary(counts={}){
+ const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+ $('attemptSummary').innerHTML=entries.length?entries.map(([name,count])=>'<div class="rankrow"><span>'+esc(name)+'</span><b>'+count+' intento'+(count===1?'':'s')+'</b></div>').join(''):'<div class="muted">Todavía no hay intentos.</div>';
 }
 function revealHint(source='manual'){if(!active)return false;if(hintIndex>=hintWords.length){$('hint').style.display='block';$('hint').textContent='No quedan más pistas para esta palabra.';return false}const word=hintWords[hintIndex++];$('hint').dataset.shown='1';$('hint').style.display='block';$('hint').textContent='PISTA '+hintIndex+': '+word;$('hintButton').textContent='PISTA ('+hintIndex+'/'+hintWords.length+')';return true}
 function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.timed){$('hint').dataset.timed='1';revealHint('timer')}}
 async function pollTapTap(){if(!active)return;try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();const total=Number(d.totalLikes)||0;if(total<lastTapTapLikes){lastTapTapLikes=total;return}const previous=Math.floor(lastTapTapLikes/10000),current=Math.floor(total/10000);lastTapTapLikes=total;for(let tier=previous+1;tier<=current;tier++)revealHint('taptap')}catch{}}
-function endRound(kind,winner=''){
+async function endRound(kind,winner='',revealedSecret='',attemptCounts={}){
  if(!active)return;
- active=false;document.body.classList.remove('playing');clearInterval(clock);clearInterval(tapTapTimer);clearTimeout(nextRoundTimer);$('surrender').disabled=true;$('hintButton').disabled=true;$('start').disabled=false;
+ active=false;document.body.classList.remove('playing');clearInterval(clock);clearInterval(tapTapTimer);clearTimeout(nextRoundTimer);
+ $('surrender').disabled=true;$('hintButton').disabled=true;$('start').disabled=false;secret=String(revealedSecret||'');
  if(kind==='win'){
   wins.set(winner,(wins.get(winner)||0)+1);publishRanking();
+  const count=Number(attemptCounts[winner]||0);
   $('roundState').innerHTML='<span class="winner">'+esc(winner)+' ganó la partida</span>';
-  $('sub').textContent='¡Palabra encontrada!';
-  $('winnerBanner').textContent='🏆 '+winner+' GANÓ · ¡POSICIÓN #1!';
+  $('sub').textContent='¡Palabra encontrada! '+winner+' necesitó '+count+' intento'+(count===1?'':'s')+'.';
+  $('winnerBanner').textContent='🏆 '+winner+' GANÓ · '+count+' INTENTOS';
   $('winnerBanner').classList.remove('show');void $('winnerBanner').offsetWidth;$('winnerBanner').classList.add('show');
- }else{
-  $('roundState').textContent=kind==='surrender'?'El streamer se ha rendido':'Partida terminada por el streamer';
-  $('sub').textContent='La palabra era: '+secret;
- }
- $('secret').textContent=secret.toLocaleUpperCase('es');drawFeed();drawRanking();
- // Deja visible la palabra revelada unos segundos y prepara automáticamente la siguiente ronda.
- $('roundState').textContent+=' · Nueva ronda en 6 segundos';
- nextRoundTimer=setTimeout(()=>{if(!active)startRound()},6000);
+ }else{$('roundState').textContent='Te has rendido. La partida terminó sin ganador.';$('sub').textContent='La palabra era: '+secret}
+ $('secret').textContent=secret.toLocaleUpperCase('es');updateAttemptSummary(attemptCounts);drawFeed();drawRanking();
+ $('roundState').textContent+=' · Nueva ronda en 6 segundos';nextRoundTimer=setTimeout(()=>{if(!active)startRound()},6000);
 }
 let startingRound=false;
 async function startRound(){
- clearTimeout(nextRoundTimer);
- if(active||startingRound)return;
- startingRound=true;
- $('start').disabled=true;
- const q=SECRET_WORD_BANK;
- if(!q.length){
-  $('roundState').textContent='No hay palabras disponibles en el banco interno de palabras.';
-  startingRound=false;$('start').disabled=false;return;
- }
- $('roundState').textContent='Preparando el motor semántico español. La primera vez descarga e instala el modelo; puede tardar varios minutos…';
- const candidates=q.slice().sort(()=>Math.random()-.5);
- let selected=null,lastError='';
+ clearTimeout(nextRoundTimer);if(active||startingRound)return;
+ startingRound=true;$('start').disabled=true;$('roundState').textContent='Preparando el vocabulario español y eligiendo una palabra secreta…';
  try{
-  for(let index=0;index<candidates.length;index++){
-   const item=candidates[index];
-   $('roundState').textContent='Preparando palabra secreta '+(index+1)+' de '+candidates.length+'…';
-   const response=await fetch('/api/contexto/semantic',{
-    method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
-    body:JSON.stringify({secret:item.word,guess:item.word}),
-    signal:AbortSignal.timeout(35*60*1000)
-   });
-   let result={};
-   try{result=await response.json()}catch{throw new Error('El servidor devolvió una respuesta inválida al preparar el juego.')};
-   if(response.ok&&result.ok){selected=item;break}
-   lastError=String(result.error||'No se pudo validar la palabra secreta.');
-   if(response.status===422&&result.code==='CONTEXTO_WORD_UNKNOWN')continue;
-   throw new Error(lastError);
-  }
-  if(!selected)throw new Error(lastError||'No se encontró una palabra válida en el vocabulario español. Inténtalo de nuevo.');
-  // No modificar la lista visible: eliminar la palabra elegida revelaría el secreto al streamer.
-  secret=selected.word;hintWords=selected.hints.slice();hintIndex=0;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];lastTapTapLikes=0;
+  const response=await fetch('/api/contexto/round/start',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({}),signal:AbortSignal.timeout(35*60*1000)});
+  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'No se pudo iniciar la partida.');
+  roundId=String(result.roundId);active=true;document.body.classList.add('playing');startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];lastTapTapLikes=0;hintWords=[];hintIndex=0;
   $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
-  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
-  $('hint').style.display='none';delete $('hint').dataset.shown;delete $('hint').dataset.timed;$('hintButton').disabled=false;$('hintButton').textContent='PISTA';$('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';
-  $('surrender').disabled=false;$('start').disabled=true;
-  clearInterval(clock);clock=setInterval(updateTimer,1000);clearInterval(tapTapTimer);tapTapTimer=setInterval(pollTapTap,1500);updateTimer();
-  pollChat().catch(()=>{});
- }catch(error){
-  $('roundState').textContent=String(error?.message||'No se pudo iniciar la partida. Comprueba GREÑA Live y vuelve a intentarlo.');
-  $('start').disabled=false;
- }finally{startingRound=false}
+  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';$('hint').style.display='none';$('hintButton').disabled=true;$('hintButton').textContent='PISTA';
+  $('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';$('attemptSummary').innerHTML='<div class="muted">Todavía no hay intentos.</div>';
+  $('surrender').disabled=false;$('start').disabled=true;clearInterval(clock);clock=setInterval(updateTimer,1000);clearInterval(tapTapTimer);tapTapTimer=setInterval(pollTapTap,1500);updateTimer();pollChat().catch(()=>{});
+ }catch(error){$('roundState').textContent=String(error?.message||'No se pudo iniciar la partida.');$('start').disabled=false}
+ finally{startingRound=false}
 }
 function onChat(m){
  const messageId=String(m._historyId||m.messageId||m.message_id||m.id||'');
@@ -200,11 +161,9 @@ function onChat(m){
  seen.add(word);
  const user=String(m.nickname||m.user||m.displayName||m.username||'Usuario').replace(/^@/,'').trim();players.add(user);
  const guess={word,displayWord:raw,user,platform:p};roundHistory.push(guess);drawFeed();$('lastPlatform').textContent=p.toUpperCase();
- if(normalize(secret)===word){
-  guess.similarity=1;guess.rank=1;guess.vocabularySize=7000;guess.winner=true;drawFeed();endRound('win',user);
- }else evaluateGuess(guess,roundId);
+ evaluateGuess(guess,roundId);
 }
-$('start').addEventListener('click',startRound);$('hintButton').addEventListener('click',()=>revealHint('manual'));$('surrender').addEventListener('click',()=>{if(active&&confirm('¿Rendirse y revelar la palabra secreta?'))endRound('surrender')});$('resetRanking').addEventListener('click',()=>{if(confirm('¿Reiniciar las victorias del ranking de este directo?')){wins.clear();drawRanking();publishRanking()}});
+$('start').addEventListener('click',startRound);$('hintButton').addEventListener('click',()=>revealHint('manual'));$('surrender').addEventListener('click',async()=>{if(!active||!confirm('¿Rendirse y revelar la palabra secreta?'))return;try{const r=await fetch('/api/contexto/round/end',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({roundId,reason:'surrender'})});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'No se pudo cerrar la partida.');endRound('surrender','',d.secret,d.attemptCounts)}catch(e){$('roundState').textContent=e.message||'No se pudo rendir la partida.'}});$('resetRanking').addEventListener('click',()=>{if(confirm('¿Reiniciar las victorias del ranking de este directo?')){wins.clear();drawRanking();publishRanking()}});
 $('copyObs').addEventListener('click',async()=>{const u=new URL('/chat-en-contexto-ranking.html',location.href);const tokenResponse=await fetch('/api/obs-token',{credentials:'same-origin'});const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.token)throw new Error('No se pudo generar el token privado de OBS');u.searchParams.set('obs',tokenData.token);$('obsUrl').value=u.href;try{await navigator.clipboard.writeText(u.href);$('copyObs').textContent='Enlace copiado'}catch{$('obsUrl').focus();$('obsUrl').select();try{document.execCommand('copy');$('copyObs').textContent='Enlace copiado'}catch{$('copyObs').textContent='Selecciona el enlace para copiarlo'}}});
 $('backToApp').addEventListener('click',()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch{}location.href='/'});
 if(new URLSearchParams(location.search).get('overlay')==='1'){document.body.classList.add('overlay');$('copyObs').hidden=true;$('backToApp').hidden=true}
