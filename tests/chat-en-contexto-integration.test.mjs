@@ -136,7 +136,7 @@ test('las pistas se pueden revelar manualmente y desbloquear por cada 10.000 lik
   assert.ok(game.includes("fetch('/api/taptap/state'"));
   assert.ok(game.includes('Math.floor(lastTapTapLikes/10000)'));
   assert.ok(game.includes('Math.floor(total/10000)'));
-  assert.ok(game.includes('hintWords=hintWords'));
+  assert.ok(game.includes('hintWords=item.hints.slice()'));
   assert.ok(game.includes("split(';').map(v=>v.trim())"));
 });
 
