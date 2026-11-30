@@ -179,20 +179,9 @@ export async function loadSpanishWordEngine(dataDir) {
       const { ranks } = rankingFor(secretValue);
       return { rank: ranks[guessIndex], vocabularySize: words.length, lemma: guess };
     },
-    randomWord(excluded = []) {
-      const blocked = new Set([...excluded].map(normalizeSpanishWord));
-      if (blocked.size >= words.length) blocked.clear();
-      // Uniforme sobre el vocabulario indexado; el servidor mantiene secreta la selección.
-      for (let attempt = 0; attempt < 128; attempt++) {
-        const candidate = words[randomInt(words.length)];
-        if (!blocked.has(candidate)) return candidate;
-      }
-      const start = randomInt(words.length);
-      for (let offset = 0; offset < words.length; offset++) {
-        const candidate = words[(start + offset) % words.length];
-        if (!blocked.has(candidate)) return candidate;
-      }
-      return words[start];
+    randomWord() {
+      // Selección uniforme entre todas las palabras indexadas; puede repetirse entre rondas.
+      return words[randomInt(words.length)];
     },
     hintWord(secretValue, level = 0) {
       const { ranks } = rankingFor(secretValue);
