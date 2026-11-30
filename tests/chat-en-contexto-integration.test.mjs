@@ -77,10 +77,9 @@ test('la API del ranking exige sesión para publicar y autoriza OBS con token', 
   assert.ok(server.includes('chat-en-contexto-ranking.html'));
 });
 
-test('cada partida escoge una palabra aleatoria de la lista sin mostrarla durante el juego', () => {
-  assert.ok(game.includes('const randomIndex=Math.floor(Math.random()*q.length),item=q[randomIndex]'));
-  assert.ok(game.includes('No modificar la lista visible'));
-  assert.ok(!game.includes('q.splice(randomIndex,1)'));
+test('cada partida escoge una palabra aleatoria del banco interno y la oculta durante el juego', () => {
+  assert.ok(game.includes('const candidates=q.slice().sort(()=>Math.random()-.5)'));
+  assert.ok(game.includes('secret=selected.word'));
   assert.ok(game.includes("document.body.classList.add('playing')"));
   assert.ok(game.includes('.playing .secret,.playing .sub,.playing .winner-banner{display:none}'));
 });
@@ -136,7 +135,7 @@ test('las pistas se pueden revelar manualmente y desbloquear por cada 10.000 lik
   assert.ok(game.includes("fetch('/api/taptap/state'"));
   assert.ok(game.includes('Math.floor(lastTapTapLikes/10000)'));
   assert.ok(game.includes('Math.floor(total/10000)'));
-  assert.ok(game.includes('hintWords=item.hints.slice()'));
+  assert.ok(game.includes('hintWords=selected.hints.slice()'));
   assert.ok(game.includes("split(';').map(v=>v.trim())"));
 });
 
@@ -159,7 +158,7 @@ test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () 
 
 test('Iniciar partida no espera al multichat y bloquea dobles clics antes de cualquier espera', () => {
   const start = game.indexOf('async function startRound(){');
-  const end = game.indexOf('\\nfunction onChat(m)', start);
+  const end = game.indexOf('\nfunction onChat(m)', start);
   const body = game.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.ok(body.indexOf("startingRound=true") < body.indexOf("const q=parseQueue()"));
