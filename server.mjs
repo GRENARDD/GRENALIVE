@@ -2505,10 +2505,11 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    if(!guess||guess.length>60||/[\\r\\n]/.test(guess))return json(res,400,{ok:false,error:'Palabra no válida.'});
    const key=guess.normalize('NFC').toLocaleLowerCase('es');
    if(body.dedupe!==false&&round.guesses.has(key))return json(res,200,{ok:true,duplicate:true});
+   // Reserva la palabra antes del primer await para evitar duplicados simultáneos del chat.
+   if(body.dedupe!==false)round.guesses.add(key);
    try{
     const engine=await getContextoSpanishEngine();
     const result=engine.rank(round.secret,guess);
-    round.guesses.add(key);
     const attempts=(round.attempts.get(user)||0)+1;round.attempts.set(user,attempts);
     const winner=result.rank===1;
     if(winner)round.status='won';
@@ -2517,6 +2518,7 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
     res.setHeader('Cache-Control','no-store');
     return json(res,200,payload);
    }catch(error){
+    if(body.dedupe!==false)round.guesses.delete(key);
     const unknown=error.code==='CONTEXTO_WORD_UNKNOWN'||error.code==='CONTEXTO_WORD_INVALID';
     return json(res,unknown?422:503,{ok:false,error:String(error.message||'No se pudo calcular la proximidad.').slice(0,220),code:error.code||'CONTEXTO_ENGINE_ERROR'});
    }
