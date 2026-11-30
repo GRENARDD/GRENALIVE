@@ -92,7 +92,7 @@ const SECRET_WORD_BANK=[
  {word:'tren',hints:['vagones','vías','estación']},{word:'tortuga',hints:['animal','caparazón','lenta']},
  {word:'desierto',hints:['arena','calor','dunas']},{word:'avión',hints:['volar','alas','aeropuerto']},
  {word:'diamante',hints:['joya','brillante','piedra']},{word:'pirámide',hints:['Egipto','triángulo','faraón']},
- {word:'futbol',hints:['pelota','portería','deporte']},{word:'cascada',hints:['agua','caída','río']},
+ {word:'fútbol',hints:['pelota','portería','deporte']},{word:'cascada',hints:['agua','caída','río']},
  {word:'helado',hints:['frío','postre','verano']},{word:'puente',hints:['río','cruzar','estructura']}
 ];
 async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
