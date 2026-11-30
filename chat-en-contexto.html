@@ -99,7 +99,7 @@ function drawFeed(){
 }
 async function evaluateGuess(g,requestRoundId){
  try{
-  const r=await fetch('/api/contexto/round/guess',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({roundId:requestRoundId,guess:g.word,user:g.user,platform:g.platform})});
+  const r=await fetch('/api/contexto/round/guess',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({roundId:requestRoundId,guess:g.word,user:g.user,platform:g.platform,dedupe:$('dedupe').checked})});
   const d=await r.json();
   if(requestRoundId!==roundId)return;
   if(r.ok&&d.ok){
@@ -147,7 +147,7 @@ async function startRound(){
  try{
   const response=await fetch('/api/contexto/round/start',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({}),signal:AbortSignal.timeout(35*60*1000)});
   const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'No se pudo iniciar la partida.');
-  roundId=String(result.roundId);active=true;document.body.classList.add('playing');startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];lastTapTapLikes=0;hintWords=[];hintIndex=0;
+  roundId=String(result.roundId);secret='';active=true;document.body.classList.add('playing');startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];lastTapTapLikes=0;hintWords=[];hintIndex=0;
   $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
   $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';$('hint').style.display='none';delete $('hint').dataset.timed;$('hintButton').disabled=false;$('hintButton').textContent='PISTA';
   $('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';$('attemptSummary').innerHTML='<div class="muted">Todavía no hay intentos.</div>';
