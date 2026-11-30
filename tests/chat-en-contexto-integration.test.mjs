@@ -40,7 +40,7 @@ test('la ronda bloquea duplicados, detecta la palabra exacta y conserva ranking 
 test('la ronda incluye pista a 15 minutos y rendición', () => {
   assert.ok(game.includes('value="15" selected'));
   assert.ok(game.includes('id="surrender"'));
-  assert.ok(game.includes('>Rendirse</button>'));
+  assert.ok(game.includes('>RENDIRSE</button>'));
   assert.ok(game.includes("endRound('surrender')"));
 });
 
@@ -82,7 +82,7 @@ test('cada partida escoge una palabra aleatoria de la lista sin mostrarla durant
   assert.ok(game.includes('No modificar la lista visible'));
   assert.ok(!game.includes('q.splice(randomIndex,1)'));
   assert.ok(game.includes("document.body.classList.add('playing')"));
-  assert.ok(game.includes('.playing .secret,.playing .sub{display:none}'));
+  assert.ok(game.includes('.playing .secret,.playing .sub,.playing .winner-banner{display:none}'));
 });
 
 test('las palabras se ordenan por proximidad y el panel del juego se mantiene compacto', () => {
@@ -121,7 +121,38 @@ test('el JavaScript del juego se puede compilar sin errores de sintaxis', () => 
   assert.doesNotThrow(() => new Script(game.slice(start, end)));
 });
 
-test('el juego atribuye el modelo FastText SBWC y conserva los avisos de licencia', async () => {
+
+test('la ventana de juego muestra CONTEXTO, botones PISTA y RENDIRSE, y oculta controles secundarios', () => {
+  assert.ok(game.includes('class="context-title">CONTEXTO</strong>'));
+  assert.ok(game.includes('id="hintButton"'));
+  assert.ok(game.includes('>PISTA</button>'));
+  assert.ok(game.includes('>RENDIRSE</button>'));
+  assert.ok(game.includes('.playing .top,.playing .side,.playing .foot{display:none}'));
+});
+
+test('las pistas se pueden revelar manualmente y desbloquear por cada 10.000 likes de Tap Tap', () => {
+  assert.ok(game.includes("function revealHint(source='manual')"));
+  assert.ok(game.includes("addEventListener('click',()=>revealHint('manual'))"));
+  assert.ok(game.includes("fetch('/api/taptap/state'"));
+  assert.ok(game.includes('Math.floor(lastTapTapLikes/10000)'));
+  assert.ok(game.includes('Math.floor(total/10000)'));
+  assert.ok(game.includes('hintWords=hintWords'));
+  assert.ok(game.includes("split(';').map(v=>v.trim())"));
+});
+
+test('las rondas terminadas revelan la palabra y preparan automáticamente otra partida', () => {
+  assert.ok(game.includes('Nueva ronda en 6 segundos'));
+  assert.ok(game.includes('nextRoundTimer=setTimeout(()=>{if(!active)startRound()},6000)'));
+  assert.ok(game.includes("endRound('surrender')"));
+});
+
+test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () => {
+  assert.ok(server.includes("profileFile('contexto-ranking.json',ownerId)"));
+  assert.ok(server.includes('await writeContextoRanking(contextoRankingState)'));
+  assert.ok(server.includes('safeWriteJson(file,{version:1,ownerId:String(state.ownerId)'));
+  assert.ok(server.includes('totalLikes,updatedAt:tapTapUpdatedAt'));
+});
+\ntest('el juego atribuye el modelo FastText SBWC y conserva los avisos de licencia', async () => {
   const engine = await readFile(new URL('../contexto-spanish-engine.mjs', import.meta.url), 'utf8');
   assert.ok(game.includes('https://creativecommons.org/licenses/by/4.0/'));
   assert.ok(game.includes('https://github.com/dccuchile/spanish-word-embeddings'));
