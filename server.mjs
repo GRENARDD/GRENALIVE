@@ -850,6 +850,7 @@ function beginTapTapSession(roomId=''){
  if(!next)return false;
  if(tapTapSessionRoomId===next)return false;
  tapTapSessionRoomId=next;resetTapTap();
+ if(activeUserId)resetContextoRankingForStream(activeUserId,next).catch(error=>logProcessFault('contexto-ranking-reset',error));
  return true;
 }
 function endTapTapSession(){tapTapSessionRoomId='';return resetTapTap()}
@@ -2172,12 +2173,19 @@ let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
 async function readContextoRanking(ownerId){
  const file=profileFile('contexto-ranking.json',ownerId);
  const saved=await readJson(file,{version:1,ownerId:String(ownerId),entries:[],updatedAt:0});
- return {ownerId:String(ownerId),entries:Array.isArray(saved.entries)?saved.entries:[],updatedAt:Number(saved.updatedAt)||0};
+ return {ownerId:String(ownerId),entries:Array.isArray(saved.entries)?saved.entries:[],updatedAt:Number(saved.updatedAt)||0,streamId:String(saved.streamId||'')};
 }
 async function writeContextoRanking(state){
  const file=profileFile('contexto-ranking.json',state.ownerId);
- await safeWriteJson(file,{version:1,ownerId:String(state.ownerId),entries:state.entries,updatedAt:state.updatedAt});
+ await safeWriteJson(file,{version:1,ownerId:String(state.ownerId),streamId:String(state.streamId||tapTapSessionRoomId||''),entries:state.entries,updatedAt:state.updatedAt});
  contextoRankingState=state;
+}
+async function resetContextoRankingForStream(ownerId,streamId){
+ const saved=await readContextoRanking(ownerId);
+ if(saved.streamId===String(streamId))return saved;
+ const next={ownerId:String(ownerId),streamId:String(streamId),entries:[],updatedAt:Date.now()};
+ await writeContextoRanking(next);
+ return next;
 }
 const contextoSemanticRate=new Map();
 let contextoSpanishEngine=null,contextoSpanishEnginePromise=null;
@@ -2502,7 +2510,7 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    let body;try{body=JSON.parse(await readBody(req,8192)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
    const input=Array.isArray(body.entries)?body.entries:[];
    const entries=input.slice(0,100).map(x=>({name:String(x?.name||'').replace(/^@/,'').trim().slice(0,48),wins:Math.max(0,Math.min(100000,Math.trunc(Number(x?.wins)||0)))})).filter(x=>x.name&&x.wins>0);
-   contextoRankingState={ownerId:String(owner.id),entries,updatedAt:Date.now()};
+   contextoRankingState={ownerId:String(owner.id),streamId:String(tapTapSessionRoomId||''),entries,updatedAt:Date.now()};
    await writeContextoRanking(contextoRankingState);
    return json(res,200,{ok:true,entries:contextoRankingState.entries,updatedAt:contextoRankingState.updatedAt});
  }
