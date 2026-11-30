@@ -256,14 +256,6 @@ jobs:
             node --check $path
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Set distinct 6.0.14 release-candidate version for preview installer
-        if: github.event_name == 'pull_request'
-        shell: pwsh
-        run: |
-          $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          $pkg.version = "6.0.14-rc.1"
-          $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
-          Write-Host "Instalador de prueba: 6.0.14-rc.1, no publicar en GitHub Releases"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Repair and verify Electron updater runtime dependencies
@@ -276,6 +268,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify complete Node suite before building installer
         run: npm test
+      - name: Set distinct 6.0.14 release-candidate version for preview installer
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $pkg.version = "6.0.14-rc.1"
+          $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
+          Write-Host "Instalador de prueba: 6.0.14-rc.1, no publicar en GitHub Releases"
       - name: Verify compact GREÑA Mobile layout and activity history
         run: node --test tests/mobile-one-screen.test.mjs
       - name: Verify voice HTTP fallback and mascot alpha source (pixel CI runs independently)
@@ -359,8 +359,11 @@ jobs:
             throw 'El motor FastText SBWC español no está completo.'
           }
           $game = Get-Content -LiteralPath (Join-Path $root 'chat-en-contexto.html') -Raw -Encoding UTF8
-          if (!$game.Contains('/api/contexto/semantic') -or !$game.Contains('pollChat()')) {
-            throw 'El juego empaquetado no consulta el motor ni recupera el multichat.'
+          foreach ($route in @('/api/contexto/round/start','/api/contexto/round/guess','/api/contexto/round/hint','/api/contexto/round/end')) {
+            if (!$game.Contains($route)) { throw "El juego empaquetado no utiliza el endpoint de ronda requerido: $route" }
+          }
+          if (!$game.Contains('pollChat()')) {
+            throw 'El juego empaquetado no recupera el multichat.'
           }
           if (!$game.Contains('https://creativecommons.org/licenses/by/4.0/') -or !$game.Contains('https://github.com/dccuchile/spanish-word-embeddings')) {
             throw 'El instalador no incluye atribución y licencia del modelo FastText SBWC.'

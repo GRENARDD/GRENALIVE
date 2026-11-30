@@ -6,6 +6,7 @@ import { finished, pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { join } from 'node:path';
+import { randomInt } from 'node:crypto';
 
 const MODEL_URL = 'https://users.dcc.uchile.cl/~jperez/word-embeddings/fasttext-sbwc.vec.gz';
 const DIMENSIONS = 300;
@@ -177,6 +178,24 @@ export async function loadSpanishWordEngine(dataDir) {
       }
       const { ranks } = rankingFor(secretValue);
       return { rank: ranks[guessIndex], vocabularySize: words.length, lemma: guess };
+    },
+    randomWord() {
+      // Selección uniforme entre todas las palabras indexadas; puede repetirse entre rondas.
+      return words[randomInt(words.length)];
+    },
+    hintWord(secretValue, level = 0) {
+      const { ranks } = rankingFor(secretValue);
+      const targets = [100, 500, 2000, 5000, 10000];
+      const target = Math.min(words.length, targets[Math.max(0, Math.min(targets.length - 1, Number(level) || 0))]);
+      let bestIndex = 0, bestDistance = Number.POSITIVE_INFINITY;
+      for (let index = 0; index < ranks.length; index++) {
+        const distance = Math.abs(ranks[index] - target);
+        if (distance < bestDistance && index !== wordToIndex.get(normalizeSpanishWord(secretValue))) {
+          bestDistance = distance; bestIndex = index;
+          if (distance === 0) break;
+        }
+      }
+      return words[bestIndex];
     },
     hasWord(value) { return wordToIndex.has(normalizeSpanishWord(value)); }
   };

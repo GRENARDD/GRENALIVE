@@ -850,13 +850,15 @@ function beginTapTapSession(roomId=''){
  if(!next)return false;
  if(tapTapSessionRoomId===next)return false;
  tapTapSessionRoomId=next;resetTapTap();
+ if(activeUserId)resetContextoRankingForStream(activeUserId,next);
  return true;
 }
-function endTapTapSession(){tapTapSessionRoomId='';return resetTapTap()}
+function endTapTapSession(){tapTapSessionRoomId='';if(activeUserId)resetContextoRankingForStream(activeUserId,'');return resetTapTap()}
 function tapTapKey(v=''){return String(v||'').trim().replace(/^@/,'').toLowerCase().slice(0,100)}
 function publicTapTapState(){
  const leaderboard=[...tapTapUsers.values()].sort((a,b)=>(b.likes-a.likes)||(b.updatedAt-a.updatedAt)).slice(0,5).map((x,i)=>({...x,rank:i+1}));
- return {type:'taptap',leaderboard,updatedAt:tapTapUpdatedAt||Date.now(),sessionRoomId:tapTapSessionRoomId};
+ const totalLikes=[...tapTapUsers.values()].reduce((sum,x)=>sum+(Number(x.likes)||0),0);
+ return {type:'taptap',leaderboard,totalLikes,updatedAt:tapTapUpdatedAt||Date.now(),sessionRoomId:tapTapSessionRoomId};
 }
 function recordTapTap(evt={}){
  const id=tapTapKey(evt.userId||evt.user||evt.nickname||evt.name);if(!id)return null;
@@ -2167,8 +2169,20 @@ function camWsMessageInner(ws,req,data){
 const PUBLIC_GET=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite','/api/afterglow-settings','/api/overlay-version','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/twitch/device/status','/auth/twitch/callback']);
 const PUBLIC_GET_CLOUD=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite']);
 const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
-let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
+let contextoRankingState={ownerId:'',streamId:'',entries:[],updatedAt:0};
+// El TOP WINS vive únicamente en memoria: se reinicia al terminar el directo o cerrar GREÑA Live.
+function resetContextoRankingForStream(ownerId,streamId){
+ contextoRankingState={ownerId:String(ownerId),streamId:String(streamId||''),entries:[],updatedAt:Date.now()};
+ return contextoRankingState;
+}
 const contextoSemanticRate=new Map();
+const contextoActiveRounds=new Map();
+function contextoAttemptCounts(round){return Object.fromEntries([...round.attempts.entries()].sort((a,b)=>b[1]-a[1]));}
+function contextoRoundFor(ownerId,roundId){
+ const round=contextoActiveRounds.get(String(ownerId));
+ return round&&round.status==='active'&&round.id===String(roundId)?round:null;
+}
+
 let contextoSpanishEngine=null,contextoSpanishEnginePromise=null;
 async function getContextoSpanishEngine(){
   if(contextoSpanishEngine)return contextoSpanishEngine;
@@ -2466,8 +2480,67 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    const viewer=sessionUser(req);if(!viewer&&!obsAuthorized(req))return json(res,401,{ok:false,error:'Enlace privado OBS requerido.'});
    const ownerId=String(viewer?.id||activeUserId||'');
    res.setHeader('Cache-Control','no-store');
-   const entries=contextoRankingState.ownerId===ownerId?contextoRankingState.entries:[];
-   return json(res,200,{ok:true,entries,updatedAt:contextoRankingState.updatedAt});
+   const saved=String(contextoRankingState.ownerId)===ownerId?contextoRankingState:{entries:[],updatedAt:0};
+   return json(res,200,{ok:true,entries:saved.entries,updatedAt:saved.updatedAt});
+ }
+ if(pathname==='/api/contexto/round/start'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   try{
+    const engine=await getContextoSpanishEngine();
+    const ownerId=String(owner.id);
+    const secret=engine.randomWord();
+    const round={id:randomBytes(18).toString('hex'),ownerId,secret,status:'active',startedAt:Date.now(),attempts:new Map(),guesses:new Set(),hintIndex:0};
+    contextoActiveRounds.set(ownerId,round);
+    res.setHeader('Cache-Control','no-store');
+    return json(res,200,{ok:true,roundId:round.id,vocabularySize:engine.vocabularySize});
+   }catch(error){
+    return json(res,503,{ok:false,error:String(error.message||'No se pudo preparar el vocabulario español.').slice(0,220)});
+   }
+ }
+ if(pathname==='/api/contexto/round/guess'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   let body;try{body=JSON.parse(await readBody(req,4096)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   const round=contextoRoundFor(owner.id,body.roundId);if(!round)return json(res,409,{ok:false,error:'La partida ya no está activa. Inicia una nueva ronda.'});
+   const guess=String(body.guess||'').trim(),user=String(body.user||'Usuario').replace(/^@/,'').trim().slice(0,48)||'Usuario';
+   if(!guess||guess.length>60||/[\\r\\n]/.test(guess))return json(res,400,{ok:false,error:'Palabra no válida.'});
+   const key=guess.normalize('NFC').toLocaleLowerCase('es');
+   if(body.dedupe!==false&&round.guesses.has(key))return json(res,200,{ok:true,duplicate:true});
+   // Reserva la palabra antes del primer await para evitar duplicados simultáneos del chat.
+   if(body.dedupe!==false)round.guesses.add(key);
+   try{
+    const engine=await getContextoSpanishEngine();
+    const result=engine.rank(round.secret,guess);
+    const attempts=(round.attempts.get(user)||0)+1;round.attempts.set(user,attempts);
+    const winner=result.rank===1;
+    if(winner)round.status='won';
+    const payload={ok:true,rank:result.rank,vocabularySize:result.vocabularySize,attempts,attemptCounts:contextoAttemptCounts(round),winner};
+    if(winner){payload.secret=round.secret;contextoActiveRounds.delete(String(owner.id));}
+    res.setHeader('Cache-Control','no-store');
+    return json(res,200,payload);
+   }catch(error){
+    if(body.dedupe!==false)round.guesses.delete(key);
+    const unknown=error.code==='CONTEXTO_WORD_UNKNOWN'||error.code==='CONTEXTO_WORD_INVALID';
+    return json(res,unknown?422:503,{ok:false,error:String(error.message||'No se pudo calcular la proximidad.').slice(0,220),code:error.code||'CONTEXTO_ENGINE_ERROR'});
+   }
+ }
+ if(pathname==='/api/contexto/round/hint'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   let body;try{body=JSON.parse(await readBody(req,2048)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   const round=contextoRoundFor(owner.id,body.roundId);if(!round)return json(res,409,{ok:false,error:'La partida ya no está activa.'});
+   try{
+    const engine=await getContextoSpanishEngine();
+    const hint=engine.hintWord(round.secret,round.hintIndex||0);round.hintIndex=(round.hintIndex||0)+1;
+    res.setHeader('Cache-Control','no-store');
+    return json(res,200,{ok:true,hint,index:round.hintIndex});
+   }catch(error){return json(res,503,{ok:false,error:String(error.message||'No se pudo generar la pista.').slice(0,180)})}
+ }
+ if(pathname==='/api/contexto/round/end'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   let body;try{body=JSON.parse(await readBody(req,2048)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   const round=contextoRoundFor(owner.id,body.roundId);if(!round)return json(res,409,{ok:false,error:'La partida ya terminó o no existe.'});
+   round.status='surrendered';contextoActiveRounds.delete(String(owner.id));
+   res.setHeader('Cache-Control','no-store');
+   return json(res,200,{ok:true,secret:round.secret,attemptCounts:contextoAttemptCounts(round)});
  }
  if(pathname==='/api/contexto/semantic'&&req.method==='POST'){
     const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
@@ -2489,9 +2562,11 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
   if(pathname==='/api/contexto/ranking'&&req.method==='POST'){
    const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
    let body;try{body=JSON.parse(await readBody(req,8192)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   const ownerId=String(owner.id),streamId=String(tapTapSessionRoomId||'');
+   if(contextoRankingState.ownerId!==ownerId||contextoRankingState.streamId!==streamId)resetContextoRankingForStream(ownerId,streamId);
    const input=Array.isArray(body.entries)?body.entries:[];
    const entries=input.slice(0,100).map(x=>({name:String(x?.name||'').replace(/^@/,'').trim().slice(0,48),wins:Math.max(0,Math.min(100000,Math.trunc(Number(x?.wins)||0)))})).filter(x=>x.name&&x.wins>0);
-   contextoRankingState={ownerId:String(owner.id),entries,updatedAt:Date.now()};
+   contextoRankingState={ownerId,streamId,entries,updatedAt:Date.now()};
    return json(res,200,{ok:true,entries:contextoRankingState.entries,updatedAt:contextoRankingState.updatedAt});
  }
  if(pathname==='/api/soundboard'&&req.method==='GET'){
