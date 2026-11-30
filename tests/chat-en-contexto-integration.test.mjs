@@ -156,6 +156,36 @@ test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () 
   assert.ok(server.includes('await contextoRankingResetPromise'));
 });
 
+
+test('Iniciar partida no espera al multichat y bloquea dobles clics antes de cualquier espera', () => {
+  const start = game.indexOf('async function startRound(){');
+  const end = game.indexOf('\\nfunction onChat(m)', start);
+  const body = game.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.ok(body.indexOf("startingRound=true") < body.indexOf("const q=parseQueue()"));
+  assert.ok(body.indexOf("$('start').disabled=true") < body.indexOf('await fetch('));
+  assert.ok(!body.includes('await pollChat()'));
+  assert.ok(body.includes("pollChat().catch(()=>{})"));
+});
+
+test('la cola inicial permite iniciar sin configuración previa y admite palabras sin pistas', () => {
+  assert.ok(game.includes('id="wordQueue" placeholder='));
+  assert.ok(game.includes('puerto|barco;mar;muelle'));
+  assert.ok(game.includes("filter(x=>/^[a-záéíóúüñ]{1,40}$/u.test(x.word))"));
+  assert.ok(game.includes('No hay palabras válidas.'));
+  assert.ok(game.includes('hintWords=selected.hints.slice()'));
+});
+
+test('si una palabra secreta no existe en FastText, prueba otra de la cola', () => {
+  const start = game.indexOf('async function startRound(){');
+  const end = game.indexOf('\\nfunction onChat(m)', start);
+  const body = game.slice(start, end);
+  assert.ok(body.includes('const candidates=q.slice().sort'));
+  assert.ok(body.includes("response.status===422&&result.code==='CONTEXTO_WORD_UNKNOWN'"));
+  assert.ok(body.includes('if(!selected)throw new Error'));
+  assert.ok(body.includes('AbortSignal.timeout(35*60*1000)'));
+});
+
 test('el juego atribuye el modelo FastText SBWC y conserva los avisos de licencia', async () => {
   const engine = await readFile(new URL('../contexto-spanish-engine.mjs', import.meta.url), 'utf8');
   assert.ok(game.includes('https://creativecommons.org/licenses/by/4.0/'));
