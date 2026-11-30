@@ -2520,7 +2520,7 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    const guess=String(body.guess||'').trim(),user=String(body.user||'Usuario').replace(/^@/,'').trim().slice(0,48)||'Usuario';
    if(!guess||guess.length>60||/[\\r\\n]/.test(guess))return json(res,400,{ok:false,error:'Palabra no válida.'});
    const key=guess.normalize('NFC').toLocaleLowerCase('es');
-   if(round.guesses.has(key))return json(res,200,{ok:true,duplicate:true});
+   if(body.dedupe!==false&&round.guesses.has(key))return json(res,200,{ok:true,duplicate:true});
    try{
     const engine=await getContextoSpanishEngine();
     const result=engine.rank(round.secret,guess);
