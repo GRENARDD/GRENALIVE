@@ -130,20 +130,23 @@ test('la ventana de juego muestra CONTEXTO, botones PISTA y RENDIRSE, y oculta c
   assert.ok(game.includes('.playing .top,.playing .side,.playing .foot{display:none}'));
 });
 
-test('las pistas se pueden revelar manualmente y desbloquear por cada 10.000 likes de Tap Tap', () => {
-  assert.ok(game.includes("function revealHint(source='manual')"));
+test('las pistas se generan en el servidor, manualmente y por cada 10.000 likes de Tap Tap', () => {
+  assert.ok(game.includes("async function revealHint(source='manual')"));
   assert.ok(game.includes("addEventListener('click',()=>revealHint('manual'))"));
   assert.ok(game.includes("fetch('/api/taptap/state'"));
   assert.ok(game.includes('Math.floor(lastTapTapLikes/10000)'));
   assert.ok(game.includes('Math.floor(total/10000)'));
-  assert.ok(game.includes('hintWords=selected.hints.slice()'));
-  assert.ok(game.includes("split(';').map(v=>v.trim())"));
+  assert.ok(game.includes("fetch('/api/contexto/round/hint'"));
+  assert.ok(engine.includes('hintWord(secretValue,level=0)'));
+  assert.ok(server.includes("pathname==='/api/contexto/round/hint'"));
+  assert.ok(server.includes('engine.hintWord(round.secret,round.hintIndex||0)'));
 });
 
 test('las rondas terminadas revelan la palabra y preparan automáticamente otra partida', () => {
   assert.ok(game.includes('Nueva ronda en 6 segundos'));
   assert.ok(game.includes('nextRoundTimer=setTimeout(()=>{if(!active)startRound()},6000)'));
-  assert.ok(game.includes("endRound('surrender')"));
+  assert.ok(game.includes("fetch('/api/contexto/round/end'"));
+  assert.ok(game.includes("endRound('surrender','',d.secret,d.attemptCounts)"));
 });
 
 test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () => {
