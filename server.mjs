@@ -856,7 +856,8 @@ function endTapTapSession(){tapTapSessionRoomId='';return resetTapTap()}
 function tapTapKey(v=''){return String(v||'').trim().replace(/^@/,'').toLowerCase().slice(0,100)}
 function publicTapTapState(){
  const leaderboard=[...tapTapUsers.values()].sort((a,b)=>(b.likes-a.likes)||(b.updatedAt-a.updatedAt)).slice(0,5).map((x,i)=>({...x,rank:i+1}));
- return {type:'taptap',leaderboard,updatedAt:tapTapUpdatedAt||Date.now(),sessionRoomId:tapTapSessionRoomId};
+ const totalLikes=[...tapTapUsers.values()].reduce((sum,x)=>sum+(Number(x.likes)||0),0);
+ return {type:'taptap',leaderboard,totalLikes,updatedAt:tapTapUpdatedAt||Date.now(),sessionRoomId:tapTapSessionRoomId};
 }
 function recordTapTap(evt={}){
  const id=tapTapKey(evt.userId||evt.user||evt.nickname||evt.name);if(!id)return null;
@@ -2168,6 +2169,16 @@ const PUBLIC_GET=new Set(['/health','/api/account/me','/api/account/recovery/sta
 const PUBLIC_GET_CLOUD=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite']);
 const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
 let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
+async function readContextoRanking(ownerId){
+ const file=profileFile('contexto-ranking.json',ownerId);
+ const saved=await readJson(file,{version:1,ownerId:String(ownerId),entries:[],updatedAt:0});
+ return {ownerId:String(ownerId),entries:Array.isArray(saved.entries)?saved.entries:[],updatedAt:Number(saved.updatedAt)||0};
+}
+async function writeContextoRanking(state){
+ const file=profileFile('contexto-ranking.json',state.ownerId);
+ await safeWriteJson(file,{version:1,ownerId:String(state.ownerId),entries:state.entries,updatedAt:state.updatedAt});
+ contextoRankingState=state;
+}
 const contextoSemanticRate=new Map();
 let contextoSpanishEngine=null,contextoSpanishEnginePromise=null;
 async function getContextoSpanishEngine(){
@@ -2466,8 +2477,8 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    const viewer=sessionUser(req);if(!viewer&&!obsAuthorized(req))return json(res,401,{ok:false,error:'Enlace privado OBS requerido.'});
    const ownerId=String(viewer?.id||activeUserId||'');
    res.setHeader('Cache-Control','no-store');
-   const entries=contextoRankingState.ownerId===ownerId?contextoRankingState.entries:[];
-   return json(res,200,{ok:true,entries,updatedAt:contextoRankingState.updatedAt});
+   const saved=await readContextoRanking(ownerId);contextoRankingState=saved;
+   return json(res,200,{ok:true,entries:saved.entries,updatedAt:saved.updatedAt});
  }
  if(pathname==='/api/contexto/semantic'&&req.method==='POST'){
     const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
@@ -2492,6 +2503,7 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    const input=Array.isArray(body.entries)?body.entries:[];
    const entries=input.slice(0,100).map(x=>({name:String(x?.name||'').replace(/^@/,'').trim().slice(0,48),wins:Math.max(0,Math.min(100000,Math.trunc(Number(x?.wins)||0)))})).filter(x=>x.name&&x.wins>0);
    contextoRankingState={ownerId:String(owner.id),entries,updatedAt:Date.now()};
+   await writeContextoRanking(contextoRankingState);
    return json(res,200,{ok:true,entries:contextoRankingState.entries,updatedAt:contextoRankingState.updatedAt});
  }
  if(pathname==='/api/soundboard'&&req.method==='GET'){
