@@ -149,6 +149,7 @@ test('las pistas automáticas por Tap Tap parten del total actual y no se dispar
   assert.ok(game.includes('async function primeTapTapBaseline()'));
   assert.ok(game.includes('await primeTapTapBaseline()'));
   assert.ok(game.includes('lastTapTapLikes=Math.max(0,Number(d.totalLikes)||0)'));
+  assert.ok(game.includes('if(!tapTapBaselineReady){lastTapTapLikes=total;tapTapBaselineReady=true;return}'));
   assert.ok(game.includes('Math.floor(lastTapTapLikes/10000)'));
 });
 
