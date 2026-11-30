@@ -88,6 +88,14 @@ test('cada partida escoge una palabra aleatoria del vocabulario completo en el s
   assert.ok(game.includes("$('secret').textContent='¿ ?'"));
 });
 
+test('el servidor reserva los duplicados antes de esperar el motor y evita carreras entre mensajes simultáneos', () => {
+  const check=server.indexOf("if(body.dedupe!==false&&round.guesses.has(key))");
+  const reserve=server.indexOf("if(body.dedupe!==false)round.guesses.add(key)",check);
+  const wait=server.indexOf("const engine=await getContextoSpanishEngine()",check);
+  assert.ok(check>=0&&reserve>check&&wait>reserve);
+  assert.ok(server.includes("if(body.dedupe!==false)round.guesses.delete(key)"));
+});
+
 test('las palabras se ordenan por proximidad y el panel del juego se mantiene compacto', () => {
   assert.ok(game.includes('const ordered=roundHistory.slice().sort('));
   assert.ok(game.includes('ordered.slice(0,80)'));
