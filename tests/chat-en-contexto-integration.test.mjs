@@ -168,12 +168,14 @@ test('Iniciar partida no espera al multichat y bloquea dobles clics antes de cua
   assert.ok(body.includes("pollChat().catch(()=>{})"));
 });
 
-test('la cola inicial permite iniciar sin configuración previa y admite palabras sin pistas', () => {
-  assert.ok(game.includes('id="wordQueue" placeholder='));
-  assert.ok(game.includes('puerto|barco;mar;muelle'));
-  assert.ok(game.includes("filter(x=>/^[a-záéíóúüñ]{1,40}$/u.test(x.word))"));
-  assert.ok(game.includes('No hay palabras válidas.'));
+test('la palabra secreta se elige automáticamente de un banco interno y no hay campo para introducirla', () => {
+  assert.ok(game.includes('const SECRET_WORD_BANK=['));
+  assert.ok(game.includes("{word:'puerto',hints:['barcos','mar','muelle']}"));
+  assert.ok(!game.includes('id="wordQueue"'));
+  assert.ok(!game.includes('formato palabra|pista'));
+  assert.ok(game.includes('const q=SECRET_WORD_BANK'));
   assert.ok(game.includes('hintWords=selected.hints.slice()'));
+  assert.ok(game.includes('document.body.classList.add(\'playing\')'));
 });
 
 test('si una palabra secreta no existe en FastText, prueba otra de la cola', () => {
