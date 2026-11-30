@@ -145,6 +145,13 @@ test('las pistas se generan en el servidor, manualmente y por cada 10.000 likes 
   assert.ok(server.includes('engine.hintWord(round.secret,round.hintIndex||0)'));
 });
 
+test('las pistas automáticas por Tap Tap parten del total actual y no se disparan al iniciar una partida', () => {
+  assert.ok(game.includes('async function primeTapTapBaseline()'));
+  assert.ok(game.includes('await primeTapTapBaseline()'));
+  assert.ok(game.includes('lastTapTapLikes=Math.max(0,Number(d.totalLikes)||0)'));
+  assert.ok(game.includes('Math.floor(lastTapTapLikes/10000)'));
+});
+
 test('las rondas terminadas revelan la palabra y preparan automáticamente otra partida', () => {
   assert.ok(game.includes('Nueva ronda en 6 segundos'));
   assert.ok(game.includes('nextRoundTimer=setTimeout(()=>{if(!active)startRound()},6000)'));
@@ -152,14 +159,13 @@ test('las rondas terminadas revelan la palabra y preparan automáticamente otra 
   assert.ok(game.includes("endRound('surrender','',d.secret,d.attemptCounts)"));
 });
 
-test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () => {
-  assert.ok(server.includes("profileFile('contexto-ranking.json',ownerId)"));
-  assert.ok(server.includes('await writeContextoRanking(contextoRankingState)'));
-  assert.ok(server.includes('safeWriteJson(file,{version:1,ownerId:String(state.ownerId)'));
-  assert.ok(server.includes('totalLikes,updatedAt:tapTapUpdatedAt'));
+test('el TOP WINS solo vive durante el directo y se reinicia al terminar o cerrar la sesión', () => {
+  assert.ok(server.includes('let contextoRankingState={ownerId:\'\',streamId:\'\',entries:[],updatedAt:0}'));
   assert.ok(server.includes('resetContextoRankingForStream(activeUserId,next)'));
-  assert.ok(server.includes("streamId:String(state.streamId||tapTapSessionRoomId||'')"));
-  assert.ok(server.includes('await contextoRankingResetPromise'));
+  assert.ok(server.includes('endTapTapSession(){tapTapSessionRoomId=\'\';if(activeUserId)resetContextoRankingForStream(activeUserId,\'\')'));
+  assert.ok(!server.includes("profileFile('contexto-ranking.json'"));
+  assert.ok(!server.includes('writeContextoRanking(contextoRankingState)'));
+  assert.ok(game.includes('loadRanking()'));
 });
 
 
