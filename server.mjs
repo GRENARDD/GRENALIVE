@@ -850,7 +850,7 @@ function beginTapTapSession(roomId=''){
  if(!next)return false;
  if(tapTapSessionRoomId===next)return false;
  tapTapSessionRoomId=next;resetTapTap();
- if(activeUserId)resetContextoRankingForStream(activeUserId,next).catch(error=>logProcessFault('contexto-ranking-reset',error));
+ if(activeUserId)contextoRankingResetPromise=resetContextoRankingForStream(activeUserId,next).catch(error=>{logProcessFault('contexto-ranking-reset',error);});
  return true;
 }
 function endTapTapSession(){tapTapSessionRoomId='';return resetTapTap()}
@@ -2170,6 +2170,7 @@ const PUBLIC_GET=new Set(['/health','/api/account/me','/api/account/recovery/sta
 const PUBLIC_GET_CLOUD=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite']);
 const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
 let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
+let contextoRankingResetPromise=Promise.resolve();
 async function readContextoRanking(ownerId){
  const file=profileFile('contexto-ranking.json',ownerId);
  const saved=await readJson(file,{version:1,ownerId:String(ownerId),entries:[],updatedAt:0});
@@ -2485,6 +2486,7 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    const viewer=sessionUser(req);if(!viewer&&!obsAuthorized(req))return json(res,401,{ok:false,error:'Enlace privado OBS requerido.'});
    const ownerId=String(viewer?.id||activeUserId||'');
    res.setHeader('Cache-Control','no-store');
+   await contextoRankingResetPromise;
    const saved=await readContextoRanking(ownerId);contextoRankingState=saved;
    return json(res,200,{ok:true,entries:saved.entries,updatedAt:saved.updatedAt});
  }
@@ -2508,6 +2510,7 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
   if(pathname==='/api/contexto/ranking'&&req.method==='POST'){
    const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
    let body;try{body=JSON.parse(await readBody(req,8192)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   await contextoRankingResetPromise;
    const input=Array.isArray(body.entries)?body.entries:[];
    const entries=input.slice(0,100).map(x=>({name:String(x?.name||'').replace(/^@/,'').trim().slice(0,48),wins:Math.max(0,Math.min(100000,Math.trunc(Number(x?.wins)||0)))})).filter(x=>x.name&&x.wins>0);
    contextoRankingState={ownerId:String(owner.id),streamId:String(tapTapSessionRoomId||''),entries,updatedAt:Date.now()};
