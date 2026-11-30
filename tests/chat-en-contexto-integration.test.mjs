@@ -33,7 +33,8 @@ test('el juego solo acepta una palabra española y descarta frases, números y m
 
 test('la ronda bloquea duplicados, detecta la palabra exacta y conserva ranking de sesión', () => {
   assert.ok(game.includes('seen.has(word)'));
-  assert.ok(game.includes('normalize(secret)===word'));
+  assert.ok(server.includes('const winner=result.rank===1;'));
+  assert.ok(game.includes('if(d.winner)endRound(\'win\',g.user,d.secret,d.attemptCounts)'));
   assert.ok(game.includes('wins=new Map()'));
   assert.ok(game.includes('Ranking del directo'));
 });
@@ -42,7 +43,7 @@ test('la ronda incluye pista a 15 minutos y rendición', () => {
   assert.ok(game.includes('value="15" selected'));
   assert.ok(game.includes('id="surrender"'));
   assert.ok(game.includes('>RENDIRSE</button>'));
-  assert.ok(game.includes("endRound('surrender')"));
+  assert.ok(game.includes("endRound('surrender','',d.secret,d.attemptCounts)"));
 });
 
 test('OBS utiliza token privado y la página está autorizada como fuente pública OBS', () => {
@@ -78,11 +79,13 @@ test('la API del ranking exige sesión para publicar y autoriza OBS con token', 
   assert.ok(server.includes('chat-en-contexto-ranking.html'));
 });
 
-test('cada partida escoge una palabra aleatoria del banco interno y la oculta durante el juego', () => {
-  assert.ok(game.includes('const candidates=q.slice().sort(()=>Math.random()-.5)'));
-  assert.ok(game.includes('secret=selected.word'));
-  assert.ok(game.includes("document.body.classList.add('playing')"));
-  assert.ok(game.includes('.playing .secret,.playing .sub,.playing .winner-banner{display:none}'));
+test('cada partida escoge una palabra aleatoria del vocabulario completo en el servidor y no la revela al navegador', () => {
+  assert.ok(engine.includes('return words[randomInt(words.length)]'));
+  assert.ok(server.includes('const secret=engine.randomWord()'));
+  assert.ok(server.includes('roundId:round.id,vocabularySize:engine.vocabularySize'));
+  assert.ok(!server.includes('roundId:round.id,secret'));
+  assert.ok(game.includes("secret='';active=true"));
+  assert.ok(game.includes("$('secret').textContent='¿ ?'"));
 });
 
 test('las palabras se ordenan por proximidad y el panel del juego se mantiene compacto', () => {
@@ -137,7 +140,7 @@ test('las pistas se generan en el servidor, manualmente y por cada 10.000 likes 
   assert.ok(game.includes('Math.floor(lastTapTapLikes/10000)'));
   assert.ok(game.includes('Math.floor(total/10000)'));
   assert.ok(game.includes("fetch('/api/contexto/round/hint'"));
-  assert.ok(engine.includes('hintWord(secretValue,level=0)'));
+  assert.ok(engine.includes('hintWord(secretValue, level = 0)'));
   assert.ok(server.includes("pathname==='/api/contexto/round/hint'"));
   assert.ok(server.includes('engine.hintWord(round.secret,round.hintIndex||0)'));
 });
