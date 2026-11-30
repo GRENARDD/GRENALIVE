@@ -156,35 +156,38 @@ test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () 
 });
 
 
-test('Iniciar partida no espera al multichat y bloquea dobles clics antes de cualquier espera', () => {
+test('Iniciar partida crea una ronda en servidor sin esperar al multichat', () => {
   const start = game.indexOf('async function startRound(){');
-  const end = game.indexOf('\nfunction onChat(m)', start);
+  const end = game.indexOf('\\nfunction onChat(m)', start);
   const body = game.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.ok(body.indexOf("startingRound=true") < body.indexOf("const q=parseQueue()"));
+  assert.ok(body.indexOf('startingRound=true') < body.indexOf('await fetch('));
   assert.ok(body.indexOf("$('start').disabled=true") < body.indexOf('await fetch('));
+  assert.ok(body.includes("fetch('/api/contexto/round/start'"));
   assert.ok(!body.includes('await pollChat()'));
   assert.ok(body.includes("pollChat().catch(()=>{})"));
 });
 
-test('la palabra secreta se elige automáticamente de un banco interno y no hay campo para introducirla', () => {
-  assert.ok(game.includes('const SECRET_WORD_BANK=['));
-  assert.ok(game.includes("{word:'puerto',hints:['barcos','mar','muelle']}"));
+test('la palabra secreta se elige en el servidor desde todo el vocabulario y no existe campo manual', () => {
+  assert.ok(!game.includes('SECRET_WORD_BANK'));
   assert.ok(!game.includes('id="wordQueue"'));
   assert.ok(!game.includes('formato palabra|pista'));
-  assert.ok(game.includes('const q=SECRET_WORD_BANK'));
-  assert.ok(game.includes('hintWords=selected.hints.slice()'));
-  assert.ok(game.includes('document.body.classList.add(\'playing\')'));
+  assert.ok(game.includes("fetch('/api/contexto/round/start'"));
+  assert.ok(game.includes("fetch('/api/contexto/round/guess'"));
+  assert.ok(game.includes("fetch('/api/contexto/round/hint'"));
+  assert.ok(game.includes("fetch('/api/contexto/round/end'"));
+  assert.ok(game.includes("secret='';active=true"));
+  assert.ok(game.includes("document.body.classList.add('playing')"));
 });
 
-test('si una palabra secreta no existe en FastText, prueba otra de la cola', () => {
-  const start = game.indexOf('async function startRound(){');
-  const end = game.indexOf('\\nfunction onChat(m)', start);
-  const body = game.slice(start, end);
-  assert.ok(body.includes('const candidates=q.slice().sort'));
-  assert.ok(body.includes("response.status===422&&result.code==='CONTEXTO_WORD_UNKNOWN'"));
-  assert.ok(body.includes('if(!selected)throw new Error'));
-  assert.ok(body.includes('AbortSignal.timeout(35*60*1000)'));
+test('el servidor selecciona una palabra aleatoria del índice completo y solo revela al ganar o rendirse', () => {
+  assert.ok(server.includes('return words[randomInt(words.length)]'));
+  assert.ok(server.includes('const secret=engine.randomWord()'));
+  assert.ok(server.includes('roundId:round.id,vocabularySize:engine.vocabularySize'));
+  assert.ok(!server.includes('roundId:round.id,secret'));
+  assert.ok(server.includes('if(winner){payload.secret=round.secret'));
+  assert.ok(server.includes('secret:round.secret,attemptCounts:contextoAttemptCounts(round)'));
+  assert.ok(server.includes('engine.hintWord(round.secret,round.hintIndex||0)'));
 });
 
 test('el juego atribuye el modelo FastText SBWC y conserva los avisos de licencia', async () => {
