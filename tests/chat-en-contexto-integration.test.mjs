@@ -152,7 +152,8 @@ test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () 
   assert.ok(server.includes('safeWriteJson(file,{version:1,ownerId:String(state.ownerId)'));
   assert.ok(server.includes('totalLikes,updatedAt:tapTapUpdatedAt'));
 });
-\ntest('el juego atribuye el modelo FastText SBWC y conserva los avisos de licencia', async () => {
+
+test('el juego atribuye el modelo FastText SBWC y conserva los avisos de licencia', async () => {
   const engine = await readFile(new URL('../contexto-spanish-engine.mjs', import.meta.url), 'utf8');
   assert.ok(game.includes('https://creativecommons.org/licenses/by/4.0/'));
   assert.ok(game.includes('https://github.com/dccuchile/spanish-word-embeddings'));
