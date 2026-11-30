@@ -194,6 +194,20 @@ export async function loadSpanishWordEngine(dataDir) {
       }
       return words[start];
     },
+    hintWord(secretValue, level = 0) {
+      const { ranks } = rankingFor(secretValue);
+      const targets = [100, 500, 2000, 5000, 10000];
+      const target = Math.min(words.length, targets[Math.max(0, Math.min(targets.length - 1, Number(level) || 0))]);
+      let bestIndex = 0, bestDistance = Number.POSITIVE_INFINITY;
+      for (let index = 0; index < ranks.length; index++) {
+        const distance = Math.abs(ranks[index] - target);
+        if (distance < bestDistance && index !== wordToIndex.get(normalizeSpanishWord(secretValue))) {
+          bestDistance = distance; bestIndex = index;
+          if (distance === 0) break;
+        }
+      }
+      return words[bestIndex];
+    },
     hasWord(value) { return wordToIndex.has(normalizeSpanishWord(value)); }
   };
 }
