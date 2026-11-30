@@ -2505,7 +2505,7 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
     const ownerId=String(owner.id),recent=contextoRecentSecrets.get(ownerId)||[];
     const secret=engine.randomWord(recent);
     const nextRecent=[...recent,secret].slice(-200);contextoRecentSecrets.set(ownerId,nextRecent);
-    const round={id:randomBytes(18).toString('hex'),ownerId,secret,status:'active',startedAt:Date.now(),attempts:new Map(),guesses:new Set()};
+    const round={id:randomBytes(18).toString('hex'),ownerId,secret,status:'active',startedAt:Date.now(),attempts:new Map(),guesses:new Set(),hintIndex:0};
     contextoActiveRounds.set(ownerId,round);
     res.setHeader('Cache-Control','no-store');
     return json(res,200,{ok:true,roundId:round.id,vocabularySize:engine.vocabularySize});
@@ -2536,6 +2536,17 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
     const unknown=error.code==='CONTEXTO_WORD_UNKNOWN'||error.code==='CONTEXTO_WORD_INVALID';
     return json(res,unknown?422:503,{ok:false,error:String(error.message||'No se pudo calcular la proximidad.').slice(0,220),code:error.code||'CONTEXTO_ENGINE_ERROR'});
    }
+ }
+ if(pathname==='/api/contexto/round/hint'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   let body;try{body=JSON.parse(await readBody(req,2048)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   const round=contextoRoundFor(owner.id,body.roundId);if(!round)return json(res,409,{ok:false,error:'La partida ya no está activa.'});
+   try{
+    const engine=await getContextoSpanishEngine();
+    const hint=engine.hintWord(round.secret,round.hintIndex||0);round.hintIndex=(round.hintIndex||0)+1;
+    res.setHeader('Cache-Control','no-store');
+    return json(res,200,{ok:true,hint,index:round.hintIndex});
+   }catch(error){return json(res,503,{ok:false,error:String(error.message||'No se pudo generar la pista.').slice(0,180)})}
  }
  if(pathname==='/api/contexto/round/end'&&req.method==='POST'){
    const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
