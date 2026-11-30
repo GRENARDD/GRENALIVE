@@ -20,12 +20,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 <aside class="side">
  <section class="card settings">
   <div class="eyebrow">CONTROL DEL STREAMER</div>
-  <label>Cola de palabras secretas · una por línea, formato palabra|pista<textarea id="wordQueue" placeholder="Escribe una palabra secreta por línea. Puedes añadir pistas tras | y separarlas con ;">puerto|barco;mar;muelle
-manzana|fruta;árbol;roja
-montaña|cima;altura;sendero
-ventana|cristal;cortina;marco
-planeta|espacio;órbita;Tierra
-guitarra|música;cuerdas;acordes</textarea></label>
+  <div class="tag">Palabra secreta automática · selección aleatoria</div>
   <div class="row"><button class="btn" id="resetRanking">Reiniciar ranking</button></div>
   <div class="eyebrow">CONFIGURACIÓN</div>
   <div class="settings">
@@ -83,7 +78,23 @@ function pollChat(){
  })().finally(()=>{pollTask=null});
  return pollTask;
 }
-function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,...rest]=x.split('|');return {word:normalize(w),hints:rest.join('|').split(';').map(v=>v.trim()).filter(Boolean)}}).filter(x=>/^[a-záéíóúüñ]{1,40}$/u.test(x.word))}
+const SECRET_WORD_BANK=[
+ {word:'puerto',hints:['barcos','mar','muelle']},{word:'manzana',hints:['fruta','árbol','roja']},
+ {word:'montaña',hints:['cima','altura','sendero']},{word:'ventana',hints:['cristal','cortina','marco']},
+ {word:'planeta',hints:['espacio','órbita','Tierra']},{word:'guitarra',hints:['música','cuerdas','acordes']},
+ {word:'biblioteca',hints:['libros','lectura','estantería']},{word:'océano',hints:['agua','olas','profundidad']},
+ {word:'elefante',hints:['animal','trompa','grande']},{word:' bicicleta',hints:['ruedas','pedales','transporte']},
+ {word:'hospital',hints:['médicos','salud','pacientes']},{word:'reloj',hints:['hora','minutos','tiempo']},
+ {word:'volcán',hints:['lava','montaña','erupción']},{word:'mariposa',hints:['insecto','alas','colores']},
+ {word:'espejo',hints:['reflejo','cristal','imagen']},{word:'castillo',hints:['rey','torres','muralla']},
+ {word:'teléfono',hints:['llamada','pantalla','comunicación']},{word:'cocina',hints:['comida','fogón','recetas']},
+ {word:'estrella',hints:['cielo','noche','brillo']},{word:'zapato',hints:['pie','cordones','calzado']},
+ {word:'tren',hints:['vagones','vías','estación']},{word:'tortuga',hints:['animal','caparazón','lenta']},
+ {word:'desierto',hints:['arena','calor','dunas']},{word:'avión',hints:['volar','alas','aeropuerto']},
+ {word:'diamante',hints:['joya','brillante','piedra']},{word:'pirámide',hints:['Egipto','triángulo','faraón']},
+ {word:'futbol',hints:['pelota','portería','deporte']},{word:'cascada',hints:['agua','caída','río']},
+ {word:'helado',hints:['frío','postre','verano']},{word:'puente',hints:['río','cruzar','estructura']}
+];
 async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
 async function loadRanking(){try{const r=await fetch('/api/contexto/ranking',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();for(const x of d.entries||[])if(x.name)wins.set(x.name,Number(x.wins)||0);drawRanking()}catch{}}
 function drawRanking(){const rows=[...wins.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));$('ranking').innerHTML=rows.length?rows.map(([n,w],i)=>'<div class="rankrow"><span>'+(i+1)+'. '+esc(n)+'</span><b>'+w+' win'+(w===1?'':'s')+'</b></div>').join(''):'<div class="muted">Todavía no hay ganadores.</div>'}
@@ -137,9 +148,9 @@ async function startRound(){
  if(active||startingRound)return;
  startingRound=true;
  $('start').disabled=true;
- const q=parseQueue();
+ const q=SECRET_WORD_BANK;
  if(!q.length){
-  $('roundState').textContent='No hay palabras válidas. Escribe al menos una palabra secreta, una por línea.';
+  $('roundState').textContent='No hay palabras disponibles en el banco interno de palabras.';
   startingRound=false;$('start').disabled=false;return;
  }
  $('roundState').textContent='Preparando el motor semántico español. La primera vez descarga e instala el modelo; puede tardar varios minutos…';
@@ -148,7 +159,7 @@ async function startRound(){
  try{
   for(let index=0;index<candidates.length;index++){
    const item=candidates[index];
-   $('roundState').textContent='Comprobando palabra secreta '+(index+1)+' de '+candidates.length+'…';
+   $('roundState').textContent='Preparando palabra secreta '+(index+1)+' de '+candidates.length+'…';
    const response=await fetch('/api/contexto/semantic',{
     method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
     body:JSON.stringify({secret:item.word,guess:item.word}),
@@ -161,7 +172,7 @@ async function startRound(){
    if(response.status===422&&result.code==='CONTEXTO_WORD_UNKNOWN')continue;
    throw new Error(lastError);
   }
-  if(!selected)throw new Error(lastError||'Ninguna palabra de la lista está en el vocabulario español. Añade palabras comunes.');
+  if(!selected)throw new Error(lastError||'No se encontró una palabra válida en el vocabulario español. Inténtalo de nuevo.');
   // No modificar la lista visible: eliminar la palabra elegida revelaría el secreto al streamer.
   secret=selected.word;hintWords=selected.hints.slice();hintIndex=0;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];lastTapTapLikes=0;
   $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
