@@ -114,7 +114,15 @@ function updateAttemptSummary(counts={}){
  const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
  $('attemptSummary').innerHTML=entries.length?entries.map(([name,count])=>'<div class="rankrow"><span>'+esc(name)+'</span><b>'+count+' intento'+(count===1?'':'s')+'</b></div>').join(''):'<div class="muted">Todavía no hay intentos.</div>';
 }
-function revealHint(source='manual'){if(!active)return false;if(hintIndex>=hintWords.length){$('hint').style.display='block';$('hint').textContent='No quedan más pistas para esta palabra.';return false}const word=hintWords[hintIndex++];$('hint').dataset.shown='1';$('hint').style.display='block';$('hint').textContent='PISTA '+hintIndex+': '+word;$('hintButton').textContent='PISTA ('+hintIndex+'/'+hintWords.length+')';return true}
+async function revealHint(source='manual'){
+ if(!active)return false;
+ try{
+  const r=await fetch('/api/contexto/round/hint',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({roundId})});
+  const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'No se pudo generar la pista.');
+  $('hint').dataset.shown='1';$('hint').style.display='block';$('hint').textContent='PISTA '+d.index+': '+d.hint;
+  $('hintButton').textContent='PISTA ('+d.index+')';return true;
+ }catch(error){$('roundState').textContent=error.message||'No se pudo generar la pista.';return false}
+}
 function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.timed){$('hint').dataset.timed='1';revealHint('timer')}}
 async function pollTapTap(){if(!active)return;try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();const total=Number(d.totalLikes)||0;if(total<lastTapTapLikes){lastTapTapLikes=total;return}const previous=Math.floor(lastTapTapLikes/10000),current=Math.floor(total/10000);lastTapTapLikes=total;for(let tier=previous+1;tier<=current;tier++)revealHint('taptap')}catch{}}
 async function endRound(kind,winner='',revealedSecret='',attemptCounts={}){
@@ -141,7 +149,7 @@ async function startRound(){
   const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'No se pudo iniciar la partida.');
   roundId=String(result.roundId);active=true;document.body.classList.add('playing');startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];lastTapTapLikes=0;hintWords=[];hintIndex=0;
   $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
-  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';$('hint').style.display='none';$('hintButton').disabled=true;$('hintButton').textContent='PISTA';
+  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';$('hint').style.display='none';delete $('hint').dataset.timed;$('hintButton').disabled=false;$('hintButton').textContent='PISTA';
   $('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';$('attemptSummary').innerHTML='<div class="muted">Todavía no hay intentos.</div>';
   $('surrender').disabled=false;$('start').disabled=true;clearInterval(clock);clock=setInterval(updateTimer,1000);clearInterval(tapTapTimer);tapTapTimer=setInterval(pollTapTap,1500);updateTimer();pollChat().catch(()=>{});
  }catch(error){$('roundState').textContent=String(error?.message||'No se pudo iniciar la partida.');$('start').disabled=false}
