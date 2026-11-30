@@ -124,6 +124,7 @@ async function revealHint(source='manual'){
  }catch(error){$('roundState').textContent=error.message||'No se pudo generar la pista.';return false}
 }
 function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.timed){$('hint').dataset.timed='1';revealHint('timer')}}
+async function primeTapTapBaseline(){try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();lastTapTapLikes=Math.max(0,Number(d.totalLikes)||0)}catch{lastTapTapLikes=0}}
 async function pollTapTap(){if(!active)return;try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();const total=Number(d.totalLikes)||0;if(total<lastTapTapLikes){lastTapTapLikes=total;return}const previous=Math.floor(lastTapTapLikes/10000),current=Math.floor(total/10000);lastTapTapLikes=total;for(let tier=previous+1;tier<=current;tier++)revealHint('taptap')}catch{}}
 async function endRound(kind,winner='',revealedSecret='',attemptCounts={}){
  if(!active)return;
@@ -151,7 +152,7 @@ async function startRound(){
   $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
   $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';$('hint').style.display='none';delete $('hint').dataset.timed;$('hintButton').disabled=false;$('hintButton').textContent='PISTA';
   $('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';$('attemptSummary').innerHTML='<div class="muted">Todavía no hay intentos.</div>';
-  $('surrender').disabled=false;$('start').disabled=true;clearInterval(clock);clock=setInterval(updateTimer,1000);clearInterval(tapTapTimer);tapTapTimer=setInterval(pollTapTap,1500);updateTimer();pollChat().catch(()=>{});
+  $('surrender').disabled=false;$('start').disabled=true;clearInterval(clock);clock=setInterval(updateTimer,1000);clearInterval(tapTapTimer);await primeTapTapBaseline();if(active)tapTapTimer=setInterval(pollTapTap,1500);updateTimer();pollChat().catch(()=>{});
  }catch(error){$('roundState').textContent=String(error?.message||'No se pudo iniciar la partida.');$('start').disabled=false}
  finally{startingRound=false}
 }
