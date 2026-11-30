@@ -47,7 +47,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 <script>
 (()=> {
 const $=id=>document.getElementById(id),platforms=['tiktok','twitch','kick','youtube'];
-let socket=null,retry=null,active=false,secret='',hintWords=[],hintIndex=0,startedAt=0,clock=null,seen=new Set(),players=new Set(),wins=new Map(),queue=[],roundHistory=[],roundId=0,pollCursor='',pollTask=null,processedMessageIds=new Set(),pollTimer=null,tapTapTimer=null,lastTapTapLikes=0;
+let socket=null,retry=null,active=false,secret='',hintWords=[],hintIndex=0,startedAt=0,clock=null,nextRoundTimer=null,seen=new Set(),players=new Set(),wins=new Map(),queue=[],roundHistory=[],roundId=0,pollCursor='',pollTask=null,processedMessageIds=new Set(),pollTimer=null,tapTapTimer=null,lastTapTapLikes=0;
 const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(ok,msg){$('led').classList.toggle('on',ok);$('connection').textContent=msg}
@@ -107,10 +107,10 @@ async function evaluateGuess(g,requestRoundId){
 }
 function revealHint(source='manual'){if(!active)return false;if(hintIndex>=hintWords.length){$('hint').style.display='block';$('hint').textContent='No quedan más pistas para esta palabra.';return false}const word=hintWords[hintIndex++];$('hint').dataset.shown='1';$('hint').style.display='block';$('hint').textContent='PISTA '+hintIndex+': '+word;$('hintButton').textContent='PISTA ('+hintIndex+'/'+hintWords.length+')';return true}
 function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.timed){$('hint').dataset.timed='1';revealHint('timer')}}
-async function pollTapTap(){if(!active)return;try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();const total=(d.leaderboard||[]).reduce((n,x)=>n+(Number(x.likes)||0),0);if(total<lastTapTapLikes){lastTapTapLikes=total;return}const previous=Math.floor(lastTapTapLikes/10000),current=Math.floor(total/10000);lastTapTapLikes=total;for(let tier=previous+1;tier<=current;tier++)revealHint('taptap')}catch{}}
+async function pollTapTap(){if(!active)return;try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();const total=Number(d.totalLikes)||0;if(total<lastTapTapLikes){lastTapTapLikes=total;return}const previous=Math.floor(lastTapTapLikes/10000),current=Math.floor(total/10000);lastTapTapLikes=total;for(let tier=previous+1;tier<=current;tier++)revealHint('taptap')}catch{}}
 function endRound(kind,winner=''){
  if(!active)return;
- active=false;document.body.classList.remove('playing');clearInterval(clock);clearInterval(tapTapTimer);$('surrender').disabled=true;$('hintButton').disabled=true;$('start').disabled=false;
+ active=false;document.body.classList.remove('playing');clearInterval(clock);clearInterval(tapTapTimer);clearTimeout(nextRoundTimer);$('surrender').disabled=true;$('hintButton').disabled=true;$('start').disabled=false;
  if(kind==='win'){
   wins.set(winner,(wins.get(winner)||0)+1);publishRanking();
   $('roundState').innerHTML='<span class="winner">'+esc(winner)+' ganó la partida</span>';
@@ -122,9 +122,12 @@ function endRound(kind,winner=''){
   $('sub').textContent='La palabra era: '+secret;
  }
  $('secret').textContent=secret.toLocaleUpperCase('es');drawFeed();drawRanking();
- // La partida queda cerrada. Los mensajes se ignoran hasta iniciar otra.
+ // Deja visible la palabra revelada unos segundos y prepara automáticamente la siguiente ronda.
+ $('roundState').textContent+=' · Nueva ronda en 6 segundos';
+ nextRoundTimer=setTimeout(()=>{if(!active)startRound()},6000);
 }
 async function startRound(){
+ clearTimeout(nextRoundTimer);
  await pollChat();
  const q=parseQueue();
  if(!q.length){$('roundState').textContent='Añade palabras y pistas con formato palabra|pista';return}
