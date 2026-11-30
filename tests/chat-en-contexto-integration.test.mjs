@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Script } from 'node:vm';
 
-const [game, panel, server] = await Promise.all([
+const [game, panel, server, engine] = await Promise.all([
   readFile(new URL('../chat-en-contexto.html', import.meta.url), 'utf8'),
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
-  readFile(new URL('../server.mjs', import.meta.url), 'utf8')
+  readFile(new URL('../server.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../contexto-spanish-engine.mjs', import.meta.url), 'utf8')
 ]);
 
 test('CHAT EN CONTEXTO se abre desde Juegos en una ventana independiente', () => {
@@ -158,7 +159,7 @@ test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () 
 
 test('Iniciar partida crea una ronda en servidor sin esperar al multichat', () => {
   const start = game.indexOf('async function startRound(){');
-  const end = game.indexOf('\\nfunction onChat(m)', start);
+  const end = game.indexOf('function onChat(m)', start);
   const body = game.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.ok(body.indexOf('startingRound=true') < body.indexOf('await fetch('));
@@ -181,7 +182,7 @@ test('la palabra secreta se elige en el servidor desde todo el vocabulario y no 
 });
 
 test('el servidor selecciona una palabra aleatoria del índice completo y solo revela al ganar o rendirse', () => {
-  assert.ok(server.includes('return words[randomInt(words.length)]'));
+  assert.ok(engine.includes('return words[randomInt(words.length)]'));
   assert.ok(server.includes('const secret=engine.randomWord()'));
   assert.ok(server.includes('roundId:round.id,vocabularySize:engine.vocabularySize'));
   assert.ok(!server.includes('roundId:round.id,secret'));
