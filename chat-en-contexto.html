@@ -47,7 +47,7 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 <script>
 (()=> {
 const $=id=>document.getElementById(id),platforms=['tiktok','twitch','kick','youtube'];
-let socket=null,retry=null,active=false,secret='',hintWords=[],hintIndex=0,startedAt=0,clock=null,nextRoundTimer=null,seen=new Set(),players=new Set(),wins=new Map(),queue=[],roundHistory=[],roundId=0,pollCursor='',pollTask=null,processedMessageIds=new Set(),pollTimer=null,tapTapTimer=null,lastTapTapLikes=0;
+let socket=null,retry=null,active=false,secret='',hintWords=[],hintIndex=0,startedAt=0,clock=null,nextRoundTimer=null,seen=new Set(),players=new Set(),wins=new Map(),queue=[],roundHistory=[],roundId=0,pollCursor='',pollTask=null,processedMessageIds=new Set(),pollTimer=null,tapTapTimer=null,lastTapTapLikes=0,tapTapBaselineReady=false;
 const normalize=s=>String(s||'').normalize('NFC').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(ok,msg){$('led').classList.toggle('on',ok);$('connection').textContent=msg}
@@ -124,8 +124,8 @@ async function revealHint(source='manual'){
  }catch(error){$('roundState').textContent=error.message||'No se pudo generar la pista.';return false}
 }
 function updateTimer(){if(!active)return;const sec=Math.max(0,Math.floor((Date.now()-startedAt)/1000));$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');if(sec>=Number($('hintMinutes').value)*60&&!$('hint').dataset.timed){$('hint').dataset.timed='1';revealHint('timer')}}
-async function primeTapTapBaseline(){try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();lastTapTapLikes=Math.max(0,Number(d.totalLikes)||0)}catch{lastTapTapLikes=0}}
-async function pollTapTap(){if(!active)return;try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();const total=Number(d.totalLikes)||0;if(total<lastTapTapLikes){lastTapTapLikes=total;return}const previous=Math.floor(lastTapTapLikes/10000),current=Math.floor(total/10000);lastTapTapLikes=total;for(let tier=previous+1;tier<=current;tier++)revealHint('taptap')}catch{}}
+async function primeTapTapBaseline(){tapTapBaselineReady=false;try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();lastTapTapLikes=Math.max(0,Number(d.totalLikes)||0);tapTapBaselineReady=true}catch{tapTapBaselineReady=false}}
+async function pollTapTap(){if(!active)return;try{const r=await fetch('/api/taptap/state',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();const total=Number(d.totalLikes)||0;if(!tapTapBaselineReady){lastTapTapLikes=total;tapTapBaselineReady=true;return}if(total<lastTapTapLikes){lastTapTapLikes=total;return}const previous=Math.floor(lastTapTapLikes/10000),current=Math.floor(total/10000);lastTapTapLikes=total;for(let tier=previous+1;tier<=current;tier++)revealHint('taptap')}catch{}}
 async function endRound(kind,winner='',revealedSecret='',attemptCounts={}){
  if(!active)return;
  active=false;document.body.classList.remove('playing');clearInterval(clock);clearInterval(tapTapTimer);clearTimeout(nextRoundTimer);
