@@ -151,6 +151,9 @@ test('el ranking se guarda por perfil y sobrevive al reinicio del servidor', () 
   assert.ok(server.includes('await writeContextoRanking(contextoRankingState)'));
   assert.ok(server.includes('safeWriteJson(file,{version:1,ownerId:String(state.ownerId)'));
   assert.ok(server.includes('totalLikes,updatedAt:tapTapUpdatedAt'));
+  assert.ok(server.includes('resetContextoRankingForStream(activeUserId,next)'));
+  assert.ok(server.includes("streamId:String(state.streamId||tapTapSessionRoomId||'')"));
+  assert.ok(server.includes('await contextoRankingResetPromise'));
 });
 
 test('el juego atribuye el modelo FastText SBWC y conserva los avisos de licencia', async () => {
