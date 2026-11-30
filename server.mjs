@@ -2189,6 +2189,14 @@ async function resetContextoRankingForStream(ownerId,streamId){
  return next;
 }
 const contextoSemanticRate=new Map();
+const contextoActiveRounds=new Map();
+const contextoRecentSecrets=new Map();
+function contextoAttemptCounts(round){return Object.fromEntries([...round.attempts.entries()].sort((a,b)=>b[1]-a[1]));}
+function contextoRoundFor(ownerId,roundId){
+ const round=contextoActiveRounds.get(String(ownerId));
+ return round&&round.status==='active'&&round.id===String(roundId)?round:null;
+}
+
 let contextoSpanishEngine=null,contextoSpanishEnginePromise=null;
 async function getContextoSpanishEngine(){
   if(contextoSpanishEngine)return contextoSpanishEngine;
@@ -2489,6 +2497,53 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    await contextoRankingResetPromise;
    const saved=await readContextoRanking(ownerId);contextoRankingState=saved;
    return json(res,200,{ok:true,entries:saved.entries,updatedAt:saved.updatedAt});
+ }
+ if(pathname==='/api/contexto/round/start'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   try{
+    const engine=await getContextoSpanishEngine();
+    const ownerId=String(owner.id),recent=contextoRecentSecrets.get(ownerId)||[];
+    const secret=engine.randomWord(recent);
+    const nextRecent=[...recent,secret].slice(-200);contextoRecentSecrets.set(ownerId,nextRecent);
+    const round={id:randomBytes(18).toString('hex'),ownerId,secret,status:'active',startedAt:Date.now(),attempts:new Map(),guesses:new Set()};
+    contextoActiveRounds.set(ownerId,round);
+    res.setHeader('Cache-Control','no-store');
+    return json(res,200,{ok:true,roundId:round.id,vocabularySize:engine.vocabularySize});
+   }catch(error){
+    return json(res,503,{ok:false,error:String(error.message||'No se pudo preparar el vocabulario español.').slice(0,220)});
+   }
+ }
+ if(pathname==='/api/contexto/round/guess'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   let body;try{body=JSON.parse(await readBody(req,4096)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   const round=contextoRoundFor(owner.id,body.roundId);if(!round)return json(res,409,{ok:false,error:'La partida ya no está activa. Inicia una nueva ronda.'});
+   const guess=String(body.guess||'').trim(),user=String(body.user||'Usuario').replace(/^@/,'').trim().slice(0,48)||'Usuario';
+   if(!guess||guess.length>60||/[\\r\\n]/.test(guess))return json(res,400,{ok:false,error:'Palabra no válida.'});
+   const key=guess.normalize('NFC').toLocaleLowerCase('es');
+   if(round.guesses.has(key))return json(res,200,{ok:true,duplicate:true});
+   try{
+    const engine=await getContextoSpanishEngine();
+    const result=engine.rank(round.secret,guess);
+    round.guesses.add(key);
+    const attempts=(round.attempts.get(user)||0)+1;round.attempts.set(user,attempts);
+    const winner=result.rank===1;
+    if(winner)round.status='won';
+    const payload={ok:true,rank:result.rank,vocabularySize:result.vocabularySize,attempts,attemptCounts:contextoAttemptCounts(round),winner};
+    if(winner){payload.secret=round.secret;contextoActiveRounds.delete(String(owner.id));}
+    res.setHeader('Cache-Control','no-store');
+    return json(res,200,payload);
+   }catch(error){
+    const unknown=error.code==='CONTEXTO_WORD_UNKNOWN'||error.code==='CONTEXTO_WORD_INVALID';
+    return json(res,unknown?422:503,{ok:false,error:String(error.message||'No se pudo calcular la proximidad.').slice(0,220),code:error.code||'CONTEXTO_ENGINE_ERROR'});
+   }
+ }
+ if(pathname==='/api/contexto/round/end'&&req.method==='POST'){
+   const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
+   let body;try{body=JSON.parse(await readBody(req,2048)||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   const round=contextoRoundFor(owner.id,body.roundId);if(!round)return json(res,409,{ok:false,error:'La partida ya terminó o no existe.'});
+   round.status='surrendered';contextoActiveRounds.delete(String(owner.id));
+   res.setHeader('Cache-Control','no-store');
+   return json(res,200,{ok:true,secret:round.secret,attemptCounts:contextoAttemptCounts(round)});
  }
  if(pathname==='/api/contexto/semantic'&&req.method==='POST'){
     const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
