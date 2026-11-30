@@ -20,7 +20,12 @@ body.overlay{background:transparent}.app{max-width:1440px;margin:auto;padding:22
 <aside class="side">
  <section class="card settings">
   <div class="eyebrow">CONTROL DEL STREAMER</div>
-  <label>Cola de palabras secretas · una por línea, formato palabra|pista<textarea id="wordQueue" placeholder="puerto|barco&#10;mascarpone|queso;derretido;italiano&#10;merengue|música;postre"></textarea></label>
+  <label>Cola de palabras secretas · una por línea, formato palabra|pista<textarea id="wordQueue" placeholder="Escribe una palabra secreta por línea. Puedes añadir pistas tras | y separarlas con ;">puerto|barco;mar;muelle
+manzana|fruta;árbol;roja
+montaña|cima;altura;sendero
+ventana|cristal;cortina;marco
+planeta|espacio;órbita;Tierra
+guitarra|música;cuerdas;acordes</textarea></label>
   <div class="row"><button class="btn" id="resetRanking">Reiniciar ranking</button></div>
   <div class="eyebrow">CONFIGURACIÓN</div>
   <div class="settings">
@@ -78,7 +83,7 @@ function pollChat(){
  })().finally(()=>{pollTask=null});
  return pollTask;
 }
-function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,...rest]=x.split('|');return {word:normalize(w),hints:rest.join('|').split(';').map(v=>v.trim()).filter(Boolean)}}).filter(x=>normalize(x.word)&&!normalize(x.word).includes(' ')&&x.hints.length)}
+function parseQueue(){return $('wordQueue').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const [w,...rest]=x.split('|');return {word:normalize(w),hints:rest.join('|').split(';').map(v=>v.trim()).filter(Boolean)}}).filter(x=>/^[a-záéíóúüñ]{1,40}$/u.test(x.word))}
 async function publishRanking(){try{await fetch('/api/contexto/ranking',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({entries:[...wins.entries()].map(([name,wins])=>({name,wins}))})})}catch{}}
 async function loadRanking(){try{const r=await fetch('/api/contexto/ranking',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();for(const x of d.entries||[])if(x.name)wins.set(x.name,Number(x.wins)||0);drawRanking()}catch{}}
 function drawRanking(){const rows=[...wins.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));$('ranking').innerHTML=rows.length?rows.map(([n,w],i)=>'<div class="rankrow"><span>'+(i+1)+'. '+esc(n)+'</span><b>'+w+' win'+(w===1?'':'s')+'</b></div>').join(''):'<div class="muted">Todavía no hay ganadores.</div>'}
@@ -126,30 +131,49 @@ function endRound(kind,winner=''){
  $('roundState').textContent+=' · Nueva ronda en 6 segundos';
  nextRoundTimer=setTimeout(()=>{if(!active)startRound()},6000);
 }
+let startingRound=false;
 async function startRound(){
  clearTimeout(nextRoundTimer);
- await pollChat();
- const q=parseQueue();
- if(!q.length){$('roundState').textContent='Añade palabras y pistas con formato palabra|pista';return}
- const randomIndex=Math.floor(Math.random()*q.length),item=q[randomIndex];
+ if(active||startingRound)return;
+ startingRound=true;
  $('start').disabled=true;
- $('roundState').textContent='Preparando el motor español. La primera vez descarga el modelo (aprox. 802 MB); después queda guardado en este equipo…';
- try{
-  const check=await fetch('/api/contexto/semantic',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({secret:item.word,guess:item.word})});
-  const result=await check.json();
-  if(!check.ok||!result.ok)throw new Error(result.error||'No se pudo validar la palabra secreta.');
- }catch(error){
-  $('start').disabled=false;
-  $('roundState').textContent=String(error.message||'No se pudo preparar el motor español.');
-  return;
+ const q=parseQueue();
+ if(!q.length){
+  $('roundState').textContent='No hay palabras válidas. Escribe al menos una palabra secreta, una por línea.';
+  startingRound=false;$('start').disabled=false;return;
  }
- // No modificar la lista visible: eliminar la palabra elegida revelaría el secreto al streamer.
- secret=item.word;hintWords=item.hints.slice();hintIndex=0;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];lastTapTapLikes=0;
- $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
- $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
- $('hint').style.display='none';delete $('hint').dataset.shown;delete $('hint').dataset.timed;$('hintButton').disabled=false;$('hintButton').textContent='PISTA';$('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';
- $('surrender').disabled=false;$('start').disabled=true;
- clearInterval(clock);clock=setInterval(updateTimer,1000);clearInterval(tapTapTimer);tapTapTimer=setInterval(pollTapTap,1500);updateTimer();
+ $('roundState').textContent='Preparando el motor semántico español. La primera vez descarga e instala el modelo; puede tardar varios minutos…';
+ const candidates=q.slice().sort(()=>Math.random()-.5);
+ let selected=null,lastError='';
+ try{
+  for(let index=0;index<candidates.length;index++){
+   const item=candidates[index];
+   $('roundState').textContent='Comprobando palabra secreta '+(index+1)+' de '+candidates.length+'…';
+   const response=await fetch('/api/contexto/semantic',{
+    method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},
+    body:JSON.stringify({secret:item.word,guess:item.word}),
+    signal:AbortSignal.timeout(35*60*1000)
+   });
+   let result={};
+   try{result=await response.json()}catch{throw new Error('El servidor devolvió una respuesta inválida al preparar el juego.')};
+   if(response.ok&&result.ok){selected=item;break}
+   lastError=String(result.error||'No se pudo validar la palabra secreta.');
+   if(response.status===422&&result.code==='CONTEXTO_WORD_UNKNOWN')continue;
+   throw new Error(lastError);
+  }
+  if(!selected)throw new Error(lastError||'Ninguna palabra de la lista está en el vocabulario español. Añade palabras comunes.');
+  // No modificar la lista visible: eliminar la palabra elegida revelaría el secreto al streamer.
+  secret=selected.word;hintWords=selected.hints.slice();hintIndex=0;active=true;document.body.classList.add('playing');roundId++;startedAt=Date.now();seen=new Set();players=new Set();roundHistory=[];lastTapTapLikes=0;
+  $('roundState').textContent='Partida en curso';$('secret').textContent='¿ ?';$('sub').textContent='El chat intenta descubrir la palabra secreta.';
+  $('winnerBanner').classList.remove('show');$('winnerBanner').textContent='';
+  $('hint').style.display='none';delete $('hint').dataset.shown;delete $('hint').dataset.timed;$('hintButton').disabled=false;$('hintButton').textContent='PISTA';$('feed').innerHTML='<div class="muted">Esperando palabras del chat…</div>';
+  $('surrender').disabled=false;$('start').disabled=true;
+  clearInterval(clock);clock=setInterval(updateTimer,1000);clearInterval(tapTapTimer);tapTapTimer=setInterval(pollTapTap,1500);updateTimer();
+  pollChat().catch(()=>{});
+ }catch(error){
+  $('roundState').textContent=String(error?.message||'No se pudo iniciar la partida. Comprueba GREÑA Live y vuelve a intentarlo.');
+  $('start').disabled=false;
+ }finally{startingRound=false}
 }
 function onChat(m){
  const messageId=String(m._historyId||m.messageId||m.message_id||m.id||'');
