@@ -2190,7 +2190,6 @@ async function resetContextoRankingForStream(ownerId,streamId){
 }
 const contextoSemanticRate=new Map();
 const contextoActiveRounds=new Map();
-const contextoRecentSecrets=new Map();
 function contextoAttemptCounts(round){return Object.fromEntries([...round.attempts.entries()].sort((a,b)=>b[1]-a[1]));}
 function contextoRoundFor(ownerId,roundId){
  const round=contextoActiveRounds.get(String(ownerId));
@@ -2502,9 +2501,8 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    const owner=sessionUser(req);if(!owner)return json(res,401,{ok:false,error:'Inicia sesión en GREÑA Live.'});
    try{
     const engine=await getContextoSpanishEngine();
-    const ownerId=String(owner.id),recent=contextoRecentSecrets.get(ownerId)||[];
-    const secret=engine.randomWord(recent);
-    const nextRecent=[...recent,secret].slice(-200);contextoRecentSecrets.set(ownerId,nextRecent);
+    const ownerId=String(owner.id);
+    const secret=engine.randomWord();
     const round={id:randomBytes(18).toString('hex'),ownerId,secret,status:'active',startedAt:Date.now(),attempts:new Map(),guesses:new Set(),hintIndex:0};
     contextoActiveRounds.set(ownerId,round);
     res.setHeader('Cache-Control','no-store');
