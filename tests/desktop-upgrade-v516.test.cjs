@@ -55,7 +55,7 @@ test('v5.1.15 gate upgrades 5.1.14 without losing private account and Fish data'
  assert.match(script,/Get-FileHash -Algorithm SHA256/);
  assert.match(script,/Assert-ProfilePreserved '5\.1\.14'/);
  assert.match(script,/Assert-ProfilePreserved '5\.1\.15'/);
- assert.match(flow,/Verify all four transparent premium themes are packaged in installer/);
+ assert.match(flow,/Verify all transparent premium alerts are packaged in installer/);
  assert.match(flow,/desktop-build\/verify-premium-alpha\.cjs/);
  assert.match(flow,/assets\/grena-mascot-alerts\.html/);
  assert.match(flow,/assets\/grenito-original-alerts\.html/);
