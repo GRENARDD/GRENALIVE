@@ -372,6 +372,16 @@
 }
 @media(prefers-reduced-motion:reduce){.msg.theme-timeline{animation:none!important}}
 
+
+/* Legacy CSS compatibility only. Active Super Chat uses the independent original OBS iframe. */
+/* Super Chat · tarjetas premium doradas, independientes del resto de estilos */
+.msg.theme-superchat{display:flex!important;align-items:flex-start;gap:10px!important;width:max-content;max-width:var(--clean-max-width,94%);padding:9px 13px!important;border:1px solid rgba(231,184,91,.82)!important;border-left:4px solid #f3c66d!important;border-radius:13px!important;background:linear-gradient(135deg,rgba(38,27,12,.96),rgba(12,10,8,.94))!important;box-shadow:0 5px 22px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,224,157,.12)!important;color:#fff!important}
+.msg.theme-superchat::before,.msg.theme-superchat::after{display:none!important}
+.msg.theme-superchat .avatar,.msg.theme-superchat .fallback{border:1px solid #e8bd68!important;box-shadow:0 0 12px rgba(224,177,82,.25)}
+.msg.theme-superchat .body{min-width:0;flex:1}
+.msg.theme-superchat .top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.msg.theme-superchat .platform{color:#f3c66d!important;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.msg.theme-superchat .name{color:#ffe2a3!important;font-weight:900}
 </style>
 <style id="grena-signal-bridge-css">
 #signalFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none}
