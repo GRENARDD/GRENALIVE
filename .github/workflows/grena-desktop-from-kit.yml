@@ -96,6 +96,7 @@ on:
       - '.github/workflows/grena-release-v6013.yml'
       - '.github/workflows/grena-release-v6014.yml'
       - '.github/workflows/grena-release-v6015.yml'
+      - '.github/workflows/grena-release-v6017.yml'
       - 'desktop-build/verify-upgrade-6016-to-6017.ps1'
   push:
     branches:
