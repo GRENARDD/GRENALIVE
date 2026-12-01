@@ -479,7 +479,7 @@ jobs:
           $env:GRENA_PACKAGED_APP = (Resolve-Path $appRoot).Path
           node -e "const {createRequire}=require('node:module');const path=require('node:path');const req=createRequire(path.join(process.env.GRENA_PACKAGED_APP,'package.json'));for(const id of ['universalify','fs-extra','electron-updater']){console.log('packaged',id,req.resolve(id));req(id)}"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify all four transparent premium themes are packaged in installer
+      - name: Verify all transparent premium alerts are packaged in installer
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -488,11 +488,15 @@ jobs:
             $target = Join-Path $appRoot $relative
             if (!(Test-Path -LiteralPath $target)) { throw "Falta alerta en instalador: $relative" }
             $html = Get-Content -LiteralPath $target -Raw -Encoding UTF8
-            if (!$html.Contains('color-scheme:normal!important')) { throw "Falta transparencia real en alerta empaquetada: $relative" }
+            if ($relative -eq 'superchat-pro-v3.html') {
+              if (!$html.Contains('html,body{height:100%;background:transparent;')) { throw "El Super Chat PRO perdió el fondo transparente original: $relative" }
+            } elseif (!$html.Contains('color-scheme:normal!important')) {
+              throw "Falta transparencia real en alerta empaquetada: $relative"
+            }
           }
           $overlayHtml = Get-Content -LiteralPath (Join-Path $appRoot 'afterglow-overlay.html') -Raw -Encoding UTF8
           if (!$overlayHtml.Contains("scene.setAttribute('allowtransparency','true')")) { throw 'El instalador perdió la transparencia de los iframes.' }
-          Write-Host 'OK: cuatro alertas transparentes incluidas en EXE de GREÑA Live.'
+          Write-Host 'OK: alertas transparentes incluidas en EXE de GREÑA Live.'
       - name: Verify YouTube streamList protocol and runtime are included in installer
         shell: pwsh
         run: |
