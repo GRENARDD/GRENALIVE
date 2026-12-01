@@ -720,29 +720,48 @@ function timelineAnimateInserted(el){timelineAdded.push(el)}
 
 function add(d){
   if(cfg.theme==='signal')return;
-  if(!d||d.type!=='chat'||!['tiktok','twitch','kick','youtube','starvios'].includes(d.platform))return;
+  if(!d)return;
+  const platform=String(d.platform||d.alert?.platform||'').toLowerCase();
+  if(!['tiktok','twitch','kick','youtube','starvios'].includes(platform))return;
+  const isEventAlert=cfg.theme==='superchat'&&d.type==='alert'&&d.alert&&typeof d.alert==='object';
+  if(d.type!=='chat'&&!isEventAlert)return;
   const enabled=Array.isArray(cfg.enabledPlatforms)?cfg.enabledPlatforms:['tiktok','twitch','kick','youtube'];
-  if(['tiktok','twitch','kick','youtube'].includes(d.platform)&&!enabled.includes(d.platform))return;
+  if(['tiktok','twitch','kick','youtube'].includes(platform)&&!enabled.includes(platform))return;
   if(d._historyId){
     if(seenHistory.has(d._historyId))return;
     seenHistory.add(d._historyId);
   }
   if(cfg.theme==='superchat'){
+    const source=isEventAlert?d.alert:d;
+    const event=String(source.event||'').toLowerCase();
+    // A YouTube Super Chat with a written comment also arrives as a chat message.
+    // Keep the commented card once; only use the event fallback when it has no text.
+    if(isEventAlert&&source.giftKind==='superchat'&&String(source.message||'').trim())return;
     const roles=[];
-    if(d.isBroadcaster||d.isOwner||d.isModerator||d.isMod)roles.push('mod');
-    if(d.isSubscriber||d.isSub||d.isMember)roles.push('sub');
-    const paid=!!d.isPaid||d.paidKind==='superchat';
-    const messageText=String(d.text|| (paid?'¡Gracias por tu Super Chat!':'')).trim();
+    if(source.isBroadcaster||source.isOwner||source.isModerator||source.isMod)roles.push('mod');
+    if(source.isSubscriber||source.isSub||source.isMember||event==='sub')roles.push('sub');
+    const paid=!!source.isPaid||source.paidKind==='superchat';
+    const messageText=String(isEventAlert?(source.action||source.text||source.message||''):source.text|| (paid?'¡Gracias por tu Super Chat!':'')).trim();
     if(!messageText)return;
     const message={
-      platform:d.platform,
-      user:d.nickname||d.user||'Usuario',
+      platform,
+      user:source.nickname||source.user||source.name||'Usuario',
       text:messageText,
-      avatar:d.avatar?CHAT_HTTP+'/avatar?url='+encodeURIComponent(d.avatar)+OBS_SUFFIX:'',
+      avatar:source.avatar?CHAT_HTTP+'/avatar?url='+encodeURIComponent(source.avatar)+OBS_SUFFIX:'',
       role:roles
     };
-    if(paid){
-      if(d.displayAmount)message.amountLabel=String(d.displayAmount);
+    let amountLabel=String(source.displayAmount||'').trim();
+    const count=Math.max(1,Number(source.count||1)||1);
+    if(!amountLabel&&event==='gift'){
+      amountLabel=String(source.giftName||'Regalo');
+      if(count>1)amountLabel+=' ×'+count;
+      if(Number(source.totalDiamonds)>0)amountLabel+=' · '+Number(source.totalDiamonds).toLocaleString('es-DO')+' diamantes';
+      else if(Number(source.amount)>0)amountLabel+=' · '+Number(source.amount).toLocaleString('es-DO')+(source.currency?' '+String(source.currency):'');
+    }
+    if(!amountLabel&&event==='cheer'&&Number(source.bits)>0)amountLabel=Number(source.bits).toLocaleString('es-DO')+' bits';
+    if(!amountLabel&&Number(source.amount)>0)amountLabel=Number(source.amount).toLocaleString('es-DO')+(source.currency?' '+String(source.currency):'');
+    if(paid||event==='gift'||event==='cheer'||amountLabel){
+      if(amountLabel)message.amountLabel=amountLabel;
       message.tier='epic';
     }else if(roles.length){
       message.tier='vip';
