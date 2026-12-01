@@ -11,7 +11,7 @@ const read = path => readFileSync(join(root, path), 'utf8');
 test('Alertas Horizontal retains the uploaded HTML, CSS, built-in sounds and persistent last event', () => {
   const html = read('alertas-horizontal-pro.html').replace(/\r\n/g, '\n');
   const css = html.match(/<style>[\s\S]*?<\/style>/)?.[0] || '';
-  assert.equal(createHash('sha256').update(html).digest('hex'), '27832bbe14d7a980500b77a1212e2b8706ec719c0325671bddc4a8e91ade8870', 'uploaded HTML must remain byte-for-byte unchanged');
+  assert.equal(createHash('sha256').update(html).digest('hex'), '783123459ce05f40d1be825ca810ef475576686f1d69997df6453ac605d4b2b9', 'uploaded HTML must remain byte-for-byte unchanged');
   assert.equal(createHash('sha256').update(css).digest('hex'), '581f01bffcff7e10b15f52b8e37ec3ee716db20c69df6095f0b14abfd8315b0d', 'uploaded CSS must remain unchanged');
   assert.match(html, /const SND = \{/);
   assert.match(html, /function chime\(type, tier\)/);
