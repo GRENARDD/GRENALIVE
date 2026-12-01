@@ -294,7 +294,7 @@ function tick(){
 }
 
 /* ---------- Cola ---------- */
-const stage=$("stage"),queue=[];let busy=false,last={};
+const stage=$("stage"),queue=[];let busy=false,last={},generation=0;
 const est=t=>{const w=(t||"").trim().split(/\s+/).filter(Boolean).length;return Math.min(MAX,Math.max(MIN,2000+w*420))};
 const rank={epic:2,vip:1,normal:0};
 
@@ -357,7 +357,8 @@ async function next(){
   if(busy)return;
   const m=queue.shift();if(!m)return;
   busy=true;
-  if(!enabled[m.platform]){busy=false;return next()}
+  const token=generation;
+  if(!enabled[m.platform]){if(token===generation)busy=false;return next()}
   const tier=tierOf(m),rush=queue.length>=3&&tier!=="epic";
   const {el,bar}=build(m,tier);stage.append(el);
   if(tier==="epic"){sparks("#ffb300",30);confetti(120);tone([523,659,784,1047],.22)}
@@ -365,7 +366,10 @@ async function next(){
   const total=(m.durationMs||est(m.text)*(rush?.6:1))+cfg.extra*1000;
   bar.style.animation="drain "+total+"ms linear forwards";
   await hold(m,rush,tier);
-  el.classList.add("out");await sleep(430);el.remove();busy=false;
+  if(token!==generation)return;
+  el.classList.add("out");await sleep(430);
+  if(token!==generation)return;
+  el.remove();busy=false;
   setTimeout(next,120);
 }
 
@@ -391,7 +395,7 @@ window.GrenaSuperChat={
   setPlatform(p,on){if(p in enabled){enabled[p]=!!on;save();renderToggles()}},
   getPlatforms(){return Object.assign({},enabled)},
   setConfig(o){Object.assign(cfg,o||{});save();applyLook();syncPanel()},
-  clear(){queue.length=0;stage.replaceChildren()}
+  clear(){queue.length=0;generation++;busy=false;stage.replaceChildren()}
 };
 addEventListener("message",e=>{
   if(e.source!==parent||e.origin!==location.origin)return;
