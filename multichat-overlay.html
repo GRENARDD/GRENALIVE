@@ -386,12 +386,14 @@
 <style id="grena-signal-bridge-css">
 #signalFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none}
 #superChatFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none;z-index:15}
+#alertsHorizontalFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none;z-index:16}
 </style>
 </head>
 <body>
   <div id="stage" class="stage"></div>
 <iframe id="signalFrame" title="MultiChat Signal" loading="eager" allowtransparency="true"></iframe>
 <iframe id="superChatFrame" title="GREÑA Super Chat PRO" loading="eager" allowtransparency="true"></iframe>
+<iframe id="alertsHorizontalFrame" title="GREÑA Alertas Horizontal" loading="eager" allow="autoplay" allowtransparency="true"></iframe>
   <div id="status" class="status"></div>
 <script>
 const KEY='grenaMultichatSettings_v2';
@@ -417,7 +419,7 @@ function sanitizeCfg(src){
     else if(typeof def==='boolean'){out[k]=typeof v==='boolean'?v:def}
     else if(k==='readability'){out[k]=['none','shadow','outline','both'].includes(v)?v:def}
     else if(k==='direction'){out[k]=v==='right'?'right':'left'}
-    else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal','superchat'].includes(v)?v:'clean'}
+    else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'].includes(v)?v:'clean'}
     else if(k==='enabledPlatforms'){out[k]=Array.isArray(v)?[...new Set(v.map(x=>String(x).toLowerCase()).filter(x=>['tiktok','twitch','kick','youtube'].includes(x)))]:['tiktok','twitch','kick','youtube']}
     else{out[k]=def}
   }
@@ -427,6 +429,26 @@ let cfg={...defaults};
 const stage=document.getElementById('stage');
 const signalFrame=document.getElementById('signalFrame');
 const superChatFrame=document.getElementById('superChatFrame');
+const alertsHorizontalFrame=document.getElementById('alertsHorizontalFrame');
+let alertsHorizontalReady=false;
+const alertsHorizontalPending=[];
+alertsHorizontalFrame.addEventListener('load',()=>{
+  if(alertsHorizontalFrame.dataset.active!=='1')return;
+  alertsHorizontalReady=true;
+  while(alertsHorizontalPending.length){
+    const event=alertsHorizontalPending.shift();
+    alertsHorizontalFrame.contentWindow?.postMessage(event,location.origin);
+  }
+});
+// Bridge del HTML original: conserva la cola cuando OBS todavía está cargando la fuente.
+function sendHorizontalAlert(event){
+  if(alertsHorizontalReady&&alertsHorizontalFrame.contentWindow){
+    alertsHorizontalFrame.contentWindow.postMessage(event,location.origin);
+    return;
+  }
+  if(alertsHorizontalPending.length>=100)alertsHorizontalPending.shift();
+  alertsHorizontalPending.push(event);
+}
 let superChatReady=false;
 const superChatPending=[];
 superChatFrame.addEventListener('load',()=>{
@@ -477,10 +499,12 @@ async function load(){
 function applyStage(){
   const signal=cfg.theme==='signal';
   const superChat=cfg.theme==='superchat';
-  stage.style.display=(signal||superChat)?'none':'flex';
+  const alertsHorizontal=cfg.theme==='alertas-horizontal';
+  stage.style.display=(signal||superChat||alertsHorizontal)?'none':'flex';
   signalFrame.style.display=signal?'block':'none';
   superChatFrame.style.display=superChat?'block':'none';
-  if(superChat&&signalFrame.dataset.active==='1'){
+  alertsHorizontalFrame.style.display=alertsHorizontal?'block':'none';
+  if((superChat||alertsHorizontal)&&signalFrame.dataset.active==='1'){
     signalFrame.dataset.active='0';
     signalFrame.src='about:blank';
   }
@@ -489,6 +513,23 @@ function applyStage(){
     superChatReady=false;
     superChatPending.length=0;
     superChatFrame.contentWindow?.postMessage({type:'grena-superchat-clear'},location.origin);
+  }
+  if(!alertsHorizontal&&alertsHorizontalFrame.dataset.active==='1'){
+    alertsHorizontalFrame.dataset.active='0';
+    alertsHorizontalReady=false;
+    alertsHorizontalPending.length=0;
+    alertsHorizontalFrame.src='about:blank';
+  }
+  if(alertsHorizontal){
+    if(alertsHorizontalFrame.dataset.active!=='1'){
+      alertsHorizontalFrame.dataset.active='1';
+      const u=new URL('/alertas-horizontal-pro.html',location.origin);
+      u.searchParams.set('clean','1');
+      u.searchParams.set('pos','bc');
+      if(OBS_ACCESS)u.searchParams.set('obs',OBS_ACCESS);
+      alertsHorizontalFrame.src=u.toString();
+    }
+    return;
   }
   if(superChat){
     if(superChatFrame.dataset.active!=='1'){
@@ -723,13 +764,54 @@ function add(d){
   if(!d)return;
   const platformKey=String(d.platform||d.alert?.platform||'').toLowerCase();
   if(!['tiktok','twitch','kick','youtube','starvios'].includes(platformKey))return;
-  const isEventAlert=cfg.theme==='superchat'&&d.type==='alert'&&d.alert&&typeof d.alert==='object';
+  const isEventAlert=(cfg.theme==='superchat'||cfg.theme==='alertas-horizontal')&&d.type==='alert'&&d.alert&&typeof d.alert==='object';
   if(d.type!=='chat'&&!isEventAlert)return;
   const enabled=Array.isArray(cfg.enabledPlatforms)?cfg.enabledPlatforms:['tiktok','twitch','kick','youtube'];
   if(['tiktok','twitch','kick','youtube'].includes(platformKey)&&!enabled.includes(platformKey))return;
   if(d._historyId){
     if(seenHistory.has(d._historyId))return;
     seenHistory.add(d._historyId);
+  }
+  if(cfg.theme==='alertas-horizontal'){
+    if(!isEventAlert)return;
+    const source=d.alert;
+    const event=String(source.event||'').toLowerCase();
+    const superchatKind=source.giftKind==='superchat'||event==='superchat'||event==='supersticker';
+    let type=event;
+    let gift=String(source.giftName||source.gift||source.tier||source.plan||'Regalo');
+    let amount=Math.max(1,Number(source.count||source.amount||1)||1);
+    let diamonds=Math.max(0,Number(source.totalDiamonds||source.diamonds||0)||0);
+    if(superchatKind){
+      type='gift';
+      gift=String(source.displayAmount||'Super Chat');
+      amount=1;
+      diamonds=0;
+    }else if(event==='cheer'){
+      type='gift';
+      gift='Bits';
+      amount=Math.max(1,Number(source.bits||source.amount||source.count||1)||1);
+      diamonds=0;
+    }else if(event==='gift'){
+      amount=Math.max(1,Number(source.count||1)||1);
+    }else if(event==='raid'){
+      amount=Math.max(1,Number(source.viewers||source.amount||source.count||1)||1);
+    }else if(event==='like'){
+      amount=Math.max(1,Number(source.amount||source.count||source.likes||1)||1);
+    }else if(event==='sub'){
+      gift=String(source.tier||source.plan||source.membershipLevel||'Suscripción');
+    }
+    if(!['gift','follow','share','like','raid','sub'].includes(type))return;
+    sendHorizontalAlert({
+      type,
+      platform:platformKey,
+      user:source.name||source.nickname||source.user||'Usuario',
+      gift,
+      amount,
+      diamonds,
+      image:source.giftImage||source.giftPictureUrl||source.image||source.icon||'',
+      final:true
+    });
+    return;
   }
   if(cfg.theme==='superchat'){
     const source=isEventAlert?d.alert:d;
