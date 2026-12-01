@@ -50,8 +50,8 @@ if((Get-Item $oldSetup).Length -lt 60010000){throw 'El instalador anterior está
 Install-Silent $oldSetup $oldVersion
 $installedExe=Join-Path $install 'GREÑA LIVE.exe'
 $appPackage=Join-Path $install 'resources\app\package.json'
-if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.15 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
-if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.15 no dejó package.json en resources/app.'}
+if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.14 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
+if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.14 no dejó package.json en resources/app.'}
 if((Get-Content $appPackage -Raw -Encoding UTF8|ConvertFrom-Json).version -ne $oldVersion){
  throw 'El instalador anterior no contiene la versión 6.0.14.'
 }
