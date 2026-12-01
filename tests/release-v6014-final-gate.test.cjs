@@ -6,11 +6,11 @@ const { join } = require('node:path');
 const root = join(__dirname, '..');
 const read = path => readFileSync(join(root, path), 'utf8');
 
-test('6.0.14 to 6.0.15 historical stable release remains archived while current main is 6.0.16', () => {
+test('6.0.14 to 6.0.15 historical stable release remains archived while current main is 6.0.17', () => {
   const pkg = JSON.parse(read('package.json'));
   const oldRelease = read('.github/workflows/grena-release-v6014.yml');
   const oldUpgrade = read('desktop-build/verify-upgrade-6014-to-6015.ps1');
-  assert.ok(['6.0.16','6.0.16-rc.1'].includes(pkg.version));
+  assert.equal(pkg.version, '6.0.17');
   assert.ok(oldRelease.includes("VERSION: '6.0.15'"));
   assert.ok(oldRelease.includes('gh release create'));
   assert.ok(oldUpgrade.includes("$oldVersion='6.0.14'"));
