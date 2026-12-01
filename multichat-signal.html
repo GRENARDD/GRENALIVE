@@ -279,8 +279,10 @@ const HISTORY_API='/chat/api/multichat-history'+(OBS_TOKEN?'?obs='+encodeURIComp
 const seen=new Set();
 let signalWS=null,signalReconnect=null,signalDraft=false;
 const normPlatform={tiktok:'tt',twitch:'tw',kick:'kk',youtube:'yt'};
+let signalEnabledPlatforms=['tiktok','twitch','kick','youtube'];
 function signalSettings(cfg={}){
   if(!cfg||typeof cfg!=='object')return;
+  signalEnabledPlatforms=Array.isArray(cfg.enabledPlatforms)?cfg.enabledPlatforms.filter(x=>['tiktok','twitch','kick','youtube'].includes(String(x).toLowerCase())).map(x=>String(x).toLowerCase()):['tiktok','twitch','kick','youtube'];
   // Signal has its own OBS-sized typography; keep the original animations and markup.
   // Normal multichat fontSize remains unchanged for other themes.
   const n=Number(cfg.signalFontSize ?? 42);
@@ -297,8 +299,9 @@ function signalSettings(cfg={}){
 }
 function signalMessage(d){
   if(!d||d.type!=='chat')return;
-  const platform=normPlatform[String(d.platform||'').toLowerCase()];
-  if(!platform||!String(d.text||'').trim())return;
+  const sourcePlatform=String(d.platform||'').toLowerCase();
+  const platform=normPlatform[sourcePlatform];
+  if(!platform||!signalEnabledPlatforms.includes(sourcePlatform)||!String(d.text||'').trim())return;
   if(d._historyId){
     if(seen.has(d._historyId))return;
     seen.add(d._historyId);
