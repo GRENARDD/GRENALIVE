@@ -136,7 +136,7 @@ jobs:
 
           VALIDACIÓN:
           - Publicación condicionada a GitHub Actions en Windows, suite Node y pruebas de empaquetado.
-          - Verificación de actualización real de 6.0.14 a 6.0.16 conservando datos y configuración local.
+          - Verificación de actualización real de 6.0.15 a 6.0.16 conservando datos y configuración local.
           - El filtro de seguidores debe confirmarse también en un TikTok LIVE real, porque los metadatos disponibles dependen de los eventos que entregue TikTok.
           - Puede aparecer SmartScreen si el instalador no tiene firma de editor reconocida.
           EOF
