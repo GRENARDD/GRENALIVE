@@ -22,10 +22,10 @@ test('6.0.14 ships a real transparent 256px GREÑA G mark instead of default Ele
  assert.ok(ci.indexOf('Generate and verify GOLD GREÑA G icon')<ci.indexOf('Build Windows installer safely'));
 });
 
-test('6.0.16 stable gate requires verified Windows build and preserves profiles during upgrade',()=>{
+test('6.0.17 stable gate requires verified Windows build and preserves profiles during upgrade',()=>{
  const ci=source('.github/workflows/grena-desktop-from-kit.yml');
- const release=source('.github/workflows/grena-release-v6015.yml');
- const upgrade=source('desktop-build/verify-upgrade-6015-to-6016.ps1');
+ const release=source('.github/workflows/grena-release-v6017.yml');
+ const upgrade=source('desktop-build/verify-upgrade-6016-to-6017.ps1');
  assert.match(ci,/Verify official GREÑA Live 6\.0\.16 version on main/);
  assert.match(ci,/GRENA-LIVE-Installer-Windows-v6\.0\.16/);
  assert.match(upgrade,/\$oldVersion='6\.0\.15'/);
@@ -38,7 +38,7 @@ test('6.0.16 stable gate requires verified Windows build and preserves profiles 
  assert.match(release,/gh release create/);
 });
 
-test('chat recovery is part of the 6.0.16 stable Windows build',()=>{
+test('chat recovery is part of the 6.0.17 stable Windows build',()=>{
  const ci=source('.github/workflows/grena-desktop-from-kit.yml');
  const server=source('chat-server.mjs');
  const guard=source('chat-realtime-guard.mjs');
@@ -53,7 +53,7 @@ test('chat recovery is part of the 6.0.16 stable Windows build',()=>{
  assert.match(server,/WebcastEvent\.FOLLOW/);
 });
 
-test('6.0.16 PR preview does not run the official-only in-place Windows upgrade gate',()=>{
+test('6.0.17 PR preview does not run the official-only in-place Windows upgrade gate',()=>{
  const workflow=source('.github/workflows/grena-desktop-from-kit.yml');
  assert.match(workflow,/Verify installed upgrade from GREÑA 6\.0\.15 to 6\.0\.16 preserves user data\s*\n\s*if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
  assert.match(workflow,/Set distinct 6\.0\.16 release-candidate version for preview installer/);
