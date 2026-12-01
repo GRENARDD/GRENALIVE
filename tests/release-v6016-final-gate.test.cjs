@@ -13,7 +13,7 @@ test('6.0.16 release is gated on the original OBS Super Chat widget and voice-fr
   const upgrade = read('desktop-build/verify-upgrade-6015-to-6016.ps1');
   const widget = read('superchat-pro-v3.html');
   const overlay = read('multichat-overlay.html');
-  assert.match(pkg.version, /^6\\.0\\.16(?:-rc\\.1)?$/);
+  assert.ok(['6.0.16','6.0.16-rc.1'].includes(pkg.version));
   assert.match(build, /Verify official GREÑA Live 6\.0\.16 version on main/);
   assert.match(build, /GRENA-LIVE-Installer-Windows-v6\.0\.16/);
   assert.match(release, /VERSION: '6\.0\.16'/);
