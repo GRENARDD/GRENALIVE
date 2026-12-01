@@ -68,6 +68,7 @@ on:
       - 'tests/grena-v603-original-widget-separation.test.cjs'
       - 'tests/grena-v602-voice-platforms.test.cjs'
       - 'tests/grena-v602-community-ticker.test.cjs'
+      - 'tests/release-v6014-final-gate.test.cjs'
       - 'grena-admin-v4.css'
       - 'assets/grena-fullscreen-gift-obs.html'
       - 'assets/grena-premium-catalog-obs.html'
