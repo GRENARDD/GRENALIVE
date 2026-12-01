@@ -721,12 +721,12 @@ function timelineAnimateInserted(el){timelineAdded.push(el)}
 function add(d){
   if(cfg.theme==='signal')return;
   if(!d)return;
-  const platform=String(d.platform||d.alert?.platform||'').toLowerCase();
-  if(!['tiktok','twitch','kick','youtube','starvios'].includes(platform))return;
+  const platformKey=String(d.platform||d.alert?.platform||'').toLowerCase();
+  if(!['tiktok','twitch','kick','youtube','starvios'].includes(platformKey))return;
   const isEventAlert=cfg.theme==='superchat'&&d.type==='alert'&&d.alert&&typeof d.alert==='object';
   if(d.type!=='chat'&&!isEventAlert)return;
   const enabled=Array.isArray(cfg.enabledPlatforms)?cfg.enabledPlatforms:['tiktok','twitch','kick','youtube'];
-  if(['tiktok','twitch','kick','youtube'].includes(platform)&&!enabled.includes(platform))return;
+  if(['tiktok','twitch','kick','youtube'].includes(platformKey)&&!enabled.includes(platformKey))return;
   if(d._historyId){
     if(seenHistory.has(d._historyId))return;
     seenHistory.add(d._historyId);
@@ -744,7 +744,7 @@ function add(d){
     const messageText=String(isEventAlert?(source.action||source.text||source.message||''):source.text|| (paid?'¡Gracias por tu Super Chat!':'')).trim();
     if(!messageText)return;
     const message={
-      platform,
+      platform:platformKey,
       user:source.nickname||source.user||source.name||'Usuario',
       text:messageText,
       avatar:source.avatar?CHAT_HTTP+'/avatar?url='+encodeURIComponent(source.avatar)+OBS_SUFFIX:'',
