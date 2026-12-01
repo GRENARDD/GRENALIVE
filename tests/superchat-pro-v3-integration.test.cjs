@@ -28,7 +28,7 @@ test('Super Chat PRO preserves its source OBS design and delegates speech to GRE
   assert.match(overlay, /u\.searchParams\.set\('overlay','1'\)/);
   assert.match(overlay, /type:'grena-superchat',message/);
   assert.match(overlay, /if\(cfg\.theme==='superchat'\)/);
-  assert.match(overlay, /d\.isPaid\|\|d\.paidKind==='superchat'/);
+  assert.match(overlay, /source\.isPaid\|\|source\.paidKind==='superchat'/);
   assert.match(overlay, /d\.type==='alert'&&d\.alert/);
   assert.match(overlay, /source\.action\|\|source\.text\|\|source\.message/);
   assert.match(overlay, /event==='gift'/);
