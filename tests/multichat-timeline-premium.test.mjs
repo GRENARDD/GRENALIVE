@@ -10,9 +10,9 @@ const chat=read('chat-server.mjs');
 
 test('Timeline Premium is selectable and persisted without changing default theme',()=>{
   assert.match(widgets,/<option value="timeline">✦ Timeline Premium/);
-  assert.match(widgets,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\.theme\)/);
-  assert.match(chat,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\)\?v:'clean'/);
-  assert.match(overlay,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\)\?v:'clean'/);
+  assert.match(widgets,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\.theme\)/);
+  assert.match(chat,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\)\?v:'clean'/);
+  assert.match(overlay,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\)\?v:'clean'/);
   assert.match(overlay,/showPlatform:true,theme:'clean'/);
   assert.match(overlay,/renderTimeline\(el,d,nickname\)/);
   assert.match(overlay,/previousTheme==='timeline'\|\|nextTheme==='timeline'/);
@@ -129,7 +129,7 @@ test('Super Chat theme and per-platform switches are available and persisted',()
   assert.match(compact,/data-chat-platform/);
   assert.match(compact,/enabledPlatforms:\[\.\.\.document\.querySelectorAll\('\[data-chat-platform\]:checked'\)\]/);
   assert.match(overlay,/msg\.theme-superchat/);
-  assert.match(overlay,/!enabled\.includes\(d\.platform\)/);
+  assert.match(overlay,/!enabled\.includes\(platformKey\)/);
   assert.match(signal,/signalEnabledPlatforms\.includes\(sourcePlatform\)/);
   assert.match(chat,/enabledPlatforms:\['tiktok','twitch','kick','youtube'\]/);
 });
