@@ -184,7 +184,7 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             throw 'El script de actualización contiene errores de sintaxis PowerShell. No compilar instalador.'
           }
-          Write-Host 'OK: script de upgrade v6.0.15 -> v6.0.17 sin errores de sintaxis.'
+          Write-Host 'OK: script de upgrade v6.0.16 -> v6.0.17 sin errores de sintaxis.'
       - name: Verify and apply GREÑA Desktop integration
         shell: pwsh
         run: |
