@@ -6,7 +6,7 @@ const { join } = require('node:path');
 const root = join(__dirname, '..');
 const read = path => readFileSync(join(root, path), 'utf8');
 
-test('6.0.16 release is gated on the original OBS Super Chat widget and voice-free overlay', () => {
+test('6.0.16 historical release remains archived with original OBS Super Chat widget and voice-free overlay', () => {
   const pkg = JSON.parse(read('package.json'));
   const build = read('.github/workflows/grena-desktop-from-kit.yml');
   const release = read('.github/workflows/grena-release-v6015.yml');
@@ -14,9 +14,9 @@ test('6.0.16 release is gated on the original OBS Super Chat widget and voice-fr
   const widget = read('superchat-pro-v3.html');
   const horizontal = read('alertas-horizontal-pro.html');
   const overlay = read('multichat-overlay.html');
-  assert.ok(['6.0.16','6.0.16-rc.1'].includes(pkg.version));
-  assert.ok(build.includes('Verify official GREÑA Live 6.0.16 version on main'));
-  assert.ok(build.includes('GRENA-LIVE-Installer-Windows-v6.0.16'));
+  assert.equal(pkg.version, '6.0.17');
+  assert.ok(build.includes('Verify official GREÑA Live 6.0.17 version on main'));
+  assert.ok(build.includes('GRENA-LIVE-Installer-Windows-v6.0.17'));
   assert.ok(release.includes("VERSION: '6.0.16'"));
   assert.ok(release.includes('gh release create'));
   assert.ok(upgrade.includes("$oldVersion='6.0.15'"));
