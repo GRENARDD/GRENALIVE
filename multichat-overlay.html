@@ -440,6 +440,7 @@ alertsHorizontalFrame.addEventListener('load',()=>{
     alertsHorizontalFrame.contentWindow?.postMessage(event,location.origin);
   }
 });
+// Bridge del HTML original: conserva la cola cuando OBS todavía está cargando la fuente.
 function sendHorizontalAlert(event){
   if(alertsHorizontalReady&&alertsHorizontalFrame.contentWindow){
     alertsHorizontalFrame.contentWindow.postMessage(event,location.origin);
