@@ -40,5 +40,6 @@ test('Compilación estable prepara instalador 6.0.15',()=>{
  const update=src('desktop-build/fix_official_updates.py');
  assert.match(update,/pkg\['version'\]=tag\[1:\] if tag else '6\.0\.15'/);
  const gh=src('.github/workflows/grena-desktop-from-kit.yml');
- assert.match(gh,/GRENA-LIVE-Installer-Windows-v6\.0\.14/);
+ assert.match(gh,/GRENA-LIVE-RC-6\\.0\\.15-Windows/);
+ assert.match(gh,/GRENA-LIVE-Installer-Windows-v6\\.0\\.15/);
 });
