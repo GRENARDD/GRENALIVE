@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GREÑA LIVE · Super Chat PRO v3</title>
+<!--
+=====================================================================
+GREÑA LIVE · SUPER CHAT PRO v3  — instrucciones para ChatGPT / programador
+=====================================================================
+Widget de fondo transparente (OBS Browser Source / webview de la app).
+
+1) ENVIAR UN MENSAJE (desde el multichat de la app):
+   GrenaSuperChat.push({
+     platform: "tiktok"|"youtube"|"kick"|"twitch",
+     user: "Nombre", text: "Comentario",
+     avatar: "https://foto.jpg",
+     role: "mod"|"sub"|"vip"|"member"|["mod","sub"],
+     amountLabel: "$10" | "100 bits",
+     tier: "normal"|"vip"|"epic",
+     emotes: {"Kappa":"https://url.png"},
+     durationMs: 6000
+   });
+   Desde iframe: window.postMessage({type:"grena-superchat", message:{...}}, "*")
+
+2) DURACIÓN DE LA ALERTA:
+   durationMs > estimación del texto por palabras. Mínimo 3 s, máximo 20 s,
+   más el tiempo extra ajustable. La lectura por voz corresponde únicamente
+   al chat general de GREÑA Live; este widget no genera voz.
+
+3) PLATAFORMAS ON/OFF:
+   GrenaSuperChat.setPlatform("tiktok", false) / (…, true)
+   GrenaSuperChat.getPlatforms()
+   URL: ?off=tiktok,youtube   (se guarda en localStorage)
+
+4) OTROS: GrenaSuperChat.setConfig({theme:"neon"|"cristal"|"fuego", sound,
+   extra, pos:"top"|"bottom", size, hideCmds, hideLinks, blocked:"palabra1,palabra2"})
+   GrenaSuperChat.clear()
+   URL: ?overlay=1 (oculta panel)  ?pos=bottom  ?size=0.8  ?theme=cristal
+
+5) NIVELES: normal / VIP (mod, sub, vip, member) / ÉPICO (regalo o donación: tarjeta
+   dorada más grande, confeti, sonido especial, pasa primero en la cola).
+6) FILTROS: plataformas, comandos "!", links, palabras bloqueadas, anti-spam (mismo
+   mensaje del mismo usuario en 6 s), cola que acelera si hay muchos mensajes.
+=====================================================================
+-->
+<style>
+  @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+  :root{--scale:1;--font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:transparent;font-family:var(--font);color:#fff;overflow:hidden}
+  #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+
+  #stage{position:fixed;left:50%;top:24px;width:min(420px,94vw);
+    transform:translateX(-50%) scale(var(--scale));transform-origin:top center;pointer-events:none;z-index:10}
+  body.pos-bottom #stage{top:auto;bottom:24px;transform-origin:bottom center}
+
+  /* ---------- Tarjeta ---------- */
+  .sc{--c:#fff;--c2:#fff;position:relative;display:flex;align-items:center;gap:13px;
+    padding:14px 16px 18px 14px;border-radius:20px;border:3px solid transparent;
+    background:linear-gradient(135deg,#0f0f1a,#1e1e31) padding-box,
+               conic-gradient(from var(--a),var(--c),var(--c2),var(--c)) border-box;
+    box-shadow:0 0 26px color-mix(in srgb,var(--c) 70%,transparent),0 12px 30px rgba(0,0,0,.7);
+    overflow:hidden;animation:spin 3s linear infinite,scIn .6s cubic-bezier(.2,1.5,.4,1) both,glow 1.6s ease-in-out infinite}
+  .sc.out{animation:spin 3s linear infinite,scOut .42s ease-in both}
+  .sc::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.4) 50%,transparent 65%);
+    transform:translateX(-130%);animation:shine 1.2s .4s ease-out forwards}
+  .avatar{position:relative;flex:none;width:64px;height:64px;border-radius:50%;border:3px solid var(--c);
+    background:#222 center/cover no-repeat;display:grid;place-items:center;font-weight:900;font-size:28px;
+    box-shadow:0 0 16px var(--c);animation:pulse 1.4s ease-in-out infinite}
+  .badge{position:absolute;right:-9px;bottom:-7px;width:28px;height:28px;border-radius:50%;background:var(--c);
+    display:grid;place-items:center;border:2px solid #111;box-shadow:0 2px 8px rgba(0,0,0,.7)}
+  .badge svg{width:16px;height:16px;fill:#fff}
+  .body{min-width:0;flex:1}
+  .top{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+  .name{font-weight:900;font-size:18px;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    background:linear-gradient(90deg,#fff,var(--c2),#fff);background-size:200% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:name 2.5s linear infinite;
+    filter:drop-shadow(0 2px 4px rgba(0,0,0,.9))}
+  .pill{flex:none;font-size:10px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase;
+    padding:3px 8px;border-radius:99px;background:var(--c);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  .pill.role{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35)}
+  .pill.gold{background:linear-gradient(90deg,#ffb300,#ffe27a);color:#3a2600;text-shadow:none}
+  .msg{font-size:15.5px;line-height:1.3;font-weight:600;color:#f6f6ff;word-break:break-word;
+    display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 5px rgba(0,0,0,.85)}
+  .msg.long{font-size:13.5px}
+  .msg img{height:1.5em;vertical-align:middle;margin:0 1px}
+  .bar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:linear-gradient(90deg,var(--c),var(--c2));transform-origin:left}
+
+  .p-tiktok{--c:#fe2c55;--c2:#25f4ee}
+  .p-youtube{--c:#ff1a1a;--c2:#ffb0b0}
+  .p-kick{--c:#53fc18;--c2:#d4ffbd}
+  .p-twitch{--c:#9146ff;--c2:#d9c2ff}
+  .p-kick .badge svg{fill:#0b0b0b}
+  .p-kick .pill:not(.role):not(.gold){color:#0b0b0b;text-shadow:none}
+
+  /* VIP: brillo extra */
+  .t-vip{box-shadow:0 0 34px color-mix(in srgb,var(--c) 85%,transparent),0 12px 30px rgba(0,0,0,.7)}
+  /* ÉPICO: dorado, más grande */
+  .t-epic{--c:#ffb300;--c2:#fff1a8;padding:18px 18px 22px 16px;border-radius:24px;
+    background:linear-gradient(135deg,#1c1300,#352300) padding-box,
+               conic-gradient(from var(--a),#ffb300,#fff1a8,#ff6a00,#ffb300) border-box;
+    box-shadow:0 0 50px rgba(255,179,0,.75),0 14px 34px rgba(0,0,0,.75)}
+  .t-epic .avatar{width:76px;height:76px;border-color:#ffd54a}
+  .t-epic .badge{background:var(--pc)}
+  .t-epic .name{font-size:20px}
+  .t-epic .msg{font-size:17px}
+  .t-epic.p-tiktok{--pc:#fe2c55}.t-epic.p-youtube{--pc:#ff1a1a}.t-epic.p-kick{--pc:#53fc18}.t-epic.p-twitch{--pc:#9146ff}
+  .t-epic.p-kick .badge svg{fill:#0b0b0b}
+  .t-epic .bar{background:linear-gradient(90deg,#ffb300,#fff1a8)}
+
+  /* Temas */
+  .theme-cristal .sc:not(.t-epic){background:rgba(20,20,38,.5) padding-box,
+               conic-gradient(from var(--a),var(--c),var(--c2),var(--c)) border-box;backdrop-filter:blur(10px)}
+  .theme-fuego .sc:not(.t-epic){background:linear-gradient(135deg,#1a0600,#3a0f00) padding-box,
+               conic-gradient(from var(--a),#ff3d00,#ffb300,#ff3d00) border-box;
+               box-shadow:0 0 30px rgba(255,90,0,.7),0 12px 30px rgba(0,0,0,.7)}
+
+  .spark{position:absolute;width:9px;height:9px;border-radius:50%;pointer-events:none;
+    background:var(--c);box-shadow:0 0 10px var(--c);animation:fly .9s ease-out forwards}
+
+  @keyframes spin{to{--a:360deg}}
+  @keyframes scIn{0%{opacity:0;transform:translateY(-40px) scale(.5) rotate(-4deg)}
+    60%{opacity:1;transform:translateY(5px) scale(1.05) rotate(.6deg)}100%{opacity:1;transform:none}}
+  @keyframes scOut{to{opacity:0;transform:translateY(-24px) scale(.82)}}
+  body.pos-bottom .sc{animation-name:spin,scInB,glow}
+  body.pos-bottom .sc.out{animation-name:spin,scOutB}
+  @keyframes scInB{0%{opacity:0;transform:translateY(40px) scale(.5) rotate(4deg)}
+    60%{opacity:1;transform:translateY(-5px) scale(1.05)}100%{opacity:1;transform:none}}
+  @keyframes scOutB{to{opacity:0;transform:translateY(24px) scale(.82)}}
+  @keyframes shine{to{transform:translateX(130%)}}
+  @keyframes glow{50%{filter:brightness(1.18)}}
+  @keyframes pulse{50%{transform:scale(1.07)}}
+  @keyframes name{to{background-position:-200% 0}}
+  @keyframes drain{to{transform:scaleX(0)}}
+  @keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0}}
+
+  /* ---------- Panel ---------- */
+  #panel{position:fixed;right:12px;bottom:12px;width:280px;max-height:92vh;overflow:auto;border-radius:14px;z-index:50;
+    font-size:13px;background:rgba(15,15,25,.96);border:1px solid #333}
+  body.overlay #panel{display:none}
+  #ph{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;cursor:pointer;font-weight:900;letter-spacing:.4px;position:sticky;top:0;background:#0f0f19}
+  #pb{padding:0 12px 12px}
+  #panel.min #pb{display:none}
+  h4{font-size:11px;letter-spacing:1px;color:#aaa;margin:10px 0 4px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0}
+  .row>span{display:flex;align-items:center;gap:7px;font-weight:700}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .sw{position:relative;width:42px;height:22px;flex:none}
+  .sw input{opacity:0;width:0;height:0}
+  .sw i{position:absolute;inset:0;background:#444;border-radius:99px;cursor:pointer;transition:.2s}
+  .sw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+  .sw input:checked+i{background:#2ecc71}
+  .sw input:checked+i::after{transform:translateX(20px)}
+  .t{border:0;border-radius:8px;padding:5px 9px;font-weight:800;font-size:11px;cursor:pointer;background:#2b2b3d;color:#fff}
+  .t.gold{background:linear-gradient(90deg,#ffb300,#ffe27a);color:#3a2600}
+  .btns{display:flex;gap:6px;margin-top:4px}.btns .t{flex:1}
+  select,input[type=range],input[type=text]{width:130px;background:#2b2b3d;color:#fff;border:0;border-radius:6px;padding:4px}
+  input[type=range]{padding:0}
+  small{display:block;margin-top:8px;color:#999;line-height:1.3}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="stage"></div>
+
+<div id="panel">
+  <div id="ph"><span>⚡ SUPER CHAT PRO</span><span id="arrow">▾</span></div>
+  <div id="pb">
+    <h4>PLATAFORMAS</h4><div id="toggles"></div>
+    <h4>PROBAR NIVEL</h4>
+    <div class="btns"><button class="t" data-tier="normal">Normal</button><button class="t" data-tier="vip">VIP</button><button class="t gold" data-tier="epic">ÉPICO</button></div>
+    <h4>ESTILO</h4>
+    <div class="row"><span>🎨 Tema</span><select id="theme"><option value="neon">Neón</option><option value="cristal">Cristal</option><option value="fuego">Fuego</option></select></div>
+    <div class="row"><span>📍 Posición</span><select id="pos"><option value="top">Arriba</option><option value="bottom">Abajo</option></select></div>
+    <div class="row"><span>📏 Tamaño</span><input type="range" id="size" min="0.6" max="1.4" step="0.05"></div>
+    <h4>SONIDO Y TIEMPO</h4>
+    <div class="row"><span>🔊 Sonido “ding”</span><label class="sw"><input type="checkbox" id="sound"><i></i></label></div>
+    <div class="row"><span>⏱ Tiempo extra</span><input type="range" id="extra" min="0" max="6" step="1"></div>
+    <h4>FILTROS</h4>
+    <div class="row"><span>🚫 Ignorar “!comandos”</span><label class="sw"><input type="checkbox" id="cmds"><i></i></label></div>
+    <div class="row"><span>🔗 Ocultar links</span><label class="sw"><input type="checkbox" id="links"><i></i></label></div>
+    <div class="row"><span>Palabras bloqueadas</span><input type="text" id="blocked" placeholder="a, b, c"></div>
+    <small>Apaga una plataforma y sus mensajes ya no salen como Super Chat. Para ocultar este panel en OBS usa <b>?overlay=1</b>.</small>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const P={
+  tiktok:{label:"TikTok",color:"#fe2c55",hz:660,svg:'<path d="M16.6 3c.3 2.3 1.7 3.9 4 4.1v3.1c-1.5 0-2.9-.5-4-1.2v6.4a6 6 0 1 1-6-6c.3 0 .6 0 .9.1v3.2a2.9 2.9 0 1 0 2 2.7V3h3.1z"/>'},
+  youtube:{label:"YouTube",color:"#ff1a1a",hz:523,svg:'<path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8C22 15.2 22 12 22 12s0-3.2-.4-4.8zM10 15V9l5.2 3L10 15z"/>'},
+  kick:{label:"Kick",color:"#53fc18",hz:784,svg:'<path d="M4 3h5v6h2V7h2V5h2V3h5v6h-2v2h-2v2h2v2h2v6h-5v-2h-2v-2h-2v-2H9v6H4V3z"/>'},
+  twitch:{label:"Twitch",color:"#9146ff",hz:587,svg:'<path d="M4 3h17v11l-5 5h-4l-3 3v-3H4V3zm2 2v11h4v2l2-2h5l3-3V5H6zm5 3h2v5h-2V8zm5 0h2v5h-2V8z"/>'}
+};
+const q=new URLSearchParams(location.search);
+const KP="grena_sc_platforms",KC="grena_sc_cfg_v3";
+let enabled={tiktok:true,youtube:true,kick:true,twitch:true};
+let cfg={theme:"neon",sound:false,extra:0,pos:"top",size:1,hideCmds:true,hideLinks:true,blocked:""};
+try{Object.assign(enabled,JSON.parse(localStorage.getItem(KP)||"{}"))}catch(e){}
+try{Object.assign(cfg,JSON.parse(localStorage.getItem(KC)||"{}"))}catch(e){}
+(q.get("off")||"").split(",").forEach(p=>{p=p.trim().toLowerCase();if(p in enabled)enabled[p]=false});
+if(q.get("pos"))cfg.pos=q.get("pos");
+if(q.get("theme"))cfg.theme=q.get("theme");
+if(q.get("size"))cfg.size=parseFloat(q.get("size"))||1;
+if(q.get("overlay")==="1")document.body.classList.add("overlay");
+const save=()=>{try{localStorage.setItem(KP,JSON.stringify(enabled));localStorage.setItem(KC,JSON.stringify(cfg))}catch(e){}};
+const $=id=>document.getElementById(id);
+function applyLook(){
+  document.body.classList.toggle("pos-bottom",cfg.pos==="bottom");
+  document.body.classList.remove("theme-neon","theme-cristal","theme-fuego");
+  document.body.classList.add("theme-"+cfg.theme);
+  document.documentElement.style.setProperty("--scale",cfg.size);
+}
+applyLook();
+
+/* ---------- Sonido ---------- */
+let ac;
+function tone(freqs,gain){
+  if(!cfg.sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime;
+    freqs.forEach((f,i)=>{
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type="triangle";o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+i*.09);g.gain.linearRampToValueAtTime(gain,t+i*.09+.02);
+      g.gain.exponentialRampToValueAtTime(.001,t+i*.09+.4);
+      o.connect(g).connect(ac.destination);o.start(t+i*.09);o.stop(t+i*.09+.45);
+    });
+  }catch(e){}
+}
+
+const MIN=3000,MAX=20000;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- Panel ---------- */
+function renderToggles(){
+  const box=$("toggles");box.innerHTML="";
+  Object.keys(P).forEach(k=>{
+    const r=document.createElement("div");r.className="row";
+    const l=document.createElement("span"),d=document.createElement("b");
+    d.className="dot";d.style.background=P[k].color;l.append(d,P[k].label);
+    const test=document.createElement("button");test.className="t";test.textContent="Probar";
+    test.onclick=()=>demo(k,"normal");
+    const sw=document.createElement("label");sw.className="sw";
+    const inp=document.createElement("input");inp.type="checkbox";inp.checked=!!enabled[k];
+    inp.onchange=()=>{enabled[k]=inp.checked;save()};
+    sw.append(inp,document.createElement("i"));
+    const right=document.createElement("span");right.append(test,sw);
+    r.append(l,right);box.append(r);
+  });
+}
+function syncPanel(){
+  $("theme").value=cfg.theme;$("pos").value=cfg.pos;$("size").value=cfg.size;
+  $("sound").checked=cfg.sound;$("extra").value=cfg.extra;
+  $("cmds").checked=cfg.hideCmds;$("links").checked=cfg.hideLinks;$("blocked").value=cfg.blocked;
+}
+renderToggles();syncPanel();
+const bind=(id,key,get)=>{const e=$(id);const h=()=>{cfg[key]=get(e);save();applyLook()};e.oninput=h;e.onchange=h};
+bind("theme","theme",e=>e.value);bind("pos","pos",e=>e.value);bind("size","size",e=>+e.value);
+bind("sound","sound",e=>e.checked);bind("extra","extra",e=>+e.value);
+bind("cmds","hideCmds",e=>e.checked);bind("links","hideLinks",e=>e.checked);bind("blocked","blocked",e=>e.value);
+$("sound").addEventListener("change",e=>{if(e.target.checked)tone([660,990],.18)});
+$("ph").onclick=()=>{const p=$("panel");p.classList.toggle("min");$("arrow").textContent=p.classList.contains("min")?"▸":"▾"};
+document.querySelectorAll("[data-tier]").forEach(b=>b.onclick=()=>{
+  const on=Object.keys(P).filter(k=>enabled[k]);
+  if(!on.length){alert("Todas las plataformas están apagadas.");return}
+  demo(on[Math.floor(Math.random()*on.length)],b.dataset.tier);
+});
+
+/* ---------- Confeti ---------- */
+const cv=$("fx"),cx=cv.getContext("2d");let parts=[],raf=0;
+function size(){cv.width=innerWidth;cv.height=innerHeight}size();addEventListener("resize",size);
+function confetti(n){
+  const r=$("stage").getBoundingClientRect(),cols=["#ffb300","#fff1a8","#ff6a00","#ffffff","#ff3d71","#25f4ee"];
+  for(let i=0;i<n;i++)parts.push({x:r.left+r.width/2,y:r.top+r.height/2,
+    vx:(Math.random()-.5)*14,vy:-4-Math.random()*9,w:6+Math.random()*6,h:4+Math.random()*5,
+    rot:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[i%cols.length],life:110+Math.random()*60});
+  if(!raf)raf=requestAnimationFrame(tick);
+}
+function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.life>0);
+  parts.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.28;p.vx*=.99;p.rot+=p.vr;p.life--;
+    cx.save();cx.globalAlpha=Math.min(1,p.life/40);cx.translate(p.x,p.y);cx.rotate(p.rot);
+    cx.fillStyle=p.c;cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore();
+  });
+  raf=parts.length?requestAnimationFrame(tick):0;
+  if(!raf)cx.clearRect(0,0,cv.width,cv.height);
+}
+
+/* ---------- Cola ---------- */
+const stage=$("stage"),queue=[];let busy=false,last={},generation=0;
+const est=t=>{const w=(t||"").trim().split(/\s+/).filter(Boolean).length;return Math.min(MAX,Math.max(MIN,2000+w*420))};
+const rank={epic:2,vip:1,normal:0};
+
+function tierOf(m){
+  if(m.tier&&rank[m.tier]!==undefined)return m.tier;
+  if(m.amountLabel||m.amount)return"epic";
+  return roles(m).length?"vip":"normal";
+}
+function roles(m){return[].concat(m.role||[]).map(String).map(s=>s.toLowerCase()).filter(r=>["mod","sub","vip","member"].includes(r))}
+
+function hold(m,rush,tier){
+  const k=rush?.6:1,floor=rush?2200:(tier==="epic"?4500:MIN);
+  const requested=Number(m.durationMs);
+  const duration=Math.max(MIN,Math.min(MAX,Number.isFinite(requested)&&requested>0?requested:est(m.text)*k));
+  return Promise.all([sleep(floor),sleep(duration)]).then(()=>sleep(cfg.extra*1000*k));
+}
+
+function sparks(c,n){
+  for(let i=0;i<n;i++){
+    const s=document.createElement("i");s.className="spark";
+    const a=Math.random()*Math.PI*2,d=70+Math.random()*100;
+    s.style.cssText="--c:"+c+";left:"+(40+Math.random()*330)+"px;top:"+(20+Math.random()*70)+"px;--dx:"+Math.cos(a)*d+"px;--dy:"+Math.sin(a)*d+"px";
+    stage.append(s);setTimeout(()=>s.remove(),950);
+  }
+}
+
+function fillText(el,text,emotes){
+  const map=emotes&&typeof emotes==="object"?emotes:{};
+  text.split(/(\s+)/).forEach(tok=>{
+    const u=map[tok];
+    if(u&&/^https?:\/\//i.test(u)){const im=document.createElement("img");im.src=u;im.alt=tok;el.append(im)}
+    else el.append(document.createTextNode(tok));
+  });
+}
+
+function build(m,tier){
+  const p=P[m.platform],el=document.createElement("div");
+  el.className="sc t-"+tier+" p-"+m.platform;
+  const name=String(m.user||"Anónimo").slice(0,28),txt=String(m.text||"").slice(0,220);
+  const av=document.createElement("div");av.className="avatar";
+  if(m.avatar){
+    av.style.backgroundImage='url("'+String(m.avatar).replace(/"/g,"%22")+'")';
+    const pr=new Image();pr.onerror=()=>{av.style.backgroundImage="";if(!av.firstChild||av.firstChild.nodeType!==3)av.prepend(name.charAt(0).toUpperCase())};pr.src=m.avatar;
+  }else av.textContent=name.charAt(0).toUpperCase();
+  const b=document.createElement("div");b.className="badge";b.innerHTML='<svg viewBox="0 0 24 24">'+p.svg+'</svg>';av.append(b);
+
+  const body=document.createElement("div");body.className="body";
+  const top=document.createElement("div");top.className="top";
+  const n=document.createElement("div");n.className="name";n.textContent=(tier==="epic"?"👑 ":"")+name;top.append(n);
+  roles(m).forEach(r=>{const x=document.createElement("div");x.className="pill role";x.textContent=r.toUpperCase();top.append(x)});
+  if(m.amountLabel||m.amount){const g=document.createElement("div");g.className="pill gold";g.textContent=String(m.amountLabel||m.amount).slice(0,16);top.append(g)}
+  const tg=document.createElement("div");tg.className="pill";tg.textContent=p.label;top.append(tg);
+  const mm=document.createElement("div");mm.className="msg"+(txt.length>110?" long":"");fillText(mm,txt,m.emotes);
+  body.append(top,mm);
+  const bar=document.createElement("div");bar.className="bar";
+  el.append(av,body,bar);return{el,bar};
+}
+
+async function next(){
+  if(busy)return;
+  const m=queue.shift();if(!m)return;
+  busy=true;
+  const token=generation;
+  if(!enabled[m.platform]){if(token===generation)busy=false;return next()}
+  const tier=tierOf(m),rush=queue.length>=3&&tier!=="epic";
+  const {el,bar}=build(m,tier);stage.append(el);
+  if(tier==="epic"){sparks("#ffb300",30);confetti(120);tone([523,659,784,1047],.22)}
+  else{sparks(P[m.platform].color,tier==="vip"?24:16);tone([P[m.platform].hz,P[m.platform].hz*1.5],.16)}
+  const total=(m.durationMs||est(m.text)*(rush?.6:1))+cfg.extra*1000;
+  bar.style.animation="drain "+total+"ms linear forwards";
+  await hold(m,rush,tier);
+  if(token!==generation)return;
+  el.classList.add("out");await sleep(430);
+  if(token!==generation)return;
+  el.remove();busy=false;
+  setTimeout(next,120);
+}
+
+function push(m){
+  if(!m||!P[m.platform]||!enabled[m.platform])return false;
+  const t=String(m.text||"").trim();
+  if(!t)return false;
+  if(cfg.hideCmds&&t.startsWith("!"))return false;
+  if(cfg.hideLinks&&/https?:\/\/|www\./i.test(t))return false;
+  const bl=cfg.blocked.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+  if(bl.some(w=>t.toLowerCase().includes(w)))return false;
+  const key=m.platform+"|"+m.user+"|"+t,now=Date.now();
+  if(last[key]&&now-last[key]<6000)return false;
+  last[key]=now;
+  // prioridad: épico > vip > normal (se inserta después de los de igual o mayor nivel)
+  const r=rank[tierOf(m)];let i=queue.length;
+  while(i>0&&rank[tierOf(queue[i-1])]<r)i--;
+  queue.splice(i,0,m);next();return true;
+}
+
+window.GrenaSuperChat={
+  push,
+  setPlatform(p,on){if(p in enabled){enabled[p]=!!on;save();renderToggles()}},
+  getPlatforms(){return Object.assign({},enabled)},
+  setConfig(o){Object.assign(cfg,o||{});save();applyLook();syncPanel()},
+  clear(){queue.length=0;generation++;busy=false;stage.replaceChildren()}
+};
+addEventListener("message",e=>{
+  if(e.source!==parent||e.origin!==location.origin)return;
+  if(e.data?.type==="grena-superchat")push(e.data.message);
+  if(e.data?.type==="grena-superchat-clear")window.GrenaSuperChat.clear();
+});
+
+/* ---------- Pruebas ---------- */
+const DEMO={
+  tiktok:["MaríaRD","¡Grena eres el mejor, sigue así que este stream está brutal! 🔥"],
+  youtube:["CarlosGamer","Saludos desde Santiago, ¡qué buen gameplay!"],
+  kick:["El_Tigueraso","Dale que tú puedes, vamos pa’ arriba 💪"],
+  twitch:["Luna_Plays","Primera vez en tu live y ya me enamoré del programa"]
+};
+function demo(k,tier){
+  if(!enabled[k]){alert(P[k].label+" está apagado. Enciéndelo para ver el mensaje.");return}
+  last={};
+  const m={platform:k,user:DEMO[k][0],text:DEMO[k][1]};
+  if(tier==="vip")m.role=["sub","mod"];
+  if(tier==="epic"){m.amountLabel="5 Leones 🦁";m.text="¡Va un regalo grande para ti, crack! "+DEMO[k][1]}
+  push(m);
+}
+})();
+</script>
+</body>
+</html>
