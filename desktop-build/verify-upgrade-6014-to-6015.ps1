@@ -1,4 +1,4 @@
-# Gate de publicación: instalar v6.0.15, actualizar EN EL MISMO DIRECTORIO
+# Gate de publicación: instalar v6.0.14, actualizar EN EL MISMO DIRECTORIO
 # con el instalador compilado v6.0.15 y comprobar la persistencia de APPDATA.
 # Se ejecuta exclusivamente en un Windows runner efímero de GitHub Actions.
 $ErrorActionPreference='Stop'
@@ -7,7 +7,7 @@ $oldVersion='6.0.14'
 $newVersion='6.0.15'
 $work=Join-Path $env:RUNNER_TEMP 'grena-upgrade-6014-to-6015'
 $install=Join-Path $work 'Installed'
-$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.15.exe'
+$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.14.exe'
 $userdata=Join-Path $env:APPDATA 'GREÑA LIVE PRO'
 $checkpoint=Join-Path $userdata 'profiles\ci-upgrade-preservation'
 $files=@{
@@ -53,9 +53,9 @@ $appPackage=Join-Path $install 'resources\app\package.json'
 if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.15 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
 if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.15 no dejó package.json en resources/app.'}
 if((Get-Content $appPackage -Raw -Encoding UTF8|ConvertFrom-Json).version -ne $oldVersion){
- throw 'El instalador anterior no contiene la versión 6.0.15.'
+ throw 'El instalador anterior no contiene la versión 6.0.14.'
 }
-Assert-ProfilePreserved '6.0.15'
+Assert-ProfilePreserved '6.0.14'
 $latest=Get-ChildItem -Path (Join-Path (Get-Location) 'dist') -File -Filter "*6.0.15.exe"
 if(@($latest).Count -ne 1){throw "Esperaba un solo instalador v6.0.15, encontrados: $(@($latest).Count)"}
 Install-Silent (@($latest)[0].FullName) $newVersion
@@ -68,4 +68,4 @@ foreach($mod in @('universalify','fs-extra','electron-updater')){
  if(!(Test-Path -LiteralPath $modulePath)){throw "Dependencia ausente tras actualizar: $mod"}
 }
 Assert-ProfilePreserved '6.0.15'
-Write-Host 'OK: instalación real 6.0.15 -> 6.0.15; código y dependencias nuevos; datos persistentes intactos.'
+Write-Host 'OK: instalación real 6.0.14 -> 6.0.15; código y dependencias nuevos; datos persistentes intactos.'
