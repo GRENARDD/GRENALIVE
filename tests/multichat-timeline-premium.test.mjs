@@ -120,6 +120,11 @@ test('Super Chat theme and per-platform switches are available and persisted',()
   const compact=read('widget-compact.html');
   const signal=read('multichat-signal.html');
   assert.match(compact,/Super Chat · dorado/);
+  assert.match(widgets,/<option value="superchat">★ Super Chat · dorado<\/option>/);
+  assert.match(widgets,/mcPlatformTikTok/);
+  assert.match(widgets,/mcPlatformTwitch/);
+  assert.match(widgets,/mcPlatformKick/);
+  assert.match(widgets,/mcPlatformYouTube/);
   assert.match(compact,/data-chat-platform/);
   assert.match(compact,/enabledPlatforms:\[\.\.\.document\.querySelectorAll\('\[data-chat-platform\]:checked'\)\]/);
   assert.match(overlay,/msg\.theme-superchat/);
