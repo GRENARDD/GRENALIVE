@@ -609,6 +609,8 @@ function clearExpiredRecovery(){const now=Date.now();for(const [id,r] of Object.
 function invalidateUserSessions(userId){for(const [k,v] of Object.entries(sessionsStore.sessions||{}))if(v?.userId===userId)delete sessionsStore.sessions[k]}
 
 function broadcast(payload){const m=JSON.stringify(payload);for(const ws of clients)if(ws.readyState===1)ws.send(m)}
+// Reenvía alertas del servidor al canal autenticado del Multichat Browser Source.
+function broadcastChat(payload){const m=JSON.stringify(payload);for(const ws of chatProxyClients)if(ws.readyState===1)ws.send(m)}
  // ===== GREÑA DINÁMICAS (experimental, en esta instancia de servidor) =====
  const minecraftBridgeToken=String(process.env.GRENA_MINECRAFT_BRIDGE_TOKEN||'');
  const minecraftBedrockBridge=makeBedrockClientBridge();
@@ -1238,7 +1240,7 @@ function alert(platform,event,name,message='',extra={}){
    const fallback=createHash('sha256').update(String(platform).toLowerCase()+':'+String(a.name||'').toLowerCase()+':'+Math.floor(Date.now()/60000)).digest('hex');
    minecraftFollow(platform,a.name,sourceKey||fallback);
   }
-  broadcast({type:'alert',alert:a});broadcast({type:'activity',activity:a})
+  broadcast({type:'alert',alert:a});broadcastChat({type:'alert',alert:a});broadcast({type:'activity',activity:a})
 }
 function json(res,code,obj){res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(obj))}
 async function persistAuth(){await safeWriteJson(stateFile('auth.json',LEGACY_AUTH_FILE),savedAuth).catch(()=>{})}
