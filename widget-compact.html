@@ -37,7 +37,8 @@ const renderInputs={
 minecraft:()=>'<p class="status">Personajes Minecraft · modelo actual, hasta 10 participantes. La demostración no afecta a OBS.</p>',
 counter:()=>field('Seleccionar estilo','style',sel('style',[['classic','Tarjetas GREÑA'],['trio','Trío Live'],['vertical','Vertical'],['grena-viewers','GREÑA Viewers · sin Total'],['grena-total','Total Viewers · transparente + usuarios']]))+
 '<div class="row">'+field('Pegado al borde','edge',sel('edge',[['left','Izquierda'],['right','Derecha']]))+field('Margen lateral · px','edgeOffset',number('edgeOffset',0,0,80))+'</div>',
-multichat:()=>field('Estilo del chat','theme',sel('theme',[['clean','Minimal PRO'],['blossom','Blossom Glass'],['comicpop','Comic Pop'],['timeline','Timeline Premium'],['signal','MultiChat Signal · original']]))+\n'<p class="heading">PLATAFORMAS ACTIVAS EN EL MULTICHAT</p><div class="checks">'+['tiktok','twitch','kick','youtube'].map(id=>'<label><input type="checkbox" data-chat-platform="'+id+'" checked>'+id[0].toUpperCase()+id.slice(1)+'</label>').join('')+'</div>'+
+multichat:()=>field('Estilo del chat','theme',sel('theme',[['clean','Minimal PRO'],['blossom','Blossom Glass'],['comicpop','Comic Pop'],['timeline','Timeline Premium'],['signal','MultiChat Signal · original']]))+
+'<p class="heading">PLATAFORMAS ACTIVAS EN EL MULTICHAT</p><div class="checks">'+['tiktok','twitch','kick','youtube'].map(id=>'<label><input type="checkbox" data-chat-platform="'+id+'" checked>'+id[0].toUpperCase()+id.slice(1)+'</label>').join('')+'</div>'+
 '<div class="row">'+field('Dirección','direction',sel('direction',[['left','Izquierda'],['right','Derecha / invertido']]))+field('Margen lateral · px','edgeOffset',number('edgeOffset',0,0,80))+'</div>'+
 '<div class="row">'+field('Tamaño del icono · px','iconSize',number('iconSize',24,10,96))+field('Legibilidad','readability',sel('readability',[['both','Borde y sombra'],['shadow','Sombra suave'],['outline','Borde fino'],['none','Sin efecto']]))+'</div>'+
 field('Intensidad de sombra · %','shadowStrength',number('shadowStrength',70,0,100))+
@@ -84,7 +85,8 @@ function read(){
 }
 function setValues(v){
  for(const [key,value] of Object.entries(v||{})){const el=$(key);if(el&&('value' in el)&&typeof value!=='object')el.value=String(value)}
- if(type==='social')document.querySelectorAll('[data-network]').forEach(el=>el.checked=(v?.enabledNetworks||original.social.enabledNetworks).includes(el.dataset.network));\n if(type==='multichat')document.querySelectorAll('[data-chat-platform]').forEach(el=>el.checked=(v?.enabledPlatforms||['tiktok','twitch','kick','youtube']).includes(el.dataset.chatPlatform));
+ if(type==='social')document.querySelectorAll('[data-network]').forEach(el=>el.checked=(v?.enabledNetworks||original.social.enabledNetworks).includes(el.dataset.network));
+ if(type==='multichat')document.querySelectorAll('[data-chat-platform]').forEach(el=>el.checked=(v?.enabledPlatforms||['tiktok','twitch','kick','youtube']).includes(el.dataset.chatPlatform));
 }
 async function request(url,settings){
  const opts=settings===undefined?{cache:'no-store'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(settings)};
