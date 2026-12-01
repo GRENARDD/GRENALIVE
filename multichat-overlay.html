@@ -292,16 +292,6 @@
 .msg.theme-comicpop .style-message{color:#171717;background:#fff;padding:9px 12px;border-radius:5px 5px 10px 10px;border:2px solid #181818;box-shadow:3px 3px 0 #000;text-shadow:none}
 
 
-/* Super Chat · tarjetas premium doradas, independientes del resto de estilos */
-.msg.theme-superchat{display:flex!important;align-items:flex-start;gap:10px!important;width:max-content;max-width:var(--clean-max-width,94%);padding:9px 13px!important;border:1px solid rgba(231,184,91,.82)!important;border-left:4px solid #f3c66d!important;border-radius:13px!important;background:linear-gradient(135deg,rgba(38,27,12,.96),rgba(12,10,8,.94))!important;box-shadow:0 5px 22px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,224,157,.12)!important;color:#fff!important}
-.msg.theme-superchat::before,.msg.theme-superchat::after{display:none!important}
-.msg.theme-superchat .avatar,.msg.theme-superchat .fallback{border:1px solid #e8bd68!important;box-shadow:0 0 12px rgba(224,177,82,.25)}
-.msg.theme-superchat .body{min-width:0;flex:1}
-.msg.theme-superchat .top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.msg.theme-superchat .platform{color:#f3c66d!important;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.msg.theme-superchat .name{color:#ffe2a3!important;font-weight:900}
-.msg.theme-superchat .text{color:#fff!important;overflow-wrap:anywhere;white-space:pre-wrap}
-
 /* Timeline Premium 2.0 · diseño aprobado: segmentos y estrellas integrados con el chat actual */
 .msg.theme-timeline,.msg.theme-timeline.tiktok,.msg.theme-timeline.twitch,
 .msg.theme-timeline.kick,.msg.theme-timeline.youtube,.msg.theme-timeline.starvios{
@@ -385,11 +375,13 @@
 </style>
 <style id="grena-signal-bridge-css">
 #signalFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none}
+#superChatFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none;z-index:15}
 </style>
 </head>
 <body>
   <div id="stage" class="stage"></div>
 <iframe id="signalFrame" title="MultiChat Signal" loading="eager" allowtransparency="true"></iframe>
+<iframe id="superChatFrame" title="GREÑA Super Chat PRO" loading="eager" allowtransparency="true"></iframe>
   <div id="status" class="status"></div>
 <script>
 const KEY='grenaMultichatSettings_v2';
@@ -424,6 +416,25 @@ function sanitizeCfg(src){
 let cfg={...defaults};
 const stage=document.getElementById('stage');
 const signalFrame=document.getElementById('signalFrame');
+const superChatFrame=document.getElementById('superChatFrame');
+let superChatReady=false;
+const superChatPending=[];
+superChatFrame.addEventListener('load',()=>{
+  if(superChatFrame.dataset.active!=='1')return;
+  superChatReady=true;
+  while(superChatPending.length){
+    const message=superChatPending.shift();
+    superChatFrame.contentWindow?.postMessage({type:'grena-superchat',message},location.origin);
+  }
+});
+function sendSuperChat(message){
+  if(superChatReady&&superChatFrame.contentWindow){
+    superChatFrame.contentWindow.postMessage({type:'grena-superchat',message},location.origin);
+    return;
+  }
+  if(superChatPending.length>=80)superChatPending.shift();
+  superChatPending.push(message);
+}
 signalFrame.addEventListener('load',()=>{if(cfg.theme==='signal')signalFrame.contentWindow?.postMessage({type:'grena-multichat-settings',settings:cfg},location.origin)});
 
 const statusEl=document.getElementById('status');
@@ -449,17 +460,36 @@ async function load(){
     const r=await fetch(CHAT_HTTP+'/api/multichat-history?limit='+(cfg.maxMessages||6)+'&ts='+Date.now()+OBS_SUFFIX,{cache:'no-store'});
     if(r.ok){
       const d=await r.json();
-      for(const m of (d.messages||[])){
-        if(m?._historyId)seenHistory.add(m._historyId);
-        add(m);
-      }
+      for(const m of (d.messages||[]))add(m);
     }
   }catch{}
 }
 function applyStage(){
   const signal=cfg.theme==='signal';
-  stage.style.display=signal?'none':'flex';
+  const superChat=cfg.theme==='superchat';
+  stage.style.display=(signal||superChat)?'none':'flex';
   signalFrame.style.display=signal?'block':'none';
+  superChatFrame.style.display=superChat?'block':'none';
+  if(superChat&&signalFrame.dataset.active==='1'){
+    signalFrame.dataset.active='0';
+    signalFrame.src='about:blank';
+  }
+  if(!superChat&&superChatFrame.dataset.active==='1'){
+    superChatFrame.dataset.active='0';
+    superChatReady=false;
+    superChatPending.length=0;
+    superChatFrame.contentWindow?.postMessage({type:'grena-superchat-clear'},location.origin);
+  }
+  if(superChat){
+    if(superChatFrame.dataset.active!=='1'){
+      superChatFrame.dataset.active='1';
+      const u=new URL('/superchat-pro-v3.html',location.origin);
+      u.searchParams.set('overlay','1');
+      if(OBS_ACCESS)u.searchParams.set('obs',OBS_ACCESS);
+      superChatFrame.src=u.toString();
+    }
+    return;
+  }
   if(signal){
     if(signalFrame.dataset.active!=='1'){
       signalFrame.dataset.active='1';
@@ -684,8 +714,31 @@ function add(d){
   const enabled=Array.isArray(cfg.enabledPlatforms)?cfg.enabledPlatforms:['tiktok','twitch','kick','youtube'];
   if(['tiktok','twitch','kick','youtube'].includes(d.platform)&&!enabled.includes(d.platform))return;
   if(d._historyId){
-    if(seenHistory.has(d._historyId)&&stage.querySelector(`[data-hid="${CSS.escape(d._historyId)}"]`))return;
+    if(seenHistory.has(d._historyId))return;
     seenHistory.add(d._historyId);
+  }
+  if(cfg.theme==='superchat'){
+    const roles=[];
+    if(d.isBroadcaster||d.isOwner||d.isModerator||d.isMod)roles.push('mod');
+    if(d.isSubscriber||d.isSub||d.isMember)roles.push('sub');
+    const paid=!!d.isPaid||d.paidKind==='superchat';
+    const messageText=String(d.text|| (paid?'¡Gracias por tu Super Chat!':'')).trim();
+    if(!messageText)return;
+    const message={
+      platform:d.platform,
+      user:d.nickname||d.user||'Usuario',
+      text:messageText,
+      avatar:d.avatar?CHAT_HTTP+'/avatar?url='+encodeURIComponent(d.avatar)+OBS_SUFFIX:'',
+      role:roles
+    };
+    if(paid){
+      if(d.displayAmount)message.amountLabel=String(d.displayAmount);
+      message.tier='epic';
+    }else if(roles.length){
+      message.tier='vip';
+    }
+    sendSuperChat(message);
+    return;
   }
   const el=document.createElement('div');
   if(d._historyId)el.dataset.hid=d._historyId;
