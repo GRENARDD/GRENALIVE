@@ -609,6 +609,8 @@ function clearExpiredRecovery(){const now=Date.now();for(const [id,r] of Object.
 function invalidateUserSessions(userId){for(const [k,v] of Object.entries(sessionsStore.sessions||{}))if(v?.userId===userId)delete sessionsStore.sessions[k]}
 
 function broadcast(payload){const m=JSON.stringify(payload);for(const ws of clients)if(ws.readyState===1)ws.send(m)}
+// Reenvía alertas del servidor al canal autenticado del Multichat Browser Source.
+function broadcastChat(payload){const m=JSON.stringify(payload);for(const ws of chatProxyClients)if(ws.readyState===1)ws.send(m)}
  // ===== GREÑA DINÁMICAS (experimental, en esta instancia de servidor) =====
  const minecraftBridgeToken=String(process.env.GRENA_MINECRAFT_BRIDGE_TOKEN||'');
  const minecraftBedrockBridge=makeBedrockClientBridge();
@@ -1238,7 +1240,7 @@ function alert(platform,event,name,message='',extra={}){
    const fallback=createHash('sha256').update(String(platform).toLowerCase()+':'+String(a.name||'').toLowerCase()+':'+Math.floor(Date.now()/60000)).digest('hex');
    minecraftFollow(platform,a.name,sourceKey||fallback);
   }
-  broadcast({type:'alert',alert:a});broadcast({type:'activity',activity:a})
+  broadcast({type:'alert',alert:a});broadcastChat({type:'alert',alert:a});broadcast({type:'activity',activity:a})
 }
 function json(res,code,obj){res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});res.end(JSON.stringify(obj))}
 async function persistAuth(){await safeWriteJson(stateFile('auth.json',LEGACY_AUTH_FILE),savedAuth).catch(()=>{})}
@@ -2179,7 +2181,7 @@ async function getContextoSpanishEngine(){
   }
   return contextoSpanishEnginePromise;
 }
-const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html']);
+const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html','/superchat-pro-v3.html','/alertas-horizontal-pro.html']);
 const PUBLIC_POST=new Set(['/api/mobile/pair/consume','/api/account/register','/api/account/login','/api/account/logout','/api/account/recovery/request','/api/account/recovery/reset','/api/app/window-heartbeat','/api/app/window-closing','/webhooks/kick','/api/twitch/token','/api/viewers/test']);
 const LOCAL_HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
 const MOBILE_PAIRS=new Map();

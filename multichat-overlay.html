@@ -292,16 +292,6 @@
 .msg.theme-comicpop .style-message{color:#171717;background:#fff;padding:9px 12px;border-radius:5px 5px 10px 10px;border:2px solid #181818;box-shadow:3px 3px 0 #000;text-shadow:none}
 
 
-/* Super Chat · tarjetas premium doradas, independientes del resto de estilos */
-.msg.theme-superchat{display:flex!important;align-items:flex-start;gap:10px!important;width:max-content;max-width:var(--clean-max-width,94%);padding:9px 13px!important;border:1px solid rgba(231,184,91,.82)!important;border-left:4px solid #f3c66d!important;border-radius:13px!important;background:linear-gradient(135deg,rgba(38,27,12,.96),rgba(12,10,8,.94))!important;box-shadow:0 5px 22px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,224,157,.12)!important;color:#fff!important}
-.msg.theme-superchat::before,.msg.theme-superchat::after{display:none!important}
-.msg.theme-superchat .avatar,.msg.theme-superchat .fallback{border:1px solid #e8bd68!important;box-shadow:0 0 12px rgba(224,177,82,.25)}
-.msg.theme-superchat .body{min-width:0;flex:1}
-.msg.theme-superchat .top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.msg.theme-superchat .platform{color:#f3c66d!important;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.msg.theme-superchat .name{color:#ffe2a3!important;font-weight:900}
-.msg.theme-superchat .text{color:#fff!important;overflow-wrap:anywhere;white-space:pre-wrap}
-
 /* Timeline Premium 2.0 · diseño aprobado: segmentos y estrellas integrados con el chat actual */
 .msg.theme-timeline,.msg.theme-timeline.tiktok,.msg.theme-timeline.twitch,
 .msg.theme-timeline.kick,.msg.theme-timeline.youtube,.msg.theme-timeline.starvios{
@@ -382,14 +372,28 @@
 }
 @media(prefers-reduced-motion:reduce){.msg.theme-timeline{animation:none!important}}
 
+
+/* Legacy CSS compatibility only. Active Super Chat uses the independent original OBS iframe. */
+/* Super Chat · tarjetas premium doradas, independientes del resto de estilos */
+.msg.theme-superchat{display:flex!important;align-items:flex-start;gap:10px!important;width:max-content;max-width:var(--clean-max-width,94%);padding:9px 13px!important;border:1px solid rgba(231,184,91,.82)!important;border-left:4px solid #f3c66d!important;border-radius:13px!important;background:linear-gradient(135deg,rgba(38,27,12,.96),rgba(12,10,8,.94))!important;box-shadow:0 5px 22px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,224,157,.12)!important;color:#fff!important}
+.msg.theme-superchat::before,.msg.theme-superchat::after{display:none!important}
+.msg.theme-superchat .avatar,.msg.theme-superchat .fallback{border:1px solid #e8bd68!important;box-shadow:0 0 12px rgba(224,177,82,.25)}
+.msg.theme-superchat .body{min-width:0;flex:1}
+.msg.theme-superchat .top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.msg.theme-superchat .platform{color:#f3c66d!important;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.msg.theme-superchat .name{color:#ffe2a3!important;font-weight:900}
 </style>
 <style id="grena-signal-bridge-css">
 #signalFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none}
+#superChatFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none;z-index:15}
+#alertsHorizontalFrame{position:fixed;inset:0;width:100vw;height:100vh;border:0;background:transparent;display:none;pointer-events:none;z-index:16}
 </style>
 </head>
 <body>
   <div id="stage" class="stage"></div>
 <iframe id="signalFrame" title="MultiChat Signal" loading="eager" allowtransparency="true"></iframe>
+<iframe id="superChatFrame" title="GREÑA Super Chat PRO" loading="eager" allowtransparency="true"></iframe>
+<iframe id="alertsHorizontalFrame" title="GREÑA Alertas Horizontal" loading="eager" allow="autoplay" allowtransparency="true"></iframe>
   <div id="status" class="status"></div>
 <script>
 const KEY='grenaMultichatSettings_v2';
@@ -415,7 +419,7 @@ function sanitizeCfg(src){
     else if(typeof def==='boolean'){out[k]=typeof v==='boolean'?v:def}
     else if(k==='readability'){out[k]=['none','shadow','outline','both'].includes(v)?v:def}
     else if(k==='direction'){out[k]=v==='right'?'right':'left'}
-    else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal','superchat'].includes(v)?v:'clean'}
+    else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'].includes(v)?v:'clean'}
     else if(k==='enabledPlatforms'){out[k]=Array.isArray(v)?[...new Set(v.map(x=>String(x).toLowerCase()).filter(x=>['tiktok','twitch','kick','youtube'].includes(x)))]:['tiktok','twitch','kick','youtube']}
     else{out[k]=def}
   }
@@ -424,6 +428,44 @@ function sanitizeCfg(src){
 let cfg={...defaults};
 const stage=document.getElementById('stage');
 const signalFrame=document.getElementById('signalFrame');
+const superChatFrame=document.getElementById('superChatFrame');
+const alertsHorizontalFrame=document.getElementById('alertsHorizontalFrame');
+let alertsHorizontalReady=false;
+const alertsHorizontalPending=[];
+alertsHorizontalFrame.addEventListener('load',()=>{
+  if(alertsHorizontalFrame.dataset.active!=='1')return;
+  alertsHorizontalReady=true;
+  while(alertsHorizontalPending.length){
+    const event=alertsHorizontalPending.shift();
+    alertsHorizontalFrame.contentWindow?.postMessage(event,location.origin);
+  }
+});
+function sendHorizontalAlert(event){
+  if(alertsHorizontalReady&&alertsHorizontalFrame.contentWindow){
+    alertsHorizontalFrame.contentWindow.postMessage(event,location.origin);
+    return;
+  }
+  if(alertsHorizontalPending.length>=100)alertsHorizontalPending.shift();
+  alertsHorizontalPending.push(event);
+}
+let superChatReady=false;
+const superChatPending=[];
+superChatFrame.addEventListener('load',()=>{
+  if(superChatFrame.dataset.active!=='1')return;
+  superChatReady=true;
+  while(superChatPending.length){
+    const message=superChatPending.shift();
+    superChatFrame.contentWindow?.postMessage({type:'grena-superchat',message},location.origin);
+  }
+});
+function sendSuperChat(message){
+  if(superChatReady&&superChatFrame.contentWindow){
+    superChatFrame.contentWindow.postMessage({type:'grena-superchat',message},location.origin);
+    return;
+  }
+  if(superChatPending.length>=80)superChatPending.shift();
+  superChatPending.push(message);
+}
 signalFrame.addEventListener('load',()=>{if(cfg.theme==='signal')signalFrame.contentWindow?.postMessage({type:'grena-multichat-settings',settings:cfg},location.origin)});
 
 const statusEl=document.getElementById('status');
@@ -449,17 +491,54 @@ async function load(){
     const r=await fetch(CHAT_HTTP+'/api/multichat-history?limit='+(cfg.maxMessages||6)+'&ts='+Date.now()+OBS_SUFFIX,{cache:'no-store'});
     if(r.ok){
       const d=await r.json();
-      for(const m of (d.messages||[])){
-        if(m?._historyId)seenHistory.add(m._historyId);
-        add(m);
-      }
+      for(const m of (d.messages||[]))add(m);
     }
   }catch{}
 }
 function applyStage(){
   const signal=cfg.theme==='signal';
-  stage.style.display=signal?'none':'flex';
+  const superChat=cfg.theme==='superchat';
+  const alertsHorizontal=cfg.theme==='alertas-horizontal';
+  stage.style.display=(signal||superChat||alertsHorizontal)?'none':'flex';
   signalFrame.style.display=signal?'block':'none';
+  superChatFrame.style.display=superChat?'block':'none';
+  alertsHorizontalFrame.style.display=alertsHorizontal?'block':'none';
+  if((superChat||alertsHorizontal)&&signalFrame.dataset.active==='1'){
+    signalFrame.dataset.active='0';
+    signalFrame.src='about:blank';
+  }
+  if(!superChat&&superChatFrame.dataset.active==='1'){
+    superChatFrame.dataset.active='0';
+    superChatReady=false;
+    superChatPending.length=0;
+    superChatFrame.contentWindow?.postMessage({type:'grena-superchat-clear'},location.origin);
+  }
+  if(!alertsHorizontal&&alertsHorizontalFrame.dataset.active==='1'){
+    alertsHorizontalFrame.dataset.active='0';
+    alertsHorizontalReady=false;
+    alertsHorizontalPending.length=0;
+    alertsHorizontalFrame.src='about:blank';
+  }
+  if(alertsHorizontal){
+    if(alertsHorizontalFrame.dataset.active!=='1'){
+      alertsHorizontalFrame.dataset.active='1';
+      const u=new URL('/alertas-horizontal-pro.html',location.origin);
+      u.searchParams.set('clean','1');
+      u.searchParams.set('pos','bc');
+      alertsHorizontalFrame.src=u.toString();
+    }
+    return;
+  }
+  if(superChat){
+    if(superChatFrame.dataset.active!=='1'){
+      superChatFrame.dataset.active='1';
+      const u=new URL('/superchat-pro-v3.html',location.origin);
+      u.searchParams.set('overlay','1');
+      if(OBS_ACCESS)u.searchParams.set('obs',OBS_ACCESS);
+      superChatFrame.src=u.toString();
+    }
+    return;
+  }
   if(signal){
     if(signalFrame.dataset.active!=='1'){
       signalFrame.dataset.active='1';
@@ -680,12 +759,95 @@ function timelineAnimateInserted(el){timelineAdded.push(el)}
 
 function add(d){
   if(cfg.theme==='signal')return;
-  if(!d||d.type!=='chat'||!['tiktok','twitch','kick','youtube','starvios'].includes(d.platform))return;
+  if(!d)return;
+  const platformKey=String(d.platform||d.alert?.platform||'').toLowerCase();
+  if(!['tiktok','twitch','kick','youtube','starvios'].includes(platformKey))return;
+  const isEventAlert=(cfg.theme==='superchat'||cfg.theme==='alertas-horizontal')&&d.type==='alert'&&d.alert&&typeof d.alert==='object';
+  if(d.type!=='chat'&&!isEventAlert)return;
   const enabled=Array.isArray(cfg.enabledPlatforms)?cfg.enabledPlatforms:['tiktok','twitch','kick','youtube'];
-  if(['tiktok','twitch','kick','youtube'].includes(d.platform)&&!enabled.includes(d.platform))return;
+  if(['tiktok','twitch','kick','youtube'].includes(platformKey)&&!enabled.includes(platformKey))return;
   if(d._historyId){
-    if(seenHistory.has(d._historyId)&&stage.querySelector(`[data-hid="${CSS.escape(d._historyId)}"]`))return;
+    if(seenHistory.has(d._historyId))return;
     seenHistory.add(d._historyId);
+  }
+  if(cfg.theme==='alertas-horizontal'){
+    if(!isEventAlert)return;
+    const source=d.alert;
+    const event=String(source.event||'').toLowerCase();
+    const superchatKind=source.giftKind==='superchat'||event==='superchat'||event==='supersticker';
+    let type=event;
+    let gift=String(source.giftName||source.gift||source.tier||source.plan||'Regalo');
+    let amount=Math.max(1,Number(source.count||source.amount||1)||1);
+    let diamonds=Math.max(0,Number(source.totalDiamonds||source.diamonds||0)||0);
+    if(superchatKind){
+      type='gift';
+      gift=String(source.displayAmount||'Super Chat');
+      amount=1;
+      diamonds=0;
+    }else if(event==='cheer'){
+      type='gift';
+      gift='Bits';
+      amount=Math.max(1,Number(source.bits||source.amount||source.count||1)||1);
+      diamonds=0;
+    }else if(event==='gift'){
+      amount=Math.max(1,Number(source.count||1)||1);
+    }else if(event==='raid'){
+      amount=Math.max(1,Number(source.viewers||source.amount||source.count||1)||1);
+    }else if(event==='like'){
+      amount=Math.max(1,Number(source.amount||source.count||source.likes||1)||1);
+    }else if(event==='sub'){
+      gift=String(source.tier||source.plan||source.membershipLevel||'Suscripción');
+    }
+    if(!['gift','follow','share','like','raid','sub'].includes(type))return;
+    sendHorizontalAlert({
+      type,
+      platform:platformKey,
+      user:source.name||source.nickname||source.user||'Usuario',
+      gift,
+      amount,
+      diamonds,
+      image:source.giftImage||source.giftPictureUrl||source.image||source.icon||'',
+      final:true
+    });
+    return;
+  }
+  if(cfg.theme==='superchat'){
+    const source=isEventAlert?d.alert:d;
+    const event=String(source.event||'').toLowerCase();
+    // A YouTube Super Chat with a written comment also arrives as a chat message.
+    // Keep the commented card once; only use the event fallback when it has no text.
+    if(isEventAlert&&source.giftKind==='superchat'&&String(source.message||'').trim())return;
+    const roles=[];
+    if(source.isBroadcaster||source.isOwner||source.isModerator||source.isMod)roles.push('mod');
+    if(source.isSubscriber||source.isSub||source.isMember||event==='sub')roles.push('sub');
+    const paid=!!source.isPaid||source.paidKind==='superchat';
+    const messageText=String(isEventAlert?(source.action||source.text||source.message||''):source.text|| (paid?'¡Gracias por tu Super Chat!':'')).trim();
+    if(!messageText)return;
+    const message={
+      platform:platformKey,
+      user:source.nickname||source.user||source.name||'Usuario',
+      text:messageText,
+      avatar:source.avatar?CHAT_HTTP+'/avatar?url='+encodeURIComponent(source.avatar)+OBS_SUFFIX:'',
+      role:roles
+    };
+    let amountLabel=String(source.displayAmount||'').trim();
+    const count=Math.max(1,Number(source.count||1)||1);
+    if(!amountLabel&&event==='gift'){
+      amountLabel=String(source.giftName||'Regalo');
+      if(count>1)amountLabel+=' ×'+count;
+      if(Number(source.totalDiamonds)>0)amountLabel+=' · '+Number(source.totalDiamonds).toLocaleString('es-DO')+' diamantes';
+      else if(Number(source.amount)>0)amountLabel+=' · '+Number(source.amount).toLocaleString('es-DO')+(source.currency?' '+String(source.currency):'');
+    }
+    if(!amountLabel&&event==='cheer'&&Number(source.bits)>0)amountLabel=Number(source.bits).toLocaleString('es-DO')+' bits';
+    if(!amountLabel&&Number(source.amount)>0)amountLabel=Number(source.amount).toLocaleString('es-DO')+(source.currency?' '+String(source.currency):'');
+    if(paid||event==='gift'||event==='cheer'||amountLabel){
+      if(amountLabel)message.amountLabel=amountLabel;
+      message.tier='epic';
+    }else if(roles.length){
+      message.tier='vip';
+    }
+    sendSuperChat(message);
+    return;
   }
   const el=document.createElement('div');
   if(d._historyId)el.dataset.hid=d._historyId;
