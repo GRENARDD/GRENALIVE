@@ -289,7 +289,8 @@ function sanitizeMultichatSettings(input,defaults){
     else if(typeof def==='boolean'){out[k]=typeof v==='boolean'?v:def}
     else if(k==='readability'){out[k]=['none','shadow','outline','both'].includes(v)?v:def}
     else if(k==='direction'){out[k]=v==='right'?'right':'left'}
-    else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal'].includes(v)?v:'clean'}
+    else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal','superchat'].includes(v)?v:'clean'}
+    else if(k==='enabledPlatforms'){out[k]=Array.isArray(v)?[...new Set(v.map(x=>String(x).toLowerCase()).filter(x=>['tiktok','twitch','kick','youtube'].includes(x)))]:['tiktok','twitch','kick','youtube']}
     else{out[k]=typeof v==='string'?v.slice(0,64):def}
   }
   return out;
@@ -307,7 +308,7 @@ async function hostIsPublic(hostname){
   try{const list=await dns.lookup(h,{all:true});return list.length>0&&list.every(a=>!isPrivateIp(a.address))}catch{return false}
 }
 
-const multichatDefaults = {iconSize:24,readability:'both',shadowStrength:70,direction:'left',edgeOffset:0,fontSize:16,nameSize:14,bubbleWidth:94,bubbleScale:100,padY:8,padX:13,avatarSize:36,gap:8,radius:17,opacity:78,maxMessages:6,duration:14,showAvatar:true,showPlatform:true,theme:'clean',showHandle:false,fadeAfter:5,signalFontSize:42};
+const multichatDefaults = {iconSize:24,readability:'both',shadowStrength:70,direction:'left',edgeOffset:0,fontSize:16,nameSize:14,bubbleWidth:94,bubbleScale:100,padY:8,padX:13,avatarSize:36,gap:8,radius:17,opacity:78,maxMessages:6,duration:14,showAvatar:true,showPlatform:true,theme:'clean',showHandle:false,fadeAfter:5,signalFontSize:42,enabledPlatforms:['tiktok','twitch','kick','youtube']};
 let multichatSettings = sanitizeMultichatSettings(await readJson(MULTICHAT_SETTINGS_FILE,{}),multichatDefaults);
 async function loadChatProfile(userId=''){
   activeProfileId=String(userId||'');

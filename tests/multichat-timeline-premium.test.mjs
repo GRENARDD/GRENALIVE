@@ -10,9 +10,9 @@ const chat=read('chat-server.mjs');
 
 test('Timeline Premium is selectable and persisted without changing default theme',()=>{
   assert.match(widgets,/<option value="timeline">✦ Timeline Premium/);
-  assert.match(widgets,/\['clean','blossom','comicpop','timeline','signal'\]\.includes\(v\.theme\)/);
-  assert.match(chat,/\['clean','blossom','comicpop','timeline','signal'\]\.includes\(v\)\?v:'clean'/);
-  assert.match(overlay,/\['clean','blossom','comicpop','timeline','signal'\]\.includes\(v\)\?v:'clean'/);
+  assert.match(widgets,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\.theme\)/);
+  assert.match(chat,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\)\?v:'clean'/);
+  assert.match(overlay,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\)\?v:'clean'/);
   assert.match(overlay,/showPlatform:true,theme:'clean'/);
   assert.match(overlay,/renderTimeline\(el,d,nickname\)/);
   assert.match(overlay,/previousTheme==='timeline'\|\|nextTheme==='timeline'/);
@@ -105,4 +105,31 @@ test('Timeline native Twitch emotes render as images without executing raw HTML'
   assert.equal(rail.children.length,3,'expected upper, lower and dot segments');
   assert.ok(body.children.some(x=>x.tag==='img'&&decodeURIComponent(x.src).includes('emoticons/v2/25')));
   assert.ok(body.children.some(x=>x.tag==='#text'&&x.value.includes('<script>')),'untrusted text remains a text node');
+});
+
+test('Super Chat editor and Signal inline scripts remain valid JavaScript',()=>{
+  for(const path of ['widget-compact.html','multichat-signal.html']){
+    const html=read(path);
+    const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+    assert.ok(scripts.length,`${path} contains an inline script`);
+    for(const script of scripts)assert.doesNotThrow(()=>new vm.Script(script),`${path} inline script parses`);
+  }
+});
+
+test('Super Chat theme and per-platform switches are available and persisted',()=>{
+  const compact=read('widget-compact.html');
+  const signal=read('multichat-signal.html');
+  assert.match(compact,/Super Chat · dorado/);
+  assert.match(compact,/\['superchat','Super Chat · dorado'\]/);
+  assert.match(widgets,/<option value="superchat">★ Super Chat · dorado<\/option>/);
+  assert.match(widgets,/mcPlatformTikTok/);
+  assert.match(widgets,/mcPlatformTwitch/);
+  assert.match(widgets,/mcPlatformKick/);
+  assert.match(widgets,/mcPlatformYouTube/);
+  assert.match(compact,/data-chat-platform/);
+  assert.match(compact,/enabledPlatforms:\[\.\.\.document\.querySelectorAll\('\[data-chat-platform\]:checked'\)\]/);
+  assert.match(overlay,/msg\.theme-superchat/);
+  assert.match(overlay,/!enabled\.includes\(d\.platform\)/);
+  assert.match(signal,/signalEnabledPlatforms\.includes\(sourcePlatform\)/);
+  assert.match(chat,/enabledPlatforms:\['tiktok','twitch','kick','youtube'\]/);
 });

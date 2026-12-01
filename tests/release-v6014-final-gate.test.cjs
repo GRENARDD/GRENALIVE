@@ -13,7 +13,7 @@ test('6.0.14 stable release includes TikTok follower fallback and gated Windows 
   const build = read('.github/workflows/grena-desktop-from-kit.yml');
   const release = read('.github/workflows/grena-release-v6013.yml');
 
-  assert.equal(pkg.version, '6.0.14');
+  assert.match(pkg.version, /^6\.0\.14(?:-rc\.1)?$/, 'package must be stable 6.0.14 or the isolated PR preview 6.0.14-rc.1');
   assert.match(chat, /if\(platform === 'tiktok'\) return m\.isFollower !== false/);
   assert.match(build, /Verify official GREÑA Live 6\.0\.14 version on main/);
   assert.match(build, /Verify installed upgrade from GREÑA 6\.0\.13 to 6\.0\.14 preserves user data/);

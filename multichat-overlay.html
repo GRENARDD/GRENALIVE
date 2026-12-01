@@ -292,6 +292,16 @@
 .msg.theme-comicpop .style-message{color:#171717;background:#fff;padding:9px 12px;border-radius:5px 5px 10px 10px;border:2px solid #181818;box-shadow:3px 3px 0 #000;text-shadow:none}
 
 
+/* Super Chat · tarjetas premium doradas, independientes del resto de estilos */
+.msg.theme-superchat{display:flex!important;align-items:flex-start;gap:10px!important;width:max-content;max-width:var(--clean-max-width,94%);padding:9px 13px!important;border:1px solid rgba(231,184,91,.82)!important;border-left:4px solid #f3c66d!important;border-radius:13px!important;background:linear-gradient(135deg,rgba(38,27,12,.96),rgba(12,10,8,.94))!important;box-shadow:0 5px 22px rgba(0,0,0,.58),inset 0 0 0 1px rgba(255,224,157,.12)!important;color:#fff!important}
+.msg.theme-superchat::before,.msg.theme-superchat::after{display:none!important}
+.msg.theme-superchat .avatar,.msg.theme-superchat .fallback{border:1px solid #e8bd68!important;box-shadow:0 0 12px rgba(224,177,82,.25)}
+.msg.theme-superchat .body{min-width:0;flex:1}
+.msg.theme-superchat .top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.msg.theme-superchat .platform{color:#f3c66d!important;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.msg.theme-superchat .name{color:#ffe2a3!important;font-weight:900}
+.msg.theme-superchat .text{color:#fff!important;overflow-wrap:anywhere;white-space:pre-wrap}
+
 /* Timeline Premium 2.0 · diseño aprobado: segmentos y estrellas integrados con el chat actual */
 .msg.theme-timeline,.msg.theme-timeline.tiktok,.msg.theme-timeline.twitch,
 .msg.theme-timeline.kick,.msg.theme-timeline.youtube,.msg.theme-timeline.starvios{
@@ -394,7 +404,7 @@ const CHAT_WS=(CHAT_DIRECT?`ws://${CHAT_HOST}:8788/ws`:`${location.protocol==='h
 const defaults={iconSize:24,readability:'both',shadowStrength:70,
   direction:'left',edgeOffset:0,fontSize:16,nameSize:14,bubbleWidth:94,bubbleScale:100,padY:8,padX:13,
   avatarSize:36,gap:8,radius:17,opacity:78,maxMessages:6,duration:14,showAvatar:true,
-  showPlatform:true,theme:'clean',showHandle:false,fadeAfter:5,signalFontSize:42
+  showPlatform:true,theme:'clean',showHandle:false,fadeAfter:5,signalFontSize:42,enabledPlatforms:['tiktok','twitch','kick','youtube']
 };
 const CFG_RANGES={iconSize:[16,40],shadowStrength:[0,100],edgeOffset:[0,80],fontSize:[8,96],nameSize:[8,64],bubbleWidth:[10,100],bubbleScale:[30,200],padY:[0,60],padX:[0,80],avatarSize:[12,120],gap:[0,80],radius:[0,80],opacity:[0,100],maxMessages:[1,30],duration:[1,120],fadeAfter:[0,120],signalFontSize:[18,120]};
 function sanitizeCfg(src){
@@ -405,7 +415,8 @@ function sanitizeCfg(src){
     else if(typeof def==='boolean'){out[k]=typeof v==='boolean'?v:def}
     else if(k==='readability'){out[k]=['none','shadow','outline','both'].includes(v)?v:def}
     else if(k==='direction'){out[k]=v==='right'?'right':'left'}
-    else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal'].includes(v)?v:'clean'}
+    else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal','superchat'].includes(v)?v:'clean'}
+    else if(k==='enabledPlatforms'){out[k]=Array.isArray(v)?[...new Set(v.map(x=>String(x).toLowerCase()).filter(x=>['tiktok','twitch','kick','youtube'].includes(x)))]:['tiktok','twitch','kick','youtube']}
     else{out[k]=def}
   }
   return out;
@@ -670,6 +681,8 @@ function timelineAnimateInserted(el){timelineAdded.push(el)}
 function add(d){
   if(cfg.theme==='signal')return;
   if(!d||d.type!=='chat'||!['tiktok','twitch','kick','youtube','starvios'].includes(d.platform))return;
+  const enabled=Array.isArray(cfg.enabledPlatforms)?cfg.enabledPlatforms:['tiktok','twitch','kick','youtube'];
+  if(['tiktok','twitch','kick','youtube'].includes(d.platform)&&!enabled.includes(d.platform))return;
   if(d._historyId){
     if(seenHistory.has(d._historyId)&&stage.querySelector(`[data-hid="${CSS.escape(d._historyId)}"]`))return;
     seenHistory.add(d._historyId);
