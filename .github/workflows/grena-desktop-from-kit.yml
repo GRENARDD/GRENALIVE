@@ -70,6 +70,8 @@ on:
       - 'tests/grena-v602-community-ticker.test.cjs'
       - 'tests/release-v6014-final-gate.test.cjs'
       - 'tests/release-v6015-final-gate.test.cjs'
+      - 'tests/fish-settings-and-admin.test.cjs'
+      - 'tests/fish-progressive-updates-v513.test.mjs'
       - 'grena-admin-v4.css'
       - 'assets/grena-fullscreen-gift-obs.html'
       - 'assets/grena-premium-catalog-obs.html'
