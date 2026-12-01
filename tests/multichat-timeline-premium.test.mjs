@@ -107,6 +107,15 @@ test('Timeline native Twitch emotes render as images without executing raw HTML'
   assert.ok(body.children.some(x=>x.tag==='#text'&&x.value.includes('<script>')),'untrusted text remains a text node');
 });
 
+test('Super Chat editor and Signal inline scripts remain valid JavaScript',()=>{
+  for(const path of ['widget-compact.html','multichat-signal.html']){
+    const html=read(path);
+    const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+    assert.ok(scripts.length,`${path} contains an inline script`);
+    for(const script of scripts)assert.doesNotThrow(()=>new vm.Script(script),`${path} inline script parses`);
+  }
+});
+
 test('Super Chat theme and per-platform switches are available and persisted',()=>{
   const compact=read('widget-compact.html');
   const signal=read('multichat-signal.html');
