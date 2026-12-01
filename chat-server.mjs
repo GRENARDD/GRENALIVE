@@ -1272,7 +1272,10 @@ function consumeKickRealtimeFrame(payload){
     }
 
     if(/ChatMessage(?:Sent)?Event$/i.test(name)||name==='chat.message.sent'||dataType==='message'||dataType==='chat_message'){
-      const m=normalizeKickChatPayload(d);if(m){kickBrowserChatReady=true;void deliverKickChat(m,origin);handled=true}continue;
+      const m=normalizeKickChatPayload(d);
+      if(m){kickBrowserChatReady=true;void deliverKickChat(m,origin);handled=true}
+      else console.warn('[KICK CHAT] evento recibido pero no se pudo normalizar',JSON.stringify({event:name,dataKeys:Object.keys(d||{}),senderKeys:Object.keys(d?.sender||d?.user||{})}));
+      continue;
     }
 
     if(/GiftedSubscriptionsEvent$/i.test(name)||name==='channel.subscription.gifts'||dataType==='gifted_subscriptions'){
@@ -2697,7 +2700,8 @@ async function connectTwitch(input) {
   client.on(
     'disconnected',
     reason => {
-      if(twitchClient===client){twitchClient=null;currentTwitchChannel='';}
+      // tmi.js reconecta automáticamente: conservar la referencia del cliente y el canal
+      // para que disconnectTwitch pueda cerrarlo y el evento connected reactive el estado.
       // Un fallo de IRC no significa que el directo terminó. Helix es la fuente
       // del contador; no sobrescribirlo con cero al reconectar el chat.
       bridgeStatus('twitch',false,`${channel} · chat desconectado`,channel);
