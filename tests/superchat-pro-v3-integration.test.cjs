@@ -37,6 +37,8 @@ test('Super Chat PRO preserves its source OBS design and delegates speech to GRE
   assert.match(overlay, /message\.amountLabel=amountLabel/);
   assert.match(settings, /option value="superchat">★ Super Chat · dorado/);
   assert.match(server, /'\/superchat-pro-v3\.html'/);
+  assert.match(server, /function broadcastChat\(payload\)/);
+  assert.match(server, /broadcastChat\(\{type:'alert',alert:a\}\)/);
   for (const file of ['multichat-overlay.html','superchat-pro-v3.html']) {
     const html = read(file);
     const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match => match[1]).filter(code => code.trim());
