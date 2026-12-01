@@ -525,6 +525,7 @@ function applyStage(){
       const u=new URL('/alertas-horizontal-pro.html',location.origin);
       u.searchParams.set('clean','1');
       u.searchParams.set('pos','bc');
+      if(OBS_ACCESS)u.searchParams.set('obs',OBS_ACCESS);
       alertsHorizontalFrame.src=u.toString();
     }
     return;
