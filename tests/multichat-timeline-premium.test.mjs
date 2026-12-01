@@ -10,9 +10,9 @@ const chat=read('chat-server.mjs');
 
 test('Timeline Premium is selectable and persisted without changing default theme',()=>{
   assert.match(widgets,/<option value="timeline">✦ Timeline Premium/);
-  assert.match(widgets,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\.theme\)/);
-  assert.match(chat,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\)\?v:'clean'/);
-  assert.match(overlay,/\['clean','blossom','comicpop','timeline','signal','superchat'\]\.includes\(v\)\?v:'clean'/);
+  assert.match(widgets,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\.theme\)/);
+  assert.match(chat,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\)\?v:'clean'/);
+  assert.match(overlay,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\)\?v:'clean'/);
   assert.match(overlay,/showPlatform:true,theme:'clean'/);
   assert.match(overlay,/renderTimeline\(el,d,nickname\)/);
   assert.match(overlay,/previousTheme==='timeline'\|\|nextTheme==='timeline'/);
