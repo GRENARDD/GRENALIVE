@@ -29,7 +29,12 @@ test('Super Chat PRO preserves its source OBS design and delegates speech to GRE
   assert.match(overlay, /type:'grena-superchat',message/);
   assert.match(overlay, /if\(cfg\.theme==='superchat'\)/);
   assert.match(overlay, /d\.isPaid\|\|d\.paidKind==='superchat'/);
-  assert.match(overlay, /message\.amountLabel=String\(d\.displayAmount\)/);
+  assert.match(overlay, /d\.type==='alert'&&d\.alert/);
+  assert.match(overlay, /source\.action\|\|source\.text\|\|source\.message/);
+  assert.match(overlay, /event==='gift'/);
+  assert.match(overlay, /event==='cheer'/);
+  assert.match(overlay, /event==='sub'/);
+  assert.match(overlay, /message\.amountLabel=amountLabel/);
   assert.match(settings, /option value="superchat">★ Super Chat · dorado/);
   assert.match(server, /'\/superchat-pro-v3\.html'/);
   for (const file of ['multichat-overlay.html','superchat-pro-v3.html']) {
