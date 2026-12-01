@@ -129,7 +129,7 @@ test('Super Chat theme and per-platform switches are available and persisted',()
   assert.match(compact,/data-chat-platform/);
   assert.match(compact,/enabledPlatforms:\[\.\.\.document\.querySelectorAll\('\[data-chat-platform\]:checked'\)\]/);
   assert.match(overlay,/msg\.theme-superchat/);
-  assert.match(overlay,/!enabled\.includes\(d\.platform\)/);
+  assert.match(overlay,/!enabled\.includes\(platformKey\)/);
   assert.match(signal,/signalEnabledPlatforms\.includes\(sourcePlatform\)/);
   assert.match(chat,/enabledPlatforms:\['tiktok','twitch','kick','youtube'\]/);
 });
