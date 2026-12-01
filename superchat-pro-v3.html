@@ -391,9 +391,13 @@ window.GrenaSuperChat={
   setPlatform(p,on){if(p in enabled){enabled[p]=!!on;save();renderToggles()}},
   getPlatforms(){return Object.assign({},enabled)},
   setConfig(o){Object.assign(cfg,o||{});save();applyLook();syncPanel()},
-  clear(){queue.length=0}
+  clear(){queue.length=0;stage.replaceChildren()}
 };
-addEventListener("message",e=>{if(e.data&&e.data.type==="grena-superchat")push(e.data.message)});
+addEventListener("message",e=>{
+  if(e.source!==parent||e.origin!==location.origin)return;
+  if(e.data?.type==="grena-superchat")push(e.data.message);
+  if(e.data?.type==="grena-superchat-clear")window.GrenaSuperChat.clear();
+});
 
 /* ---------- Pruebas ---------- */
 const DEMO={
