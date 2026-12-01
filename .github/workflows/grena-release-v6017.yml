@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      VERSION: '6.0.16'
+      VERSION: '6.0.17'
       TESTED_RUN: ${{ github.event.workflow_run.id }}
       TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
@@ -49,12 +49,12 @@ jobs:
             echo 'v6.0.17 ya existe. No sobrescribir una versión oficial.'
             exit 1
           fi
-      - name: Verify exact GREÑA Live 6.0.16 Premium V4 reference and adapter
+      - name: Verify exact GREÑA Live 6.0.17 Premium V4 reference and adapter
         if: steps.existing_release.outputs.already_exists != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          node -e "const p=require('./package.json');if(p.version!=='6.0.16')process.exit(1)"
+          node -e "const p=require('./package.json');if(p.version!=='6.0.17')process.exit(1)"
           test -s index.html
           test -s chat.html
           test -s chat-en-contexto.html
@@ -100,19 +100,19 @@ jobs:
             sleep 10
           done
           test "$ready" = true || { echo "Rooms API is not deployed or not protected; refusing v6.0.17 stable release."; exit 1; }
-      - name: Download and verify compiled 6.0.16 Windows installer
+      - name: Download and verify compiled 6.0.17 Windows installer
         if: steps.existing_release.outputs.already_exists != 'true'
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist-release
           gh run download "$TESTED_RUN" --repo "$GITHUB_REPOSITORY" --name GRENA-LIVE-Installer-Windows-v6.0.17 --dir dist-release
-          mapfile -t installers < <(find dist-release -maxdepth 2 -type f -iname '*6.0.16.exe' -size +60000k)
-          test "${#installers[@]}" -eq 1 || { echo "Se esperaba exactamente un instalador estable 6.0.16 (encontrados: ${#installers[@]})"; exit 1; }
+          mapfile -t installers < <(find dist-release -maxdepth 2 -type f -iname '*6.0.17.exe' -size +60000k)
+          test "${#installers[@]}" -eq 1 || { echo "Se esperaba exactamente un instalador estable 6.0.17 (encontrados: ${#installers[@]})"; exit 1; }
           installer="${installers[0]}"
           test -s "$installer"
-          mv "$installer" dist-release/GRENA.LIVE.Setup.6.0.16.exe
-          exe='GRENA.LIVE.Setup.6.0.16.exe'
+          mv "$installer" dist-release/GRENA.LIVE.Setup.6.0.17.exe
+          exe='GRENA.LIVE.Setup.6.0.17.exe'
           size="$(stat -c '%s' "dist-release/$exe")"
           hash="$(openssl dgst -sha512 -binary "dist-release/$exe" | base64 -w0)"
           test "${#hash}" -ge 70
@@ -139,9 +139,9 @@ jobs:
 
           VALIDACIÓN:
           - Publicación condicionada a GitHub Actions en Windows, suite Node y pruebas de empaquetado.
-          - Verificación de actualización real de 6.0.17 a 6.0.16 conservando datos y configuración local.
+          - Verificación de actualización real de 6.0.17 a 6.0.17 conservando datos y configuración local.
           - El filtro de seguidores debe confirmarse también en un TikTok LIVE real, porque los metadatos disponibles dependen de los eventos que entregue TikTok.
           - Puede aparecer SmartScreen si el instalador no tiene firma de editor reconocida.
           EOF
-          gh release create "v$VERSION" dist-release/GRENA.LIVE.Setup.6.0.16.exe dist-release/latest.yml dist-release/SHA256SUMS.txt \
+          gh release create "v$VERSION" dist-release/GRENA.LIVE.Setup.6.0.17.exe dist-release/latest.yml dist-release/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$TESTED_SHA" --title "GREÑA Live Desktop v$VERSION" --notes-file release-notes.md
