@@ -146,5 +146,5 @@ test('Twitch chat no longer waits for a user avatar, Kick fallback dedupe is sho
   assert.doesNotMatch(server,/await twitchChatUserMeta\(userId\)/);
   assert.match(server,/void twitchChatUserMeta\(userId\)/);
   assert.doesNotMatch(server,/if \(self\) \{\s*return;/);
-  assert.match(server,/sameText&&now-sameText\.at<1500/);
+  assert.match(server,/sameText&&now-sameText\.at<500&&sameText\.origin!==origin/);
 });

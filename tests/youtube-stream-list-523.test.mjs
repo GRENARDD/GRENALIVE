@@ -52,9 +52,13 @@ test('continuous streams preserve independent message IDs, suppress historic pay
  assert.equal(reader.nextPageToken,'cursor3');
  await reader.stop();
 });
-test('REST fallback observes quota and never polls faster than 30 seconds',()=>{
+test('REST fallback respects YouTube pollingIntervalMillis and quota backoff',()=>{
  const src=file('youtube-live.mjs');
- assert.match(src,/Math\.max\(30000,Number\(data\.pollingIntervalMillis\)\|\|45000\)/);
+ // YouTube controls the normal REST polling cadence; retain a 1s safety floor.
+ assert.match(src,/Math\.max\(1000,Number\(data\.pollingIntervalMillis\)\|\|5000\)/);
+ assert.match(src,/schedulePoll\(delay\)/);
+ assert.match(src,/Math\.max\(1000,delay\)/);
+ // Quota failures must back off for at least five minutes and must not add REST polling.
  assert.match(src,/if\(isQuota\)\{/);
  assert.match(src,/Math\.min\(900000,Math\.max\(300000,/);
  assert.match(src,/this\.scheduleStream\(this\.backoff\)/);

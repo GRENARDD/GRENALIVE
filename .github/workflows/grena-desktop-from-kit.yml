@@ -96,7 +96,8 @@ on:
       - '.github/workflows/grena-release-v6013.yml'
       - '.github/workflows/grena-release-v6014.yml'
       - '.github/workflows/grena-release-v6015.yml'
-      - 'desktop-build/verify-upgrade-6015-to-6016.ps1'
+      - '.github/workflows/grena-release-v6017.yml'
+      - 'desktop-build/verify-upgrade-6016-to-6017.ps1'
   push:
     branches:
       - main
@@ -105,7 +106,7 @@ on:
       - 'grena-v4-live.js'
       - 'youtube-live.mjs'
       - 'tests/youtube-chat-viewers-recovery.test.mjs'
-      - 'desktop-build/verify-upgrade-6015-to-6016.ps1'
+      - 'desktop-build/verify-upgrade-6016-to-6017.ps1'
       - '.github/workflows/grena-release-v6012.yml'
       - GRENA_LIVE_Desktop_v5_Kit.zip
       - 'server.mjs'
@@ -175,7 +176,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $script = Join-Path (Get-Location) 'desktop-build/verify-upgrade-6015-to-6016.ps1'
+          $script = Join-Path (Get-Location) 'desktop-build/verify-upgrade-6016-to-6017.ps1'
           $tokens = $null
           $errors = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$errors)
@@ -183,7 +184,7 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             throw 'El script de actualización contiene errores de sintaxis PowerShell. No compilar instalador.'
           }
-          Write-Host 'OK: script de upgrade v6.0.15 -> v6.0.16 sin errores de sintaxis.'
+          Write-Host 'OK: script de upgrade v6.0.16 -> v6.0.17 sin errores de sintaxis.'
       - name: Verify and apply GREÑA Desktop integration
         shell: pwsh
         run: |
@@ -272,14 +273,14 @@ jobs:
             node --check $path
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Set distinct 6.0.16 release-candidate version for preview installer
+      - name: Set distinct 6.0.17 release-candidate version for preview installer
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          $pkg.version = "6.0.16-rc.1"
+          $pkg.version = "6.0.17-rc.1"
           $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
-          Write-Host "Instalador de prueba: 6.0.16-rc.1, no publicar en GitHub Releases"
+          Write-Host "Instalador de prueba: 6.0.17-rc.1, no publicar en GitHub Releases"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Repair and verify Electron updater runtime dependencies
@@ -299,14 +300,14 @@ jobs:
         run: |
           node --test tests/voice-http-fallback.test.mjs tests/obs-mascot-alpha-hardening.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify official GREÑA Live 6.0.16 version on main (never on pull requests)
+      - name: Verify official GREÑA Live 6.0.17 version on main (never on pull requests)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          if ($pkg.version -ne "6.0.16") { throw "Versión base inesperada; se cancela publicación estable." }
-          Write-Host "Versión oficial verificada: 6.0.16"
+          if ($pkg.version -ne "6.0.17") { throw "Versión base inesperada; se cancela publicación estable." }
+          Write-Host "Versión oficial verificada: 6.0.17"
       - name: Generate and verify GOLD GREÑA G icon for Windows
         shell: pwsh
         run: |
@@ -516,13 +517,13 @@ jobs:
       - name: Smoke test compiled Windows backend
         shell: pwsh
         run: ./desktop-build/smoke.ps1
-      - name: Verify installed upgrade from GREÑA 6.0.15 to 6.0.16 preserves user data
+      - name: Verify installed upgrade from GREÑA 6.0.16 to 6.0.17 preserves user data
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
-        run: ./desktop-build/verify-upgrade-6015-to-6016.ps1
+        run: ./desktop-build/verify-upgrade-6016-to-6017.ps1
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.16-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.16' }}
+          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.17-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.17' }}
           path: dist/*.exe
           if-no-files-found: error

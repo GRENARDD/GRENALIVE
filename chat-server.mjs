@@ -1117,49 +1117,60 @@ async function disconnectKick() {
 
 function normalizeKickChatPayload(raw){
   let root=raw;
-  try{ if(typeof root==='string') root=JSON.parse(root) }catch{}
-  // Pusher/Kick suele envolver el mensaje dentro de "data" como JSON serializado.
-  for(let i=0;i<4;i++){
-    if(root && typeof root==='object' && typeof root.data==='string'){
+  // Pusher y los webhooks pueden serializar data más de una vez.
+  for(let i=0;i<5;i++){
+    if(typeof root==='string'){
+      try{root=JSON.parse(root)}catch{break}
+      continue;
+    }
+    if(root&&typeof root==='object'&&typeof root.data==='string'){
       try{root={...root,data:JSON.parse(root.data)}}catch{break}
-    } else break;
+      continue;
+    }
+    break;
   }
   const candidates=[];
-  const walk=(v,depth=0)=>{
-    if(!v||depth>6)return;
-    if(Array.isArray(v)){for(const x of v)walk(x,depth+1);return}
-    if(typeof v!=='object')return;
-    candidates.push(v);
-    for(const x of Object.values(v)) if(x&&typeof x==='object') walk(x,depth+1);
+  const visited=new Set();
+  const walk=(value,depth=0)=>{
+    if(!value||typeof value!=='object'||depth>8||visited.has(value))return;
+    visited.add(value);
+    if(Array.isArray(value)){for(const item of value)walk(item,depth+1);return}
+    candidates.push(value);
+    for(const child of Object.values(value))if(child&&typeof child==='object')walk(child,depth+1);
   };
   walk(root);
   for(const o of candidates){
-    const sender=o.sender||o.user||o.author||o.identity||{};
-    const content=o.content??o.message??o.text??o.body;
-    const username=sender.username||sender.name||sender.slug||sender.channel_slug||o.username||o.user_name;
-    if(typeof content==='string' && content.trim() && username){
-      const roleText=JSON.stringify([sender.badges,sender.identity,o.badges,o.identity,o.sender_identity]||[]).toLowerCase();
+    const sender=o.sender||o.user||o.author||o.identity||o.from||{};
+    const senderObject=sender&&typeof sender==='object'?sender:{};
+    const senderUser=senderObject.user||senderObject.account||senderObject.profile||{};
+    const identity=senderObject.identity||o.identity||{};
+    const senderName=typeof sender==='string'?sender:'';
+    const contentValue=o.content??o.message_text??o.message??o.text??o.body;
+    const content=typeof contentValue==='string'?contentValue:
+      (contentValue&&typeof contentValue==='object'
+        ?(contentValue.content??contentValue.text??contentValue.message??''):'');
+    const username=senderObject.username||senderObject.name||senderObject.slug||senderObject.channel_slug||
+      senderUser.username||senderUser.name||senderUser.slug||
+      identity.username||senderName||o.username||o.user_name||o.sender_username||o.author_name;
+    if(typeof content==='string'&&content.trim()&&username){
+      const badges=[sender.badges,identity.badges,identity,o.badges,o.sender_identity,senderUser.badges];
+      let roleText='';try{roleText=JSON.stringify(badges).toLowerCase()}catch{}
+      const avatar=findUrl(
+        senderObject.profile_picture,senderObject.profile_picture_url,senderObject.profilePicture,
+        senderObject.profilePic,senderObject.avatar,senderObject.avatar_url,senderObject.avatarUrl,
+        senderUser.profile_picture,senderUser.profile_picture_url,senderUser.avatar,
+        o.profile_picture,o.profile_picture_url,o.avatar,o.avatar_url
+      );
       return {
-        user:String(username),
-        nickname:String(sender.username||sender.name||username),
+        user:String(username).trim(),
+        nickname:String(senderObject.displayname||senderObject.display_name||senderObject.username||senderObject.name||senderName||username).trim(),
         text:content.trim(),
-        avatar:findUrl(
-          sender.profile_picture,
-          sender.profile_picture_url,
-          sender.profilePicture,
-          sender.profilePic,
-          sender.avatar,
-          sender.avatar_url,
-          sender.avatarUrl,
-          o.profile_picture,
-          o.profile_picture_url,
-          o.avatar,
-          o.avatar_url
-        ),
-        userId:String(sender.user_id||sender.userId||sender.id||o.user_id||o.userId||o.sender_id||''),
-        messageId:String(o.message_id||o.id||root?.message_id||root?.id||''),
+        avatar,
+        userId:String(senderObject.user_id||senderObject.userId||senderObject.id||senderUser.id||
+          o.user_id||o.userId||o.sender_id||o.author_id||''),
+        messageId:String(o.message_id||o.messageId||o.id||root?.message_id||root?.id||''),
         isSubscriber:/subscriber|subscription|subscribed|founder/.test(roleText),
-        isModerator:/moderator|\"mod\"/.test(roleText),
+        isModerator:/moderator|["']mod["']/.test(roleText),
         isBroadcaster:/broadcaster|channel_owner|owner/.test(roleText)
       };
     }
@@ -1178,12 +1189,12 @@ async function deliverKickChat(msg){
   const userKey=String(msg.user).trim().toLowerCase();
   const contentKey=`text:${userKey}|${String(msg.text).trim()}`;
   const messageId=String(msg.messageId||'').trim();
-  const idKey=messageId?`id:${messageId}|${contentKey}`:'';
+  const idKey=messageId?`id:${messageId}`:'';
   const now=Date.now();
   const sameId=idKey?kickSeenMessages.get(idKey):null;
   const sameText=kickSeenMessages.get(contentKey);
   if((sameId&&now-sameId.at<120000)||
-     (sameText&&now-sameText.at<1500&&sameText.origin!==origin&&(!messageId||!sameText.id||sameText.id===messageId)))return false;
+     (sameText&&now-sameText.at<500&&sameText.origin!==origin&&(!messageId||!sameText.id||sameText.id===messageId)))return false;
   const record={at:now,id:messageId,origin};
   kickSeenMessages.set(contentKey,record);
   if(idKey)kickSeenMessages.set(idKey,record);
@@ -1210,6 +1221,7 @@ async function deliverKickChat(msg){
     lastSeen:now
   });
   kickLastChatAt=Date.now();
+  console.log('[KICK CHAT]',msg.user,'|',String(msg.text).slice(0,180),'| origen:',origin);
   broadcastPlatform('kick',{
     type:'chat',
     user:msg.user,
@@ -1262,7 +1274,10 @@ function consumeKickRealtimeFrame(payload){
     }
 
     if(/ChatMessage(?:Sent)?Event$/i.test(name)||name==='chat.message.sent'||dataType==='message'||dataType==='chat_message'){
-      const m=normalizeKickChatPayload(d);if(m){kickBrowserChatReady=true;void deliverKickChat(m,origin);handled=true}continue;
+      const m=normalizeKickChatPayload(d);
+      if(m){kickBrowserChatReady=true;void deliverKickChat(m,origin);handled=true}
+      else console.warn('[KICK CHAT] evento recibido pero no se pudo normalizar',JSON.stringify({event:name,dataKeys:Object.keys(d||{}),senderKeys:Object.keys(d?.sender||d?.user||{})}));
+      continue;
     }
 
     if(/GiftedSubscriptionsEvent$/i.test(name)||name==='channel.subscription.gifts'||dataType==='gifted_subscriptions'){
@@ -2687,7 +2702,8 @@ async function connectTwitch(input) {
   client.on(
     'disconnected',
     reason => {
-      if(twitchClient===client){twitchClient=null;currentTwitchChannel='';}
+      // tmi.js reconecta automáticamente: conservar la referencia del cliente y el canal
+      // para que disconnectTwitch pueda cerrarlo y el evento connected reactive el estado.
       // Un fallo de IRC no significa que el directo terminó. Helix es la fuente
       // del contador; no sobrescribirlo con cero al reconectar el chat.
       bridgeStatus('twitch',false,`${channel} · chat desconectado`,channel);

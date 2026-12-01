@@ -180,7 +180,7 @@ export class YouTubeLiveReader {
   schedulePoll(delay){
     if(!this.running)return;
     clearTimeout(this.timer);
-    this.timer=setTimeout(()=>{this.timer=null;void this.poll()},Math.max(30000,delay));
+    this.timer=setTimeout(()=>{this.timer=null;void this.poll()},Math.max(1000,delay));
   }
   async poll(){
     if(!this.running||!this.chatId)return;
@@ -192,7 +192,7 @@ export class YouTubeLiveReader {
       });
       if(!this.running)return;
       this.pollCount+=1;this.consumeBatch(data);
-      interval=Math.max(30000,Number(data.pollingIntervalMillis)||45000);
+      interval=Math.max(1000,Number(data.pollingIntervalMillis)||5000);
     }catch(e){
       if(!this.running)return;
       const msg=String(e.message||e);
