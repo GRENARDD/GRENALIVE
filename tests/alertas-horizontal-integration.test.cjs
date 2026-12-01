@@ -15,7 +15,7 @@ test('Alertas Horizontal retains the uploaded HTML, CSS, built-in sounds and per
   assert.equal(createHash('sha256').update(css).digest('hex'), '581f01bffcff7e10b15f52b8e37ec3ee716db20c69df6095f0b14abfd8315b0d', 'uploaded CSS must remain unchanged');
   assert.match(html, /const SND = \{/);
   assert.match(html, /function chime\(type, tier\)/);
-  assert.match(html, /new AudioContext\(/);
+  assert.match(html, /new \(window\.AudioContext\|\|window\.webkitAudioContext\)\(\)/);
   assert.match(html, /localStorage\.setItem\(KEY, JSON\.stringify\(g\)\)/);
   assert.match(html, /Restaurar el último evento al recargar/);
   assert.match(html, /clearTimeout\(busy\); busy = setTimeout\(\(\) => show\(g\), 360\)/);
