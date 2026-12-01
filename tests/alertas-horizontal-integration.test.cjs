@@ -35,6 +35,8 @@ test('Horizontal alert bridge maps all GREÑA platform events to the source even
   assert.match(overlay, /final:true/);
   assert.match(overlay, /alertsHorizontalPending\.length>=100/);
   assert.match(overlay, /u\.searchParams\.set\('clean','1'\)/);
+  assert.match(overlay, /if\(OBS_ACCESS\)u\.searchParams\.set\('obs',OBS_ACCESS\)/);
+  assert.match(overlay, /alertsHorizontalFrame\.style\.display=alertsHorizontal\?'block':'none'/);
   const html = read('multichat-overlay.html');
   const script = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(x=>x.trim());
   for (const code of script) new vm.Script(code,{filename:'multichat-overlay.html'});
