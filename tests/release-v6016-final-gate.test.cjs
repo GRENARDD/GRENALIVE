@@ -12,6 +12,7 @@ test('6.0.16 release is gated on the original OBS Super Chat widget and voice-fr
   const release = read('.github/workflows/grena-release-v6015.yml');
   const upgrade = read('desktop-build/verify-upgrade-6015-to-6016.ps1');
   const widget = read('superchat-pro-v3.html');
+  const horizontal = read('alertas-horizontal-pro.html');
   const overlay = read('multichat-overlay.html');
   assert.ok(['6.0.16','6.0.16-rc.1'].includes(pkg.version));
   assert.ok(build.includes('Verify official GREÑA Live 6.0.16 version on main'));
@@ -23,4 +24,6 @@ test('6.0.16 release is gated on the original OBS Super Chat widget and voice-fr
   assert.ok(widget.includes('.t-epic'));
   assert.ok(!/speechSynthesis|SpeechSynthesisUtterance/.test(widget));
   assert.ok(overlay.includes('superchat-pro-v3.html'));
+  assert.ok(overlay.includes('alertas-horizontal-pro.html'));
+  assert.ok(horizontal.includes('const SND = {'));
 });
