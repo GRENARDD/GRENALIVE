@@ -139,6 +139,18 @@ async function init(){
  if(type==='topEnVivo'){
   preview.style.pointerEvents='auto';
   preview.style.background='transparent';
+  const holder=preview.parentElement;
+  holder.style.height='360px';holder.style.minHeight='360px';
+  preview.style.position='absolute';preview.style.width='480px';preview.style.height='480px';
+  preview.style.maxWidth='none';preview.style.maxHeight='none';preview.style.transformOrigin='top left';
+  const fitTopPreview=()=>{
+   const scale=Math.min(holder.clientWidth/480,holder.clientHeight/480);
+   if(!(scale>0))return;
+   preview.style.transform='scale('+scale+')';
+   preview.style.left=Math.max(0,(holder.clientWidth-480*scale)/2)+'px';
+   preview.style.top=Math.max(0,(holder.clientHeight-480*scale)/2)+'px';
+  };
+  new ResizeObserver(fitTopPreview).observe(holder);fitTopPreview();
   $('help').textContent='Vista previa interactiva. Pulsa el engranaje dentro del widget o la tecla E para abrir el editor original.';
   try{
    const auth=await request('/api/obs-token');
