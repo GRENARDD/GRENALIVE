@@ -22,7 +22,7 @@ button.primary{background:linear-gradient(125deg,#f1ce7a,#ad7830);color:#231707;
 </main><script>
 const params=new URLSearchParams(location.search);const type=params.get('type')||'minecraft';
 const $=id=>document.getElementById(id);const fields=$('fields'),actions=$('actions'),preview=$('preview');
-const views={minecraft:'/personajes-minecraft.html?clean=1&preview=1',counter:'/viewers.html?preview=1',multichat:'/chat/multichat-overlay.html?preview=1',social:'/social-overlay.html?preview=1',superfans:'/super-fans-overlay.html?preview=1'};
+const views={minecraft:'/personajes-minecraft.html?clean=1&preview=1',counter:'/viewers.html?preview=1',multichat:'/chat/multichat-overlay.html?preview=1',social:'/social-overlay.html?preview=1',superfans:'/super-fans-overlay.html?preview=1',watchtime:'/viewer-top5-overlay.html?preview=1'};
 const original={
 counter:{style:'classic',edge:'left',edgeOffset:0,counterCardColor:'#18232c'},
 multichat:{theme:'clean',direction:'left',edgeOffset:0,iconSize:24,readability:'both',shadowStrength:70,signalFontSize:42},
@@ -45,7 +45,8 @@ field('Intensidad de sombra · %','shadowStrength',number('shadowStrength',70,0,
 '<div id="signalSizeField" class="hidden">'+field('Tamaño del texto Signal en OBS · px','signalFontSize',number('signalFontSize',42,18,120))+'</div>',
 social:()=>field('Diseño de redes','socialLayout',sel('socialLayout',[['classic','Clásico'],['animated','Minimalista animado'],['grena-original','GREÑA Redes original']]))+
 '<p class="heading">REDES QUE APARECERÁN EN OBS</p><div class="checks">'+['tiktok','twitch','kick','youtube'].map(id=>'<label><input type="checkbox" data-network="'+id+'" checked>'+id[0].toUpperCase()+id.slice(1)+'</label>').join('')+'</div>',
-superfans:()=>'<p class="status">El Super Fan activo aparece en esta vista previa. Sin controles ni opciones adicionales.</p>'
+superfans:()=>'<p class="status">El Super Fan activo aparece en esta vista previa. Sin controles ni opciones adicionales.</p>',
+watchtime:()=>'<p class="status">TOP 5 de espectadores ordenado por tiempo acumulado. El contador se pausa tras 5 minutos sin señales de presencia; los datos reales llegan desde los conectores LIVE.</p>'
 };
 function button(label,fn,primary){const b=document.createElement('button');b.textContent=label;b.type='button';if(primary)b.classList.add('primary');b.onclick=fn;actions.append(b)}
 let minecraftPreviewTest=0;
@@ -108,7 +109,7 @@ async function testMessage(){
 }
 async function init(){
  if(!views[type]||!renderInputs[type]){$('status').textContent='Editor no disponible';return}
- $('heading').textContent=({minecraft:'PERSONAJES MINECRAFT',counter:'CONTADOR',multichat:'MULTICHAT',social:'REDES SOCIALES',superfans:'SUPER FANS'})[type];
+ $('heading').textContent=({minecraft:'PERSONAJES MINECRAFT',counter:'CONTADOR',multichat:'MULTICHAT',social:'REDES SOCIALES',superfans:'SUPER FANS',watchtime:'TOP 5 ESPECTADORES'})[type];
  preview.src=views[type];fields.innerHTML=renderInputs[type]();
  if(type==='multichat'){
    const fitObsPreview=()=>{

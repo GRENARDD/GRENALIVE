@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GREÑA · TOP 5 Espectadores</title>
+<style>
+:root{color-scheme:dark;--gold:#d9ad58;--line:rgba(217,173,88,.22);--muted:#a79a83}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#f8f3e9}
+.stage{width:min(100%,560px);padding:14px}
+.panel{background:linear-gradient(145deg,rgba(14,13,12,.97),rgba(5,5,5,.94));border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 16px 50px rgba(0,0,0,.48)}
+.head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 13px;border-bottom:1px solid var(--line)}
+.brand{font-size:11px;letter-spacing:.2em;color:var(--gold);font-weight:900}
+.heading{font-size:20px;font-weight:900;letter-spacing:.02em;margin-top:3px}
+.live{font-size:10px;font-weight:900;letter-spacing:.12em;color:#8fe3a3;display:flex;align-items:center;gap:6px}
+.live:before{content:"";width:7px;height:7px;border-radius:50%;background:#54df7b;box-shadow:0 0 10px #54df7b}
+.list{padding:7px 12px 12px;display:flex;flex-direction:column;gap:7px}
+.item{display:grid;grid-template-columns:30px 42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:58px;padding:8px 10px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.035);animation:appear .35s ease both}
+.item:first-child{background:linear-gradient(90deg,rgba(217,173,88,.15),rgba(255,255,255,.035));border-color:rgba(217,173,88,.4)}
+.rank{font-size:17px;font-weight:950;color:var(--gold);text-align:center}
+.avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#27231c;border:1px solid rgba(217,173,88,.4)}
+.identity{min-width:0}.name{font-size:14px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.meta{display:flex;align-items:center;gap:6px;margin-top:4px;color:var(--muted);font-size:10px}
+.platform{width:17px;height:17px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:1000;color:#050505}
+.platform.tiktok{background:#25f4ee}.platform.twitch{background:#a970ff;color:#fff}.platform.kick{background:#53fc18}.platform.youtube{background:#ff3434;color:#fff}
+.status{width:5px;height:5px;border-radius:50%;background:#62df85;display:inline-block}
+.status.paused{background:#9b9181}
+.time{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.time b{display:block;font-size:15px;font-weight:950;letter-spacing:.02em}
+.time small{font-size:9px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.empty{padding:30px 16px;text-align:center;color:var(--muted);font-size:12px}
+.foot{padding:0 17px 12px;color:#817867;font-size:9px;letter-spacing:.04em;text-align:right}
+@keyframes appear{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body.preview{background:radial-gradient(ellipse at 40% 0%,#292117,#090909 70%)}
+@media(prefers-reduced-motion:reduce){.item{animation:none}}
+</style></head><body>
+<div class="stage"><section class="panel">
+<header class="head"><div><div class="brand">GREÑA LIVE · COMUNIDAD</div><div class="heading">TOP 5 ESPECTADORES</div></div><div class="live">EN DIRECTO</div></header>
+<div class="list" id="list"><div class="empty">Esperando espectadores del LIVE…</div></div>
+<div class="foot">Tiempo acumulado estimado · pausa tras 5 min sin señal</div>
+</section></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),list=$('list'),params=new URLSearchParams(location.search),demo=params.get('preview')==='1';
+if(demo)document.body.classList.add('preview');
+const platformMeta={tiktok:{label:'TikTok',icon:'♪'},twitch:{label:'Twitch',icon:'T'},kick:{label:'Kick',icon:'K'},youtube:{label:'YouTube',icon:'▶'}};
+const examples=[
+ {rank:1,platform:'tiktok',nickname:'UsuarioTikTok',watchMs:3660000,active:true,avatar:''},
+ {rank:2,platform:'twitch',nickname:'UsuarioTwitch',watchMs:1820000,active:true,avatar:''},
+ {rank:3,platform:'kick',nickname:'UsuarioKick',watchMs:960000,active:false,avatar:''},
+ {rank:4,platform:'youtube',nickname:'UsuarioYouTube',watchMs:540000,active:true,avatar:''},
+ {rank:5,platform:'tiktok',nickname:'ChatActivo',watchMs:310000,active:false,avatar:''}
+];
+let current=[];
+function duration(ms){const s=Math.max(0,Math.floor(Number(ms||0)/1000)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;return h?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(r).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(r).padStart(2,'0')}
+function safeAvatar(url){try{const u=new URL(String(url||''),location.href);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}}
+function render(rows){
+ current=Array.isArray(rows)?rows.slice(0,5):[];
+ list.replaceChildren();
+ if(!current.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Aún no hay espectadores identificados. Los nombres aparecerán cuando la plataforma envíe una señal de presencia.';list.append(empty);return}
+ for(const u of current){
+  const p=platformMeta[u.platform]||{label:String(u.platform||'LIVE'),icon:'•'};
+  const row=document.createElement('div');row.className='item';
+  const rank=document.createElement('div');rank.className='rank';rank.textContent='#'+u.rank;
+  const avatar=document.createElement('img');avatar.className='avatar';avatar.alt='';avatar.referrerPolicy='no-referrer';avatar.src=safeAvatar(u.avatar)||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="20" fill="#30291f"/><circle cx="20" cy="15" r="7" fill="#9b8054"/><path d="M7 39c1-9 6-14 13-14s12 5 13 14" fill="#9b8054"/></svg>');
+  const identity=document.createElement('div');identity.className='identity';
+  const name=document.createElement('div');name.className='name';name.textContent=u.nickname||u.user||'Espectador';
+  const meta=document.createElement('div');meta.className='meta';
+  const icon=document.createElement('span');icon.className='platform '+u.platform;icon.textContent=p.icon;
+  const label=document.createElement('span');label.textContent=p.label;
+  const dot=document.createElement('i');dot.className='status'+(u.active?'':' paused');
+  const state=document.createElement('span');state.textContent=u.active?'Viendo':'Pausado';
+  meta.append(icon,label,dot,state);identity.append(name,meta);
+  const time=document.createElement('div');time.className='time';
+  const value=document.createElement('b');value.textContent=duration(u.watchMs);
+  const caption=document.createElement('small');caption.textContent='Tiempo viendo';
+  time.append(value,caption);row.append(rank,avatar,identity,time);list.append(row);
+ }
+}
+function connect(){
+ const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+ ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='viewer-watchtime-update'&&d.viewerWatchtime)render(d.viewerWatchtime.top)}catch{}};
+ ws.onclose=()=>setTimeout(connect,2500);ws.onerror=()=>ws.close();
+}
+async function load(){try{const r=await fetch('/api/viewer-watchtime?x='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();if(!demo)render(d.viewerWatchtime?.top||[])}}catch{}}
+if(demo)render(examples);else{load();connect();setInterval(load,5000)}
+})();
+</script></body></html>
