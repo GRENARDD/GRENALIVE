@@ -25,7 +25,7 @@ test('Compact widget editor stays within dialog and supplies Minecraft Twitch an
  assert.match(compact,/topEnVivo/);
  assert.ok(compact.includes('/api/obs-token'));
  assert.match(compact,/pointerEvents='auto'/);
- assert.match(compact,/refreshSharedState/);
+ assert.match(top,/refreshSharedState/);
  assert.ok(top.includes('fetch("/api/top-en-vivo"'));
 });
 test('Twitch network survives restored OAuth session and its preview is refreshed',()=>{
