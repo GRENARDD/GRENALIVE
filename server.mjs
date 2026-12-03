@@ -427,6 +427,71 @@ const loyaltyDefaults={rotateSeconds:8,topN:5,activeWindowMinutes:10};
 let loyaltyState={version:1,settings:{...loyaltyDefaults},users:{tiktok:{},twitch:{},kick:{},youtube:{},starvios:{}}};
 const loyaltyRuntime=new Map();
 
+// ===== GREÑA TOP 5 ESPECTADORES · PRESENCIA ESTIMADA =====
+// La identidad siempre se separa por plataforma. Solo se suma tiempo con señales
+// de presencia; si no hay señal durante 5 minutos, la sesión se pausa.
+const VIEWER_WATCH_INACTIVE_MS=5*60*1000;
+let viewerWatchState={version:1,day:loyaltyDay(),users:{tiktok:{},twitch:{},kick:{},youtube:{}}};
+let viewerWatchSaveTimer=null;
+function viewerWatchKey(value=''){return String(value||'').trim().replace(/^@/,'').toLowerCase().slice(0,100)}
+function viewerWatchPlatform(value=''){const p=String(value||'').toLowerCase();return ['tiktok','twitch','kick','youtube'].includes(p)?p:''}
+function viewerWatchDayReset(now=Date.now()){
+ const day=loyaltyDay(now);if(viewerWatchState.day===day)return false;
+ viewerWatchState={version:1,day,users:{tiktok:{},twitch:{},kick:{},youtube:{}}};return true;
+}
+function viewerWatchAccrue(u,until=Date.now()){
+ if(!u?.active||!Number(u.lastSignalAt))return 0;
+ const elapsed=Math.max(0,Math.min(VIEWER_WATCH_INACTIVE_MS,until-Number(u.lastSignalAt)));
+ u.watchMs=Math.max(0,Number(u.watchMs)||0)+elapsed;return elapsed;
+}
+function viewerWatchPublic(now=Date.now(),limit=5){
+ viewerWatchDayReset(now);const all=[];
+ for(const p of ['tiktok','twitch','kick','youtube'])for(const u of Object.values(viewerWatchState.users[p]||{})){
+  const elapsed=u.active?Math.max(0,Math.min(VIEWER_WATCH_INACTIVE_MS,now-Number(u.lastSignalAt||now))):0;
+  const watchMs=Math.max(0,Number(u.watchMs)||0)+elapsed;
+  if(watchMs>0)all.push({platform:p,userId:u.userId||u.id,nickname:u.nickname||u.user||'Espectador',user:u.user||u.nickname||'Espectador',avatar:u.avatar||'',watchMs:Math.floor(watchMs),active:!!u.active&&now-Number(u.lastSignalAt||0)<VIEWER_WATCH_INACTIVE_MS,estimated:true,lastSeen:Number(u.lastSignalAt)||0});
+ }
+ all.sort((a,b)=>b.watchMs-a.watchMs||a.nickname.localeCompare(b.nickname,'es'));
+ return {top:all.slice(0,Math.max(1,Math.min(5,Number(limit)||5))).map((u,i)=>({...u,rank:i+1})),updatedAt:now,inactivityMs:VIEWER_WATCH_INACTIVE_MS,estimated:true,day:viewerWatchState.day};
+}
+async function persistViewerWatch(){if(activeUserId)await safeWriteJson(profileFile('viewer-watchtime.json'),viewerWatchState).catch(()=>{})}
+function scheduleViewerWatchSave(){clearTimeout(viewerWatchSaveTimer);viewerWatchSaveTimer=setTimeout(()=>persistViewerWatch(),500)}
+function pushViewerWatch(){broadcast({type:'viewer-watchtime-update',viewerWatchtime:viewerWatchPublic(Date.now(),5)})}
+function recordViewerWatchPresence(body={}){
+ const p=viewerWatchPlatform(body.platform),kind=String(body.kind||body.event||'activity').toLowerCase();
+ const identity=String(body.userId||body.user||body.nickname||'').trim();
+ const key=viewerWatchKey(identity);if(!p||!key)return null;
+ const now=Date.now();viewerWatchDayReset(now);
+ const bucket=viewerWatchState.users[p]||(viewerWatchState.users[p]={});
+ let u=bucket[key];
+ if(!u)u=bucket[key]={id:key,userId:String(body.userId||''),user:String(body.user||body.nickname||key).slice(0,100),nickname:String(body.nickname||body.user||key).slice(0,100),avatar:'',watchMs:0,active:false,lastSignalAt:0,firstSeen:now};
+ if(body.userId)u.userId=String(body.userId).slice(0,120);
+ if(body.user)u.user=String(body.user).slice(0,100);
+ if(body.nickname)u.nickname=String(body.nickname).slice(0,100);
+ if(body.avatar&&/^https:\/\//i.test(String(body.avatar)))u.avatar=String(body.avatar).slice(0,1000);
+ if(kind==='leave'||kind==='part'||kind==='exit'){
+  if(u.active){viewerWatchAccrue(u,now);u.active=false;u.lastSignalAt=0;u.leftAt=now}
+ }else{
+  if(u.active&&now-Number(u.lastSignalAt||0)>VIEWER_WATCH_INACTIVE_MS){viewerWatchAccrue(u,Number(u.lastSignalAt||now)+VIEWER_WATCH_INACTIVE_MS);u.active=false}
+  if(u.active)viewerWatchAccrue(u,now);
+  else {u.active=true;u.sessionStartedAt=now}
+  u.lastSignalAt=now;u.leftAt=0;
+ }
+ scheduleViewerWatchSave();pushViewerWatch();
+ return {platform:p,user:key,active:u.active,watchMs:Math.floor(Number(u.watchMs)||0)};
+}
+function sweepViewerWatch(){
+ const now=Date.now();let changed=viewerWatchDayReset(now);
+ for(const p of ['tiktok','twitch','kick','youtube'])for(const u of Object.values(viewerWatchState.users[p]||{})){
+  if(u.active&&now-Number(u.lastSignalAt||0)>=VIEWER_WATCH_INACTIVE_MS){
+   viewerWatchAccrue(u,Number(u.lastSignalAt||now)+VIEWER_WATCH_INACTIVE_MS);
+   u.active=false;u.leftAt=now;u.lastSignalAt=0;changed=true;
+  }
+ }
+ if(changed){scheduleViewerWatchSave();pushViewerWatch()}
+}
+const viewerWatchTicker=setInterval(sweepViewerWatch,15000);viewerWatchTicker.unref?.();
+
 async function loadProfileState(userId=activeUserId){
   activeUserId=String(userId||'');
   if(activeUserId)await mkdir(profileDir(),{recursive:true}).catch(()=>{});
@@ -444,6 +509,13 @@ async function loadProfileState(userId=activeUserId){
     if(!obsToken){obsToken=randomBytes(32).toString('base64url');await safeWriteJson(profileFile('obs-token.json'),{token:obsToken,createdAt:Date.now()})}
   }
   const savedLoyalty=activeUserId?await readJson(profileFile('loyalty.json'),{}):{};
+  const savedViewerWatch=activeUserId?await readJson(profileFile('viewer-watchtime.json'),{}):{};
+  const todayViewerWatch=loyaltyDay();
+  viewerWatchState={version:1,day:savedViewerWatch.day===todayViewerWatch?todayViewerWatch:todayViewerWatch,
+    users:savedViewerWatch.day===todayViewerWatch?{
+      tiktok:{...(savedViewerWatch.users?.tiktok||{})},twitch:{...(savedViewerWatch.users?.twitch||{})},
+      kick:{...(savedViewerWatch.users?.kick||{})},youtube:{...(savedViewerWatch.users?.youtube||{})}
+    }:{tiktok:{},twitch:{},kick:{},youtube:{}}};
   loyaltyState={version:1,settings:{...loyaltyDefaults,...(savedLoyalty.settings||{})},users:{tiktok:{...(savedLoyalty.users?.tiktok||{})},twitch:{...(savedLoyalty.users?.twitch||{})},kick:{...(savedLoyalty.users?.kick||{})},youtube:{...(savedLoyalty.users?.youtube||{})},starvios:{...(savedLoyalty.users?.starvios||{})}}};
   loyaltyRuntime.clear();
   await safeWriteJson(ACTIVE_PROFILE_FILE,{userId:activeUserId,updatedAt:Date.now()}).catch(()=>{});
@@ -2856,6 +2928,17 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
   if(!internalBridgeAllowed(req))return json(res,403,{ok:false,error:'Forbidden'});
   const userId=String(url.searchParams.get('user_id')||'');
   return json(res,200,{ok:true,avatar:await kickUserAvatar(userId)});
+ }
+ if(pathname==='/api/internal/viewer-presence'&&req.method==='POST'){
+  if(!requireInternalBridge(req,res))return;
+  let b='';b=await readBody(req);const body=JSON.parse(b||'{}');
+  if(CLOUD_MODE&&(!activeUserId||String(body.profileId||'')!==activeUserId))return json(res,202,{ok:true,ignored:'stale-creator-event'});
+  if(bridgeMessageDuplicate(body.bridgeEventId))return json(res,200,{ok:true,duplicate:true});
+  const result=recordViewerWatchPresence(body);
+  return json(res,200,{ok:true,result,viewerWatchtime:viewerWatchPublic(Date.now(),5)});
+ }
+ if(pathname==='/api/viewer-watchtime'&&req.method==='GET'){
+  return json(res,200,{ok:true,viewerWatchtime:viewerWatchPublic(Date.now(),5)});
  }
  if(pathname==='/api/internal/loyalty'&&req.method==='POST'){
   if(!requireInternalBridge(req,res))return;let b='';b=await readBody(req);const body=JSON.parse(b||'{}');if(CLOUD_MODE&&(!activeUserId||String(body.profileId||'')!==activeUserId))return json(res,202,{ok:true,ignored:'stale-creator-event'});
