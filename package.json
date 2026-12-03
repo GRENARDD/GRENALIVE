@@ -11,7 +11,9 @@
     "ws": "^8.18.3",
     "tiktok-live-connector": "^2.5.0",
     "playwright-core": "^1.55.0",
-    "tmi.js": "^1.8.5"
+    "tmi.js": "^1.8.5",
+    "@grpc/grpc-js": "^1.14.0",
+    "@grpc/proto-loader": "^0.8.0"
   },
   "description": "GREÑA Live 6.0.17 Premium V4 · recuperación del Chat de Voz Fish Audio y comentarios y espectadores de YouTube · tema oscuro y dorado permanente; widgets OBS, alertas, GREÑA ID y cuatro plataformas. · Chat en Contexto en español · Super Chat PRO original en OBS sin lector de voz duplicado"
 }
