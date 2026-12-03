@@ -390,7 +390,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $root = 'dist/win-unpacked/resources/app'
-          foreach ($file in @('top-en-vivo.html','widgets.html','server.mjs')) {
+          foreach ($file in @('top-en-vivo.html','widgets.html','server.mjs','index.html','grena-v4-live.js','widget-compact.html')) {
             if (!(Test-Path -LiteralPath (Join-Path $root $file))) {
               throw "Falta TOP EN VIVO dentro del instalador: $file"
             }
@@ -407,7 +407,19 @@ jobs:
           foreach ($needle in @('/api/top-en-vivo','refreshSharedState','setInterval')) {
             if (!$overlay.Contains($needle)) { throw "El overlay TOP EN VIVO no sincroniza correctamente: $needle" }
           }
-          Write-Host 'OK: TOP EN VIVO, editor Widgets, API por perfil y sincronización OBS incluidos en el instalador.'
+          $index = Get-Content -LiteralPath (Join-Path $root 'index.html') -Raw -Encoding UTF8
+          if (!$index.Contains('TOP EN VIVO') -or !$index.Contains('top-en-vivo.html')) {
+            throw 'TOP EN VIVO no aparece en la lista principal de Widgets del Centro de mando.'
+          }
+          $adapter = Get-Content -LiteralPath (Join-Path $root 'grena-v4-live.js') -Raw -Encoding UTF8
+          if (!$adapter.Contains("'TOP EN VIVO':'topEnVivo'")) {
+            throw 'El Centro de mando no abre el editor compacto de TOP EN VIVO.'
+          }
+          $compact = Get-Content -LiteralPath (Join-Path $root 'widget-compact.html') -Raw -Encoding UTF8
+          foreach ($needle in @('topEnVivo','/api/obs-token','/top-en-vivo.html')) {
+            if (!$compact.Contains($needle)) { throw "Falta el editor compacto de TOP EN VIVO: $needle" }
+          }
+          Write-Host 'OK: TOP EN VIVO, lista principal V4, editor compacto, API por perfil y sincronización OBS incluidos en el instalador.'
       - name: Verify bundled GREÑA G branding
         shell: pwsh
         run: |
