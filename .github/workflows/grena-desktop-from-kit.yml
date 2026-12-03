@@ -422,7 +422,7 @@ jobs:
           Write-Host 'OK: TOP EN VIVO, lista principal V4, editor compacto, API por perfil y sincronización OBS incluidos en el instalador.'
           foreach ($relative in @('top-en-vivo.html','widget-compact.html')) {
             $html = Get-Content -LiteralPath (Join-Path $root $relative) -Raw -Encoding UTF8
-            $scripts = [regex]::Matches($html,'(?is)<script(?:\\s[^>]*)?>(.*?)</script>')
+            $scripts = [regex]::Matches($html,'(?is)<script(?:\s[^>]*)?>(.*?)</script>')
             $inline = @($scripts | Where-Object { ![string]::IsNullOrWhiteSpace($_.Groups[1].Value) })
             if ($inline.Count -lt 1) { throw "No se encontró JavaScript ejecutable en $relative" }
             $tempScript = Join-Path $env:TEMP ('grena-' + [guid]::NewGuid().ToString('N') + '.mjs')
