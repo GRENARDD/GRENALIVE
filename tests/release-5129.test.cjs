@@ -30,7 +30,7 @@ test('6.0.18 stable gate requires verified Windows build and preserves profiles 
  assert.match(ci,/GRENA-LIVE-Installer-Windows-v6.0.18/);
  assert.match(upgrade,/\$oldVersion='6.0.17'/);
  assert.match(upgrade,/\$newVersion='6.0.18'/);
- assert.match(upgrade,/Assert-ProfilePreserved '6.0.18'/);
+ assert.match(upgrade,/Assert-ProfilePreserved '6.0.17'/);
  assert.match(upgrade,/Assert-ProfilePreserved '6.0.18'/);
  assert.match(release,/VERSION: '6.0.18'/);
  assert.match(release,/\$TESTED_SHA/);
