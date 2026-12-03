@@ -105,7 +105,7 @@ const pad=n=>String(n).padStart(2,"0");
 const fmt=s=>pad(Math.floor(s/3600))+":"+pad(Math.floor(s%3600/60))+":"+pad(s%60);
 const gapFmt=s=>s>=3600?Math.floor(s/3600)+" h "+pad(Math.floor(s%3600/60))+" min":Math.floor(s/60)+" min "+pad(s%60)+" s";
 const uid=()=>Math.random().toString(36).slice(2,8);
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;'}[c]));
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const list=document.getElementById("list"),panel=document.getElementById("panel");
 document.documentElement.style.setProperty("--n",TOP);
 let state={day:"",theme:"",list:[]},syncingRemote=false,lastRemote="";
