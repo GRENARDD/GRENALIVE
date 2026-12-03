@@ -500,8 +500,12 @@ const broadcastPlatform = (platform, data) => {
   if(data?.type==='chat'&&isLocallyMuted(platform,data?.user||data?.nickname))return;
   const payload={...data,platform};
   broadcast(payload);
-  // Fidelidad usa exactamente la misma fuente real de chat de TikTok/Twitch/Kick.
-  if(data?.type==='chat')bridgeLoyalty(platform,'chat',data.user||data.nickname,{nickname:data.nickname||data.user,text:data.text||'',avatar:data.avatar||''});
+  // Fidelidad y watch-time usan el mismo evento real, sin bloquear el chat.
+  if(data?.type==='chat'){
+    bridgeLoyalty(platform,'chat',data.user||data.nickname,{nickname:data.nickname||data.user,text:data.text||'',avatar:data.avatar||''});
+    bridgeViewerPresence(platform,'activity',data);
+  }else if(data?.type==='join')bridgeViewerPresence(platform,'join',data);
+  else if(data?.type==='part'||data?.type==='leave')bridgeViewerPresence(platform,'leave',data);
 };
 
 // Puente interno: GREÑA Chat es la fuente de eventos LIVE de TikTok y de eventos IRC de Twitch.
@@ -628,6 +632,10 @@ function bridgeStatus(platform,connected,label,account='',extra={}) {
 }
 function bridgeLoyalty(platform,kind,user,extra={}) {
   const payload={platform,kind,user:user||'Usuario',...extra,bridgeEventId:bridgeMessageId(`${String(platform).toLowerCase()}-${kind}`)};sendToAlerts('/api/internal/loyalty',payload,{reliable:true});
+}
+function bridgeViewerPresence(platform,kind,data={}){
+ const payload={platform,kind,user:data.user||data.nickname||'',userId:data.userId||'',nickname:data.nickname||data.user||'',avatar:data.avatar||'',bridgeEventId:bridgeMessageId(`watch-${String(platform).toLowerCase()}-${kind}`)};
+ sendToAlerts('/api/internal/viewer-presence',payload,{reliable:true});
 }
 
 const getError = error => {
@@ -2220,7 +2228,7 @@ async function connectTikTok(input,{automatic=false}={}) {
     // MEMBER también puede transportar followRole/followInfo. Guardarlo permite
     // clasificar el chat aunque el evento CHAT posterior omita esos campos.
     cacheTikTokFollowerIdentity(data);
-    if(username)broadcastPlatform('tiktok',{type:'join',user:username,nickname});
+    if(username)broadcastPlatform('tiktok',{type:'join',user:username,nickname,userId:ttUserId(data),avatar:ttAvatar(data)});
   });
   if (WebcastEvent.ROOM_USER) connection.on(WebcastEvent.ROOM_USER, data => {
     if(tiktokConn!==connection)return;
@@ -2730,12 +2738,16 @@ async function connectTwitch(input) {
 
   client.on(
     'join',
-    joinedChannel => {
+    (joinedChannel, username, self) => {
+      if(!self&&username)broadcastPlatform('twitch',{type:'join',user:String(username),nickname:String(username)});
       console.log(
         `[TWITCH] Unido a #${String(joinedChannel||'').replace(/^#+/,'')}`
       );
     }
   );
+  client.on('part',(channelName,username,self)=>{
+    if(!self&&username)broadcastPlatform('twitch',{type:'part',user:String(username),nickname:String(username)});
+  });
 
   // =================================
   // ERROR
