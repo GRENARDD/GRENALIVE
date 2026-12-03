@@ -1,13 +1,13 @@
-# Gate de publicación: instalar v6.0.18, actualizar EN EL MISMO DIRECTORIO
+# Gate de publicación: instalar v6.0.17, actualizar EN EL MISMO DIRECTORIO
 # con el instalador compilado v6.0.18 y comprobar la persistencia de APPDATA.
 # Se ejecuta exclusivamente en un Windows runner efímero de GitHub Actions.
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
-$oldVersion='6.0.18'
+$oldVersion='6.0.17'
 $newVersion='6.0.18'
 $work=Join-Path $env:RUNNER_TEMP 'grena-upgrade-6017-to-6018'
 $install=Join-Path $work 'Installed'
-$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.18.exe'
+$oldSetup=Join-Path $work 'GRENA.LIVE.Setup.6.0.17.exe'
 $userdata=Join-Path $env:APPDATA 'GREÑA LIVE PRO'
 $checkpoint=Join-Path $userdata 'profiles\ci-upgrade-preservation'
 $files=@{
