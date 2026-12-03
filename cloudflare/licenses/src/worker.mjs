@@ -74,11 +74,11 @@ const publicUser=u=>({
 // Owner access comes from the authenticated, one-time D1 ownership claim.
 const status=(u,deviceId,permanentAccess=false)=>({ok:true,registered:!!u,user:publicUser(u),license:permanentAccess?null:cleanLicense(u,deviceId),permanentAccess:permanentAccess===true});
 const deviceValid=d=>/^[A-Za-z0-9_-]{25,80}$/.test(String(d||''));
-async function body(req){
+async function body(req,max=8192){
  if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')throw {status:415,message:'Content-Type debe ser application/json'};
- if(Number(req.headers.get('content-length')||0)>8192)throw {status:413,message:'Solicitud demasiado grande'};
+ if(Number(req.headers.get('content-length')||0)>max)throw {status:413,message:'Solicitud demasiado grande'};
  const text=await req.text();
- if(text.length>8192)throw {status:413,message:'Solicitud demasiado grande'};
+ if(text.length>max)throw {status:413,message:'Solicitud demasiado grande'};
  let d;try{d=JSON.parse(text||'{}')}catch{throw {status:400,message:'JSON inválido'}}
  if(!d||typeof d!=='object'||Array.isArray(d))throw {status:400,message:'Datos inválidos'};
  return d;
@@ -128,22 +128,31 @@ async function adminCheck(env,req){
  if(!state.isOwner)return fail('Esta cuenta no está autorizada para administrar licencias.',403);
  return null;
 }
+let communityReady=false;
 async function communityTable(env){
- // Non-destructive lazy migration: no manual D1 changes required for existing users.
+ if(communityReady)return;
  await env.DB.prepare('CREATE TABLE IF NOT EXISTS community_presence (user_id TEXT PRIMARY KEY, viewers INTEGER NOT NULL DEFAULT 0, platforms TEXT NOT NULL DEFAULT \'[]\', avatar TEXT NOT NULL DEFAULT \'\', live INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)').run();
+ for(const col of ['day_key TEXT NOT NULL DEFAULT \'\'','live_ms INTEGER NOT NULL DEFAULT 0','shared INTEGER NOT NULL DEFAULT 1']){
+   try{await env.DB.prepare('ALTER TABLE community_presence ADD COLUMN '+col).run()}
+   catch(e){if(!/duplicate column/i.test(String(e?.message||e)))throw e}
+ }
+ communityReady=true;
 }
+const dayKey=()=>new Date(Date.now()-4*36e5).toISOString().slice(0,10);
 async function communitySnapshot(env){
  await communityTable(env);
- const since=now()-90000,onlineSince=now()-ONLINE;
- const live=(await env.DB.prepare('SELECT p.user_id,p.viewers,p.platforms,p.avatar,u.display_name,u.username FROM community_presence p JOIN users u ON u.id=p.user_id WHERE p.live=1 AND p.updated_at>? AND u.disabled=0 ORDER BY p.viewers DESC LIMIT 100').bind(since).all()).results||[];
+ const since=now()-9e4,onlineSince=now()-ONLINE;
+ const live=(await env.DB.prepare('SELECT p.user_id,p.viewers,p.platforms,p.avatar,u.display_name,u.username FROM community_presence p JOIN users u ON u.id=p.user_id WHERE p.live=1 AND p.shared=1 AND p.updated_at>? AND u.disabled=0 ORDER BY p.viewers DESC LIMIT 100').bind(since).all()).results||[];
  const usersOnline=await env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE last_seen_at>? AND disabled=0').bind(onlineSince).first();
  const users=live.map(row=>({name:row.display_name||row.username,viewers:row.viewers,avatar:row.avatar||'',platforms:JSON.parse(row.platforms||'[]')}));
- return {ok:true,usersOnline:Number(usersOnline?.n||0),liveCount:users.length,totalViewers:users.reduce((sum,x)=>sum+x.viewers,0),users};
+ const topRows=(await env.DB.prepare('SELECT p.live_ms,p.live,p.updated_at,p.avatar,p.platforms,u.display_name,u.username FROM community_presence p JOIN users u ON u.id=p.user_id WHERE p.day_key=? AND p.shared=1 AND p.live_ms>0 AND u.disabled=0 ORDER BY p.live_ms DESC LIMIT 5').bind(dayKey()).all()).results||[];
+ const top=topRows.map(r=>({name:r.display_name||r.username,seconds:Math.floor(Number(r.live_ms||0)/1e3),live:r.live===1&&r.updated_at>since,avatar:r.avatar||'',platforms:JSON.parse(r.platforms||'[]')}));
+ return {ok:true,usersOnline:Number(usersOnline?.n||0),liveCount:users.length,totalViewers:users.reduce((sum,x)=>sum+x.viewers,0),users,top};
 }
 async function handle(req,env){
  if(!env.DB)return fail('Falta configurar la base de datos D1.',503);
  const path=new URL(req.url).pathname;
- if(path==='/health'&&req.method==='GET')return json({ok:true,service:'GREÑA Licencias Cloudflare D1',revision:'2026-10-27-owner-controlled-updates'});
+ if(path==='/health'&&req.method==='GET')return json({ok:true,service:'GREÑA Licencias Cloudflare D1',revision:'2026-12-03-top-live-time'});
  // Check the actual database and required columns, not just whether the Worker boots.
  // No private data or SQL errors are exposed through this unauthenticated endpoint.
  if(path==='/ready'&&req.method==='GET'){
@@ -360,20 +369,29 @@ async function handle(req,env){
  const u=await sessionUser(env,req);
  if(!u)return fail('La sesión central venció o está suspendida.',401);
  if(path==='/api/license/presence'){
-   const b=await body(req);
+   const b=await body(req,32768);
    await communityTable(env);
    if(b.share!==true){
-     await env.DB.prepare('DELETE FROM community_presence WHERE user_id=?').bind(u.id).run();
+     // Oculta al usuario pero conserva su tiempo acumulado del día.
+     const t0=now();
+     await env.DB.prepare('UPDATE community_presence SET shared=0,live_ms=live_ms+CASE WHEN live=1 AND day_key=? AND ?-updated_at BETWEEN 1 AND 90000 THEN ?-updated_at ELSE 0 END,live=0,viewers=0,avatar='',platforms='[]',updated_at=? WHERE user_id=?').bind(dayKey(),t0,t0,t0,u.id).run();
      return json({ok:true,share:false});
    }
    const platforms=Array.isArray(b.platforms)?[...new Set(b.platforms.map(String).filter(p=>['tiktok','twitch','kick','youtube','starvios'].includes(p)))].slice(0,5):[];
    const viewers=Number(b.viewers);
-   const count=Number.isFinite(viewers)?Math.max(0,Math.min(10000000,Math.floor(viewers))):0;
+   const count=Number.isFinite(viewers)?Math.max(0,Math.min(1e7,Math.floor(viewers))):0;
    const live=b.live===true&&platforms.length>0;
-   const avatar=typeof b.avatar==='string'&&b.avatar.length<20000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.avatar)?b.avatar:'';
-   await env.DB.prepare('INSERT INTO community_presence(user_id,viewers,platforms,avatar,live,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET viewers=excluded.viewers,platforms=excluded.platforms,avatar=excluded.avatar,live=excluded.live,updated_at=excluded.updated_at')
-     .bind(u.id,count,JSON.stringify(platforms),avatar,live?1:0,now()).run();
-   return json({ok:true,share:true,live});
+   const avatar=typeof b.avatar==='string'&&b.avatar.length<2e4&&/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.avatar)?b.avatar:'';
+   const t=now(),day=dayKey();
+   const prev=await env.DB.prepare('SELECT live,live_ms,day_key,updated_at FROM community_presence WHERE user_id=?').bind(u.id).first();
+   let liveMs=prev&&prev.day_key===day?Number(prev.live_ms||0):0;
+   if(prev&&prev.day_key===day&&prev.live===1){
+     const gap=t-Number(prev.updated_at||0);
+     if(gap>0&&gap<=9e4)liveMs+=gap;
+   }
+   await env.DB.prepare('INSERT INTO community_presence(user_id,viewers,platforms,avatar,live,updated_at,day_key,live_ms,shared) VALUES(?,?,?,?,?,?,?,?,1) ON CONFLICT(user_id) DO UPDATE SET viewers=excluded.viewers,platforms=excluded.platforms,avatar=excluded.avatar,live=excluded.live,updated_at=excluded.updated_at,day_key=excluded.day_key,live_ms=excluded.live_ms,shared=1')
+     .bind(u.id,count,JSON.stringify(platforms),avatar,live?1:0,t,day,liveMs).run();
+   return json({ok:true,share:true,live,liveSeconds:Math.floor(liveMs/1e3)});
  }
  if(path==='/api/license/heartbeat'){
    const b=await body(req),deviceId=String(b.deviceId||'');
