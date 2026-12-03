@@ -459,7 +459,7 @@ function scheduleViewerWatchSave(){clearTimeout(viewerWatchSaveTimer);viewerWatc
 function pushViewerWatch(){broadcast({type:'viewer-watchtime-update',viewerWatchtime:viewerWatchPublic(Date.now(),5)})}
 function recordViewerWatchPresence(body={}){
  const p=viewerWatchPlatform(body.platform),kind=String(body.kind||body.event||'activity').toLowerCase();
- const identity=String(body.userId||body.user||body.nickname||'').trim();
+ const identity=String((p==='youtube'||p==='kick'?(body.userId||body.user||body.nickname):(body.user||body.nickname||body.userId))||'').trim();
  const key=viewerWatchKey(identity);if(!p||!key)return null;
  const now=Date.now();viewerWatchDayReset(now);
  const bucket=viewerWatchState.users[p]||(viewerWatchState.users[p]={});
