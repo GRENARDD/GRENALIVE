@@ -914,10 +914,10 @@ el('ga').onclick=e=>{onlyAnimated=!onlyAnimated;giftLimit=24;badge(e.currentTarg
 
 async function openWidgetConfig(card){
   const name=card?.querySelector('b')?.textContent?.trim()||'Widget';
-  const types={'Personajes Minecraft':'minecraft','Contador':'counter','Multichat':'multichat','Redes Sociales':'social','Super Fans':'superfans'};
+  const types={'Personajes Minecraft':'minecraft','Contador':'counter','Multichat':'multichat','Redes Sociales':'social','Super Fans':'superfans','TOP EN VIVO':'topEnVivo'};
   const type=types[name];
   if(!type){inform('No hay configuraciones adicionales para este widget');return}
-  const sizes={minecraft:330,counter:400,multichat:450,social:370,superfans:315};
+  const sizes={minecraft:330,counter:400,multichat:450,social:370,superfans:315,topEnVivo:520};
   dialog('Configurar · '+name,'Vista previa y ajustes compactos · GREÑA Premium V4',
     '<iframe title="Editor compacto de '+name.replace(/[<>"']/g,'')+'" src="/widget-compact.html?type='+encodeURIComponent(type)+'" style="display:block;width:100%;height:min(68vh,'+sizes[type]+'px);min-height:260px;border:1px solid #88642f;border-radius:13px;background:#100d09"></iframe>',
     [{label:'Cerrar',primary:true,action:hideDialog}]);
