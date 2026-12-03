@@ -374,7 +374,7 @@ async function handle(req,env){
    if(b.share!==true){
      // Oculta al usuario pero conserva su tiempo acumulado del día.
      const t0=now();
-     await env.DB.prepare('UPDATE community_presence SET shared=0,live_ms=live_ms+CASE WHEN live=1 AND day_key=? AND ?-updated_at BETWEEN 1 AND 90000 THEN ?-updated_at ELSE 0 END,live=0,viewers=0,avatar='',platforms='[]',updated_at=? WHERE user_id=?').bind(dayKey(),t0,t0,t0,u.id).run();
+     await env.DB.prepare("UPDATE community_presence SET shared=0,live_ms=live_ms+CASE WHEN live=1 AND day_key=? AND ?-updated_at BETWEEN 1 AND 90000 THEN ?-updated_at ELSE 0 END,live=0,viewers=0,avatar='',platforms='[]',updated_at=? WHERE user_id=?").bind(dayKey(),t0,t0,t0,u.id).run();
      return json({ok:true,share:false});
    }
    const platforms=Array.isArray(b.platforms)?[...new Set(b.platforms.map(String).filter(p=>['tiktok','twitch','kick','youtube','starvios'].includes(p)))].slice(0,5):[];
