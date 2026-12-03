@@ -47,6 +47,7 @@ on:
       - 'tests/obs-mascot-alpha-pixels.test.mjs'
       - 'alerts.html'
       - 'widgets.html'
+      - 'top-en-vivo.html'
       - 'personajes-minecraft.html'
       - 'assets/minecraft-activity-ranking.js'
       - 'cam-room.html'
@@ -70,6 +71,10 @@ on:
       - 'social-overlay-grena-original.html'
       - 'tests/grena-owner-admin-navigation.test.cjs'
       - 'tests/grena-v603-original-widget-separation.test.cjs'
+      - 'tests/grena-v604-widget-preview-layout.test.cjs'
+      - 'tests/top-en-vivo-obs-link.test.cjs'
+      - 'desktop-build/verify-upgrade-6017-to-6018.ps1'
+      - '.github/workflows/grena-release-v6018.yml'
       - 'tests/grena-v602-voice-platforms.test.cjs'
       - 'tests/grena-v602-community-ticker.test.cjs'
       - 'tests/release-v6014-final-gate.test.cjs'
@@ -96,8 +101,8 @@ on:
       - '.github/workflows/grena-release-v6013.yml'
       - '.github/workflows/grena-release-v6014.yml'
       - '.github/workflows/grena-release-v6015.yml'
-      - '.github/workflows/grena-release-v6017.yml'
-      - 'desktop-build/verify-upgrade-6016-to-6017.ps1'
+      - '.github/workflows/grena-release-v6018.yml'
+      - 'desktop-build/verify-upgrade-6017-to-6018.ps1'
   push:
     branches:
       - main
@@ -106,7 +111,7 @@ on:
       - 'grena-v4-live.js'
       - 'youtube-live.mjs'
       - 'tests/youtube-chat-viewers-recovery.test.mjs'
-      - 'desktop-build/verify-upgrade-6016-to-6017.ps1'
+      - 'desktop-build/verify-upgrade-6017-to-6018.ps1'
       - '.github/workflows/grena-release-v6012.yml'
       - GRENA_LIVE_Desktop_v5_Kit.zip
       - 'server.mjs'
@@ -130,6 +135,7 @@ on:
       - 'assets/grena-premium-catalog-obs.html'
       - 'assets/grena-fullscreen-gift-obs.html'
       - 'widgets.html'
+      - 'top-en-vivo.html'
       - 'personajes-minecraft.html'
       - 'assets/minecraft-activity-ranking.js'
       - 'multichat-overlay.html'
@@ -176,7 +182,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $script = Join-Path (Get-Location) 'desktop-build/verify-upgrade-6016-to-6017.ps1'
+          $script = Join-Path (Get-Location) 'desktop-build/verify-upgrade-6017-to-6018.ps1'
           $tokens = $null
           $errors = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$errors)
@@ -184,7 +190,7 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             throw 'El script de actualización contiene errores de sintaxis PowerShell. No compilar instalador.'
           }
-          Write-Host 'OK: script de upgrade v6.0.16 -> v6.0.17 sin errores de sintaxis.'
+          Write-Host 'OK: script de upgrade v6.0.17 -> v6.0.18 sin errores de sintaxis.'
       - name: Verify and apply GREÑA Desktop integration
         shell: pwsh
         run: |
@@ -273,14 +279,14 @@ jobs:
             node --check $path
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Set distinct 6.0.17 release-candidate version for preview installer
+      - name: Set distinct 6.0.18 release-candidate version for preview installer
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          $pkg.version = "6.0.17-rc.1"
+          $pkg.version = "6.0.18-rc.1"
           $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
-          Write-Host "Instalador de prueba: 6.0.17-rc.1, no publicar en GitHub Releases"
+          Write-Host "Instalador de prueba: 6.0.18-rc.1, no publicar en GitHub Releases"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Repair and verify Electron updater runtime dependencies
@@ -300,14 +306,14 @@ jobs:
         run: |
           node --test tests/voice-http-fallback.test.mjs tests/obs-mascot-alpha-hardening.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify official GREÑA Live 6.0.17 version on main (never on pull requests)
+      - name: Verify official GREÑA Live 6.0.18 version on main (never on pull requests)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          if ($pkg.version -ne "6.0.17") { throw "Versión base inesperada; se cancela publicación estable." }
-          Write-Host "Versión oficial verificada: 6.0.17"
+          if ($pkg.version -ne "6.0.18") { throw "Versión base inesperada; se cancela publicación estable." }
+          Write-Host "Versión oficial verificada: 6.0.18"
       - name: Generate and verify GOLD GREÑA G icon for Windows
         shell: pwsh
         run: |
@@ -383,6 +389,53 @@ jobs:
             throw 'El instalador no incluye atribución y licencia del modelo FastText SBWC.'
           }
           Write-Host 'OK: juego, ranking OBS, servidor y motor FastText SBWC incluidos en el instalador.'
+      - name: Verify TOP EN VIVO widget is integrated and packaged
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'dist/win-unpacked/resources/app'
+          foreach ($file in @('top-en-vivo.html','widgets.html','server.mjs','index.html','grena-v4-live.js','widget-compact.html')) {
+            if (!(Test-Path -LiteralPath (Join-Path $root $file))) {
+              throw "Falta TOP EN VIVO dentro del instalador: $file"
+            }
+          }
+          $server = Get-Content -LiteralPath (Join-Path $root 'server.mjs') -Raw -Encoding UTF8
+          foreach ($needle in @('normalizeTopEnVivo','/api/top-en-vivo','/top-en-vivo.html','persistAutoPrefs','obsAuthorized')) {
+            if (!$server.Contains($needle)) { throw "El backend empaquetado no integra TOP EN VIVO: $needle" }
+          }
+          $widgets = Get-Content -LiteralPath (Join-Path $root 'widgets.html') -Raw -Encoding UTF8
+          foreach ($needle in @('data-widget-module="top-en-vivo"','topEnVivoPreview','topEnVivoUrl',"protect('/top-en-vivo.html')")) {
+            if (!$widgets.Contains($needle)) { throw "Falta la integración TOP EN VIVO en Widgets: $needle" }
+          }
+          $overlay = Get-Content -LiteralPath (Join-Path $root 'top-en-vivo.html') -Raw -Encoding UTF8
+          foreach ($needle in @('/api/top-en-vivo','refreshSharedState','setInterval')) {
+            if (!$overlay.Contains($needle)) { throw "El overlay TOP EN VIVO no sincroniza correctamente: $needle" }
+          }
+          $index = Get-Content -LiteralPath (Join-Path $root 'index.html') -Raw -Encoding UTF8
+          if (!$index.Contains('TOP EN VIVO') -or !$index.Contains('top-en-vivo.html')) {
+            throw 'TOP EN VIVO no aparece en la lista principal de Widgets del Centro de mando.'
+          }
+          $adapter = Get-Content -LiteralPath (Join-Path $root 'grena-v4-live.js') -Raw -Encoding UTF8
+          if (!$adapter.Contains("'TOP EN VIVO':'topEnVivo'")) {
+            throw 'El Centro de mando no abre el editor compacto de TOP EN VIVO.'
+          }
+          $compact = Get-Content -LiteralPath (Join-Path $root 'widget-compact.html') -Raw -Encoding UTF8
+          foreach ($needle in @('topEnVivo','/api/obs-token','/top-en-vivo.html')) {
+            if (!$compact.Contains($needle)) { throw "Falta el editor compacto de TOP EN VIVO: $needle" }
+          }
+          Write-Host 'OK: TOP EN VIVO, lista principal V4, editor compacto, API por perfil y sincronización OBS incluidos en el instalador.'
+          foreach ($relative in @('top-en-vivo.html','widget-compact.html')) {
+            $html = Get-Content -LiteralPath (Join-Path $root $relative) -Raw -Encoding UTF8
+            $scripts = [regex]::Matches($html,'(?is)<script(?:\s[^>]*)?>(.*?)</script>')
+            $inline = @($scripts | Where-Object { ![string]::IsNullOrWhiteSpace($_.Groups[1].Value) })
+            if ($inline.Count -lt 1) { throw "No se encontró JavaScript ejecutable en $relative" }
+            $tempScript = Join-Path $env:TEMP ('grena-' + [guid]::NewGuid().ToString('N') + '.mjs')
+            [System.IO.File]::WriteAllText($tempScript,$inline[-1].Groups[1].Value,[System.Text.UTF8Encoding]::new($false))
+            node --check $tempScript
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript inválido en $relative" }
+            Remove-Item -LiteralPath $tempScript -Force
+          }
+          Write-Host 'OK: scripts del overlay y editor compacto pasan node --check.'
       - name: Verify bundled GREÑA G branding
         shell: pwsh
         run: |
@@ -517,13 +570,13 @@ jobs:
       - name: Smoke test compiled Windows backend
         shell: pwsh
         run: ./desktop-build/smoke.ps1
-      - name: Verify installed upgrade from GREÑA 6.0.16 to 6.0.17 preserves user data
+      - name: Verify installed upgrade from GREÑA 6.0.17 to 6.0.18 preserves user data
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
-        run: ./desktop-build/verify-upgrade-6016-to-6017.ps1
+        run: ./desktop-build/verify-upgrade-6017-to-6018.ps1
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.17-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.17' }}
+          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.18-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.18' }}
           path: dist/*.exe
           if-no-files-found: error

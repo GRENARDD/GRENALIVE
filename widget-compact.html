@@ -22,7 +22,7 @@ button.primary{background:linear-gradient(125deg,#f1ce7a,#ad7830);color:#231707;
 </main><script>
 const params=new URLSearchParams(location.search);const type=params.get('type')||'minecraft';
 const $=id=>document.getElementById(id);const fields=$('fields'),actions=$('actions'),preview=$('preview');
-const views={minecraft:'/personajes-minecraft.html?clean=1&preview=1',counter:'/viewers.html?preview=1',multichat:'/chat/multichat-overlay.html?preview=1',social:'/social-overlay.html?preview=1',superfans:'/super-fans-overlay.html?preview=1'};
+const views={minecraft:'/personajes-minecraft.html?clean=1&preview=1',counter:'/viewers.html?preview=1',multichat:'/chat/multichat-overlay.html?preview=1',social:'/social-overlay.html?preview=1',superfans:'/super-fans-overlay.html?preview=1',topEnVivo:'/top-en-vivo.html?preview=1'};
 const original={
 counter:{style:'classic',edge:'left',edgeOffset:0,counterCardColor:'#18232c'},
 multichat:{theme:'clean',direction:'left',edgeOffset:0,iconSize:24,readability:'both',shadowStrength:70,signalFontSize:42},
@@ -45,7 +45,8 @@ field('Intensidad de sombra · %','shadowStrength',number('shadowStrength',70,0,
 '<div id="signalSizeField" class="hidden">'+field('Tamaño del texto Signal en OBS · px','signalFontSize',number('signalFontSize',42,18,120))+'</div>',
 social:()=>field('Diseño de redes','socialLayout',sel('socialLayout',[['classic','Clásico'],['animated','Minimalista animado'],['grena-original','GREÑA Redes original']]))+
 '<p class="heading">REDES QUE APARECERÁN EN OBS</p><div class="checks">'+['tiktok','twitch','kick','youtube'].map(id=>'<label><input type="checkbox" data-network="'+id+'" checked>'+id[0].toUpperCase()+id.slice(1)+'</label>').join('')+'</div>',
-superfans:()=>'<p class="status">El Super Fan activo aparece en esta vista previa. Sin controles ni opciones adicionales.</p>'
+superfans:()=>'<p class="status">El Super Fan activo aparece en esta vista previa. Sin controles ni opciones adicionales.</p>',
+topEnVivo:()=>'<p class="status"><b>TOP EN VIVO</b><br>Conserva el HTML original. Para editar el ranking, pulsa el engranaje dentro de la vista previa (o la tecla E). Añade streamers, plataforma, foto y tiempo; usa Iniciar/Parar para controlar el cronómetro.</p><p class="status">Los cambios se guardan en el perfil GREÑA y se sincronizan con el enlace privado de OBS. Tamaño recomendado: 520 × 520.</p>'
 };
 function button(label,fn,primary){const b=document.createElement('button');b.textContent=label;b.type='button';if(primary)b.classList.add('primary');b.onclick=fn;actions.append(b)}
 let minecraftPreviewTest=0;
@@ -108,8 +109,8 @@ async function testMessage(){
 }
 async function init(){
  if(!views[type]||!renderInputs[type]){$('status').textContent='Editor no disponible';return}
- $('heading').textContent=({minecraft:'PERSONAJES MINECRAFT',counter:'CONTADOR',multichat:'MULTICHAT',social:'REDES SOCIALES',superfans:'SUPER FANS'})[type];
- preview.src=views[type];fields.innerHTML=renderInputs[type]();
+ $('heading').textContent=({minecraft:'PERSONAJES MINECRAFT',counter:'CONTADOR',multichat:'MULTICHAT',social:'REDES SOCIALES',superfans:'SUPER FANS',topEnVivo:'TOP EN VIVO'})[type];
+ preview.src=type==='topEnVivo'?'about:blank':views[type];fields.innerHTML=renderInputs[type]();
  if(type==='multichat'){
    const fitObsPreview=()=>{
      const signal=$('theme')?.value==='signal';
@@ -134,6 +135,34 @@ async function init(){
  if(type==='minecraft'){
   button('▶ Probar personaje de Twitch',demoMinecraft,true);
   $('help').textContent='Pulsa Probar para ver el personaje caminar y reaccionar dentro del cuadro.';
+ }
+ if(type==='topEnVivo'){
+  preview.style.pointerEvents='auto';
+  preview.style.background='transparent';
+  const holder=preview.parentElement;
+  holder.style.height='360px';holder.style.minHeight='360px';
+  preview.style.position='absolute';preview.style.width='480px';preview.style.height='480px';
+  preview.style.maxWidth='none';preview.style.maxHeight='none';preview.style.transformOrigin='top left';
+  const fitTopPreview=()=>{
+   const scale=Math.min(holder.clientWidth/480,holder.clientHeight/480);
+   if(!(scale>0))return;
+   preview.style.transform='scale('+scale+')';
+   preview.style.left=Math.max(0,(holder.clientWidth-480*scale)/2)+'px';
+   preview.style.top=Math.max(0,(holder.clientHeight-480*scale)/2)+'px';
+  };
+  new ResizeObserver(fitTopPreview).observe(holder);fitTopPreview();
+  $('help').textContent='Vista previa interactiva. Pulsa el engranaje dentro del widget o la tecla E para abrir el editor original.';
+  try{
+   const auth=await request('/api/obs-token');
+   if(!auth.token)throw Error('No se recibió el enlace privado de OBS.');
+   const url=new URL('/top-en-vivo.html',location.origin);
+   url.searchParams.set('obs',auth.token);
+   url.searchParams.set('preview','1');
+   preview.src=url.toString();
+   $('status').textContent='✓ Editor original conectado al perfil GREÑA.';
+  }catch(error){
+   $('status').textContent='⚠ '+error.message;
+  }
  }
  if(type==='counter'||type==='social'||type==='multichat'){
   try{

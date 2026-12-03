@@ -296,7 +296,7 @@ function normalizeAfterglowSettings(input={}){
  return {streamerNames,theme:['minecraft','domino','ascension','grena_catalog','grena_fullscreen','grena_mascots','grena_grenito','celestial','sakura','comic','hologram','inferno','arcade','royal','void'].includes(x.theme)?x.theme:'minecraft',mascotCharacter:['zp','pg','bm','sk','dg'].includes(x.mascotCharacter)?x.mascotCharacter:'zp',intensity:number(x.intensity,65),volume:number(x.volume,54),soundEnabled:x.soundEnabled!==false,audioRoute:['both','vertical','horizontal','muted'].includes(x.audioRoute)?x.audioRoute:'both',sounds,audioFiles,eventLevels,eventIntensity,fontFamily,textColor:color(x.textColor,'#ffffff'),accentMode:x.accentMode==='custom'?'custom':'platform',accent:color(x.accent,'#caff5f')};
 }
 const socialDefaults={socialLayout:'classic',tiktokUser:'',instagramUser:'',twitchUser:'',kickUser:'',youtubeUser:'',starviosUser:'',enabledNetworks:['tiktok','instagram','twitch','kick','youtube'],fontFamily:'Segoe UI',fontSize:18,iconSize:22,textColor:'#ffffff',accent:'#22d3ee',panelOpacity:78,holdSeconds:4,transitionSeconds:0.65,style:'glass',uppercase:false,showAt:true,edge:'left',edgeOffset:0};
-const autoDefaults={enabled:true,counterTikTok:'',counterTwitch:'',counterKick:'',counterTikTokEnabled:false,counterTwitchEnabled:false,counterKickEnabled:false,counterStyle:'classic',counterCardColor:'#18232c',counterEdge:'left',counterEdgeOffset:0,alertStyle:'classic'};
+const autoDefaults={enabled:true,counterTikTok:'',counterTwitch:'',counterKick:'',counterTikTokEnabled:false,counterTwitchEnabled:false,counterKickEnabled:false,counterStyle:'classic',counterCardColor:'#18232c',counterEdge:'left',counterEdgeOffset:0,alertStyle:'classic',topEnVivo:{day:'',theme:'',list:[]}};
 let usersStore=await readJson(USERS_FILE,{version:1,users:[]});
 if(!Array.isArray(usersStore.users))usersStore={version:1,users:[]};
 let sessionsStore=await readJson(SESSIONS_FILE,{version:1,sessions:{}});
@@ -437,6 +437,7 @@ async function loadProfileState(userId=activeUserId){
   socialSettings={...socialDefaults,...(activeUserId?await readJson(profileFile('social.json'),{}):await readJsonWithLegacy(LEGACY_SOCIAL_FILE,join(ROOT,'.grena-social-gadget.json'),{}))};
  afterglowSettings=normalizeAfterglowSettings(activeUserId?await readJson(profileFile('afterglow-settings.json'),{}):{});
   autoPrefs={...autoDefaults,...(activeUserId?await readJson(profileFile('auto-connect.json'),{}):await readJson(LEGACY_AUTO_FILE,{}))};
+  autoPrefs.topEnVivo=normalizeTopEnVivo(autoPrefs.topEnVivo);
   obsToken='';
   if(activeUserId){
     const record=await readJson(profileFile('obs-token.json'),{});
@@ -881,6 +882,25 @@ function normalizeCounterWidgetSettings(input={}){
  const edge=(input.counterEdge||input.edge)==='right'?'right':'left';
  const edgeOffset=Math.max(0,Math.min(80,Number(input.counterEdgeOffset??input.edgeOffset)||0));
  return {style,counterCardColor,edge,edgeOffset};
+}
+function normalizeTopEnVivo(input={}){
+ const src=input&&typeof input==='object'?input:{};
+ const allowed=new Set(['tiktok','youtube','twitch','kick']);
+ const list=(Array.isArray(src.list)?src.list:[]).slice(0,100).map((item,i)=>{
+  const x=item&&typeof item==='object'?item:{};
+  const platform=String(x.platform||'twitch').toLowerCase();
+  const avatar=String(x.avatar||'').trim().slice(0,2048);
+  return {
+   id:String(x.id||('top'+i)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,40)||('top'+i),
+   name:String(x.name||'Nuevo').trim().slice(0,40)||'Nuevo',
+   platform:allowed.has(platform)?platform:'twitch',
+   base:Math.max(0,Math.min(31536000,Math.floor(Number(x.base)||0))),
+   since:Math.max(0,Math.min(9007199254740991,Math.floor(Number(x.since)||0))),
+   avatar:/^https?:\/\//i.test(avatar)?avatar:''
+  };
+ });
+ const theme=['','noche','fuego','menta'].includes(String(src.theme||''))?String(src.theme||''):'';
+ return {day:String(src.day||'').slice(0,80),theme,list};
 }
 function publicCounterSettings(){return normalizeCounterWidgetSettings({counterStyle:autoPrefs.counterStyle,counterCardColor:autoPrefs.counterCardColor,counterEdge:autoPrefs.counterEdge,counterEdgeOffset:autoPrefs.counterEdgeOffset})}
 function currentViewers(){return viewerTest.enabled?{tiktok:viewerTest.tiktok,twitch:viewerTest.twitch,kick:viewerTest.kick,youtube:viewers.youtube}:{tiktok:viewers.tiktok,twitch:viewers.twitch,kick:viewers.kick,youtube:viewers.youtube}}
@@ -2168,7 +2188,7 @@ function camWsMessageInner(ws,req,data){
 // Rutas que usan los overlays de OBS (sin cookie) o que deben ser públicas por diseño.
 const PUBLIC_GET=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite','/api/afterglow-settings','/api/overlay-version','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/twitch/device/status','/auth/twitch/callback']);
 const PUBLIC_GET_CLOUD=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite']);
-const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
+const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/top-en-vivo','/api/multichat-settings','/api/multichat-history']);
 let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
 const contextoSemanticRate=new Map();
 let contextoSpanishEngine=null,contextoSpanishEnginePromise=null;
@@ -2181,7 +2201,7 @@ async function getContextoSpanishEngine(){
   }
   return contextoSpanishEnginePromise;
 }
-const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html','/superchat-pro-v3.html','/alertas-horizontal-pro.html']);
+const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html','/superchat-pro-v3.html','/alertas-horizontal-pro.html','/top-en-vivo.html']);
 const PUBLIC_POST=new Set(['/api/mobile/pair/consume','/api/account/register','/api/account/login','/api/account/logout','/api/account/recovery/request','/api/account/recovery/reset','/api/app/window-heartbeat','/api/app/window-closing','/webhooks/kick','/api/twitch/token','/api/viewers/test']);
 const LOCAL_HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
 const MOBILE_PAIRS=new Map();
@@ -2220,6 +2240,7 @@ function panelGuard(req,res,pathname){
   if(method==='POST'&&PUBLIC_POST.has(pathname)&&(!CLOUD_MODE||pathname!=='/api/viewers/test'))return true;
   if(internalBridgeAllowed(req))return true;                    // chat-server -> server con token por arranque
   if(sessionUser(req))return true;
+  if(pathname==='/api/top-en-vivo'&&obsAuthorized(req))return true;
   if(method==='GET'&&OBS_PUBLIC_API.has(pathname)&&obsAuthorized(req))return true;
    if(method==='GET'&&/^\/api\/custom-alerts\/media\/[A-Za-z0-9_-]{10,80}\.(png|jpg|gif|webp|mp3|wav|ogg|mp4|webm)$/.test(pathname)&&(!CLOUD_MODE||obsAuthorized(req)))return true;
   json(res,401,{ok:false,error:'Inicia sesión en GREÑA.'});return false;
@@ -2924,6 +2945,20 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
  if(pathname==='/api/follower-goals'&&req.method==='GET')return json(res,200,publicFollowerGoals());
  if(pathname==='/api/follower-goals'&&req.method==='POST'){let b='';b=await readBody(req);const body=JSON.parse(b||'{}'),next={...followerGoals.settings};for(const p of ['tiktok','twitch','kick','starvios'])if(body[p])next[p]={start:Math.max(0,Number(body[p].start)||0),goal:Math.max(1,Number(body[p].goal)||1),show:body[p].show!==false};followerGoals.settings=next;if(body.resetGained)followerGoals.gained={tiktok:0,twitch:0,kick:0,starvios:0};await persistFollowerGoals();broadcast({type:'follower-goals',state:publicFollowerGoals()});return json(res,200,{ok:true,...publicFollowerGoals()})}
  if(pathname==='/api/viewers'){const v=currentViewers();return json(res,200,{ok:true,viewers:v,activePlatforms:activeWidgetPlatforms(),accounts:Object.fromEntries(['tiktok','kick','twitch','youtube'].map(p=>[p,accountFromAuth(p)])),total:Object.values(v).reduce((a,n)=>a+(Number(n)||0),0),meta:viewerMeta,testMode:viewerTest.enabled,updatedAt:Date.now()})}
+ if(pathname==='/api/top-en-vivo'&&req.method==='GET'){
+   if(!sessionUser(req)&&!obsAuthorized(req))return json(res,401,{ok:false,error:'Enlace privado OBS requerido.'});
+   autoPrefs.topEnVivo=normalizeTopEnVivo(autoPrefs.topEnVivo);
+   res.setHeader('Cache-Control','no-store');
+   return json(res,200,{ok:true,settings:autoPrefs.topEnVivo});
+ }
+ if(pathname==='/api/top-en-vivo'&&req.method==='POST'){
+   if(!sessionUser(req)&&!obsAuthorized(req))return json(res,401,{ok:false,error:'Enlace privado OBS requerido.'});
+   let b='';b=await readBody(req,65536);
+   let body;try{body=JSON.parse(b||'{}')}catch{return json(res,400,{ok:false,error:'JSON inválido.'})}
+   autoPrefs={...autoPrefs,topEnVivo:normalizeTopEnVivo(body)};
+   await persistAutoPrefs();
+   return json(res,200,{ok:true,settings:autoPrefs.topEnVivo});
+ }
  if(pathname==='/api/counter-settings'&&req.method==='GET')return json(res,200,{ok:true,settings:publicCounterSettings()});
  if(pathname==='/api/counter-settings'&&req.method==='POST'){let b='';b=await readBody(req);const settings=normalizeCounterWidgetSettings(JSON.parse(b||'{}'));autoPrefs={...autoPrefs,counterStyle:settings.style,counterCardColor:settings.counterCardColor,counterEdge:settings.edge,counterEdgeOffset:settings.edgeOffset};await persistAutoPrefs();broadcast({type:'counter-settings',settings});return json(res,200,{ok:true,settings})}
  if(pathname==='/api/counter/connect'&&req.method==='POST'){let b='';b=await readBody(req);const body=JSON.parse(b||'{}');try{if(body.platform==='tiktok'){autoPrefs.counterTikTok=String(body.value||'');autoPrefs.counterTikTokEnabled=true;await persistAutoPrefs();const r=await connectCounterTikTok(body.value);return json(res,200,{ok:true,...r,viewers:currentViewers()})}if(body.platform==='twitch'){autoPrefs.counterTwitch=String(body.value||'');autoPrefs.counterTwitchEnabled=true;await persistAutoPrefs();const r=await connectCounterTwitch(body.value);return json(res,200,{ok:true,...r,viewers:currentViewers()})}if(body.platform==='kick'){const v=String(body.value||'').trim();const slug=v.replace(/^https?:\/\/(www\.)?kick\.com\//i,'').split(/[/?#]/)[0].replace(/^@/,'');if(!slug)throw Error('Pon el link o usuario de Kick.');autoPrefs.counterKick=`https://kick.com/${slug}`;autoPrefs.counterKickEnabled=true;await persistAutoPrefs();await refreshKick();return json(res,200,{ok:true,slug,viewers:currentViewers()})}return json(res,400,{ok:false,error:'Plataforma no válida'})}catch(e){return json(res,400,{ok:false,error:e?.message||String(e)})}}
