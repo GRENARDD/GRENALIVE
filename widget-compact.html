@@ -45,7 +45,8 @@ field('Intensidad de sombra · %','shadowStrength',number('shadowStrength',70,0,
 '<div id="signalSizeField" class="hidden">'+field('Tamaño del texto Signal en OBS · px','signalFontSize',number('signalFontSize',42,18,120))+'</div>',
 social:()=>field('Diseño de redes','socialLayout',sel('socialLayout',[['classic','Clásico'],['animated','Minimalista animado'],['grena-original','GREÑA Redes original']]))+
 '<p class="heading">REDES QUE APARECERÁN EN OBS</p><div class="checks">'+['tiktok','twitch','kick','youtube'].map(id=>'<label><input type="checkbox" data-network="'+id+'" checked>'+id[0].toUpperCase()+id.slice(1)+'</label>').join('')+'</div>',
-superfans:()=>'<p class="status">El Super Fan activo aparece en esta vista previa. Sin controles ni opciones adicionales.</p>',\ntopEnVivo:()=>'<p class="status"><b>TOP EN VIVO</b><br>Conserva el HTML original. Para editar el ranking, pulsa el engranaje dentro de la vista previa (o la tecla E). Añade streamers, plataforma, foto y tiempo; usa Iniciar/Parar para controlar el cronómetro.</p><p class="status">Los cambios se guardan en el perfil GREÑA y se sincronizan con el enlace privado de OBS. Tamaño recomendado: 520 × 520.</p>'
+superfans:()=>'<p class="status">El Super Fan activo aparece en esta vista previa. Sin controles ni opciones adicionales.</p>',
+topEnVivo:()=>'<p class="status"><b>TOP EN VIVO</b><br>Conserva el HTML original. Para editar el ranking, pulsa el engranaje dentro de la vista previa (o la tecla E). Añade streamers, plataforma, foto y tiempo; usa Iniciar/Parar para controlar el cronómetro.</p><p class="status">Los cambios se guardan en el perfil GREÑA y se sincronizan con el enlace privado de OBS. Tamaño recomendado: 520 × 520.</p>'
 };
 function button(label,fn,primary){const b=document.createElement('button');b.textContent=label;b.type='button';if(primary)b.classList.add('primary');b.onclick=fn;actions.append(b)}
 let minecraftPreviewTest=0;
