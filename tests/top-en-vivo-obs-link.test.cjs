@@ -31,5 +31,5 @@ test('TOP EN VIVO overlay reads and refreshes shared server state for OBS',()=>{
  assert.ok(overlay.includes('fetch("/api/top-en-vivo"'));
  assert.ok(overlay.includes('async function loadSharedState()'));
  assert.ok(overlay.includes('async function refreshSharedState()'));
- assert.match(overlay,/setInterval\(refreshSharedState/);
+ assert.ok(overlay.includes('setInterval(()=>{render();refreshSharedState()},1000)'));
 });
