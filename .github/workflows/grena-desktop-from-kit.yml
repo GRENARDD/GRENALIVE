@@ -47,6 +47,7 @@ on:
       - 'tests/obs-mascot-alpha-pixels.test.mjs'
       - 'alerts.html'
       - 'widgets.html'
+      - 'top-en-vivo.html'
       - 'personajes-minecraft.html'
       - 'assets/minecraft-activity-ranking.js'
       - 'cam-room.html'
@@ -130,6 +131,7 @@ on:
       - 'assets/grena-premium-catalog-obs.html'
       - 'assets/grena-fullscreen-gift-obs.html'
       - 'widgets.html'
+      - 'top-en-vivo.html'
       - 'personajes-minecraft.html'
       - 'assets/minecraft-activity-ranking.js'
       - 'multichat-overlay.html'
@@ -383,6 +385,29 @@ jobs:
             throw 'El instalador no incluye atribución y licencia del modelo FastText SBWC.'
           }
           Write-Host 'OK: juego, ranking OBS, servidor y motor FastText SBWC incluidos en el instalador.'
+      - name: Verify TOP EN VIVO widget is integrated and packaged
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'dist/win-unpacked/resources/app'
+          foreach ($file in @('top-en-vivo.html','widgets.html','server.mjs')) {
+            if (!(Test-Path -LiteralPath (Join-Path $root $file))) {
+              throw "Falta TOP EN VIVO dentro del instalador: $file"
+            }
+          }
+          $server = Get-Content -LiteralPath (Join-Path $root 'server.mjs') -Raw -Encoding UTF8
+          foreach ($needle in @('normalizeTopEnVivo','/api/top-en-vivo','/top-en-vivo.html','persistAutoPrefs','obsAuthorized')) {
+            if (!$server.Contains($needle)) { throw "El backend empaquetado no integra TOP EN VIVO: $needle" }
+          }
+          $widgets = Get-Content -LiteralPath (Join-Path $root 'widgets.html') -Raw -Encoding UTF8
+          foreach ($needle in @('data-widget-module="top-en-vivo"','topEnVivoPreview','topEnVivoUrl',"protect('/top-en-vivo.html')")) {
+            if (!$widgets.Contains($needle)) { throw "Falta la integración TOP EN VIVO en Widgets: $needle" }
+          }
+          $overlay = Get-Content -LiteralPath (Join-Path $root 'top-en-vivo.html') -Raw -Encoding UTF8
+          foreach ($needle in @('/api/top-en-vivo','refreshSharedState','setInterval')) {
+            if (!$overlay.Contains($needle)) { throw "El overlay TOP EN VIVO no sincroniza correctamente: $needle" }
+          }
+          Write-Host 'OK: TOP EN VIVO, editor Widgets, API por perfil y sincronización OBS incluidos en el instalador.'
       - name: Verify bundled GREÑA G branding
         shell: pwsh
         run: |
