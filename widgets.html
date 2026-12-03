@@ -73,6 +73,7 @@ fetch('/api/obs-token',{cache:'no-store'}).then(async response=>{if(!response.ok
     const el=document.getElementById(id);if(el)el.value=value;
   }
   obsLinksReady=true;
+  updateSuperFansPreview();
   const topPreviewUrl=new URL(topEnVivo,location.href);topPreviewUrl.searchParams.set('preview','1');document.getElementById('topEnVivoPreview').src=topPreviewUrl.toString();
   updateSuperFansPreview();
 }).catch(()=>{document.querySelectorAll('.widget-module-quick .overlay-label').forEach(el=>el.textContent='Inicia sesión para obtener tu enlace privado OBS')});
