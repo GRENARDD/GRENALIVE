@@ -381,7 +381,7 @@ async function handle(req,env){
    const viewers=Number(b.viewers);
    const count=Number.isFinite(viewers)?Math.max(0,Math.min(1e7,Math.floor(viewers))):0;
    const live=b.live===true&&platforms.length>0;
-   const avatar=typeof b.avatar==='string'&&b.avatar.length<2e4&&/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.avatar)?b.avatar:'';
+   const avatar=typeof b.avatar==='string'&&b.avatar.length<2e4&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.avatar)?b.avatar:'';
    const t=now(),day=dayKey();
    const prev=await env.DB.prepare('SELECT live,live_ms,day_key,updated_at FROM community_presence WHERE user_id=?').bind(u.id).first();
    let liveMs=prev&&prev.day_key===day?Number(prev.live_ms||0):0;
