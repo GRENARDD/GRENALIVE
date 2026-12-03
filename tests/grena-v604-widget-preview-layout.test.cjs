@@ -13,7 +13,7 @@ test('Premium V4 Widgets cards never force four overflowing columns',()=>{
 });
 test('Compact widget editor stays within dialog and supplies Minecraft Twitch preview/test',()=>{
  const js=read('grena-v4-live.js'),compact=read('widget-compact.html'),minecraft=read('personajes-minecraft.html');
- assert.match(js,/sizes=\{minecraft:330,counter:400,multichat:450,social:370,superfans:315\}/);
+ assert.match(js,/sizes=\{minecraft:330,counter:400,multichat:450,social:370,superfans:315,watchtime:430\}/);
  assert.match(compact,/Probar personaje de Twitch/);
  assert.match(compact,/if\(type==='minecraft'\)demoMinecraft\(\)/);
  assert.match(compact,/platform:'twitch',user:'grena_preview_'/);
