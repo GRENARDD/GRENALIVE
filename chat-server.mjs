@@ -1253,7 +1253,7 @@ async function deliverKickChat(msg){
       const current=kickUsers.get(userKeyAtMessage);
       if(!current||String(current.userId)!==userIdAtMessage)return;
       const fresh=findUrl(meta?.avatar);
-      if(fresh)kickUsers.set(userKeyAtMessage,{...current,avatar:fresh});
+      if(fresh){kickUsers.set(userKeyAtMessage,{...current,avatar:fresh});bridgeViewerPresence('kick','activity',{user:msg.user,userId:userIdAtMessage,nickname:msg.nickname||msg.user,avatar:fresh})}
     }).catch(()=>{});
   }
   return true;
@@ -2555,8 +2555,10 @@ async function connectTwitch(input) {
         void twitchChatUserMeta(userId).then(fresh=>{
           const key=username.toLowerCase();
           const current=twitchUsers.get(key);
-          if(current&&current.userId===userId)
+          if(current&&current.userId===userId){
             twitchUsers.set(key,{...current,avatar:fresh.avatar||current.avatar,isFollower:fresh.isFollower});
+            if(fresh.avatar)bridgeViewerPresence('twitch','activity',{user:username,userId,nickname,avatar:fresh.avatar});
+          }
         }).catch(()=>{});
       }
       const isFollower=meta.isFollower;
