@@ -119,6 +119,24 @@ test('Per-user cooldown is 4 seconds and rejected checks cannot reset it',()=>{
   assert.equal(ctx.limited(m),false);
 });
 
+test('A same-user message can queue after two seconds even if their previous audio is still playing',()=>{
+  let now=1000;
+  const key=userKey({platform:'tiktok',user:'lucia'});
+  const ctx={
+    VOICE_USER_COOLDOWN_MS:2000,
+    speaking:true,activeVoiceMessage:{platform:'tiktok',user:'lucia'},
+    voiceUserLastQueuedAt:new Map([[key,1000]]),
+    voiceUserRateKey:userKey,
+    Date:{now:()=>now}
+  };
+  runInNewContext(chat.slice(chat.indexOf('function userVoiceRateLimited(m={})'),chat.indexOf('function dropStaleVoiceMessages()'))+
+    '\nthis.limited=userVoiceRateLimited;',ctx);
+  now=2999;
+  assert.equal(ctx.limited({platform:'tiktok',user:'lucia'}),true);
+  now=3000;
+  assert.equal(ctx.limited({platform:'tiktok',user:'lucia'}),false);
+});
+
 test('The browser displays fresh chat before filtering for TTS, and HTTP restore deduplicates',()=>{
   assert.match(html,/const isNewLiveChat = addMessage\(m\);[\s\S]*?if\(isNewLiveChat\) queueVoice\(m\);/);
   assert.match(html,/const isNewLiveChat=addMessage\(item\);[\s\S]*?if\(bootstrapped && item\._historyId && isNewLiveChat\) queueVoice\(item\);/);
