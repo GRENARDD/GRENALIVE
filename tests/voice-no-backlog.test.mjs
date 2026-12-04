@@ -137,6 +137,18 @@ test('A same-user message can queue after two seconds even if their previous aud
   assert.equal(ctx.limited({platform:'tiktok',user:'lucia'}),false);
 });
 
+test('voice TTS removes repeated laugh strings without changing meaningful words',()=>{
+  const source=chat.slice(chat.indexOf('function shortenRepeatedLaughsForVoice'),chat.indexOf('// GRENA_VOICE_SHORT_LAUGHS_END'));
+  const ctx={};
+  runInNewContext(source+'\nthis.clean=shortenRepeatedLaughsForVoice;',ctx);
+  assert.equal(ctx.clean('jajajajjajaj'),'');
+  assert.equal(ctx.clean('hola jajajajajjaj'),'hola');
+  assert.equal(ctx.clean('JAJAJA, ven acá'),'ven acá');
+  assert.equal(ctx.clean('kkkkkkkk'),'');
+  assert.equal(ctx.clean('xdxdxdxd'),'');
+  assert.equal(ctx.clean('hola, ¿cómo estás?'),'hola, ¿cómo estás?');
+});
+
 test('The browser displays fresh chat before filtering for TTS, and HTTP restore deduplicates',()=>{
   assert.match(html,/const isNewLiveChat = addMessage\(m\);[\s\S]*?if\(isNewLiveChat\) queueVoice\(m\);/);
   assert.match(html,/const isNewLiveChat=addMessage\(item\);[\s\S]*?if\(bootstrapped && item\._historyId && isNewLiveChat\) queueVoice\(item\);/);
