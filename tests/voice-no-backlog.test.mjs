@@ -94,7 +94,7 @@ test('Per-user cooldown is 4 seconds and rejected checks cannot reset it',()=>{
   assert.ok(a>=0&&b>a);
   let now=1000;
   const ctx={
-    VOICE_USER_COOLDOWN_MS:4000,
+    VOICE_USER_COOLDOWN_MS:2000,
     speaking:false,activeVoiceMessage:null,
     voiceUserLastQueuedAt:new Map(),
     voiceUserRateKey:userKey,
@@ -107,15 +107,15 @@ test('Per-user cooldown is 4 seconds and rejected checks cannot reset it',()=>{
   assert.equal(ctx.limited(m),false);
   ctx.mark(m);
   assert.equal(ctx.limited(m),true);
-  now=4999;
+  now=2999;
   assert.equal(ctx.limited(m),true);
   assert.equal(ctx.limited(m),true);
   assert.equal(ctx.limited(different),false);
-  now=5000;
+  now=3000;
   assert.equal(ctx.limited(m),false);
   ctx.mark(m);
   assert.equal(ctx.limited(m),true);
-  now=9000;
+  now=5000;
   assert.equal(ctx.limited(m),false);
 });
 
@@ -123,7 +123,10 @@ test('The browser displays fresh chat before filtering for TTS, and HTTP restore
   assert.match(html,/const isNewLiveChat = addMessage\(m\);[\s\S]*?if\(isNewLiveChat\) queueVoice\(m\);/);
   assert.match(html,/const isNewLiveChat=addMessage\(item\);[\s\S]*?if\(bootstrapped && item\._historyId && isNewLiveChat\) queueVoice\(item\);/);
   assert.match(html,/const VOICE_QUEUE_HARD_LIMIT = 16;/);
-  assert.match(html,/const VOICE_USER_COOLDOWN_MS = 4000;/);
+  assert.match(html,/const VOICE_USER_COOLDOWN_MS = 2000;/);
+  assert.match(html,/if\(m\.type==='join'\)\{[\s\S]*?assignFishVoiceForJoin\(m,true\)/);
+  assert.match(html,/clearFishVoiceForLeave\(m\)/);
+  assert.match(html,/audioProgressTimer=setInterval/);
   assert.match(html,/audio\.playbackRate = 1/);
   assert.match(html,/const FISH_VOICE_COUNT = 5/);
 });
