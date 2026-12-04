@@ -3160,18 +3160,20 @@ function convertEmojisAndLimit(text){
 // velocidad ni el resto de las palabras del usuario.
 function shortenRepeatedLaughsForVoice(input=''){
   const original=String(input??'');
-  const laugh=/(^|[^\p{L}\p{N}_@#])((?:[jh][aeiou]+){3,}|(?:xd){3,}|xd{3,}|k{3,}|(?:ha[,\s]+){2,}ha|(?:ja[,\s]+){2,}ja|(?:je[,\s]+){2,}je)(?=$|[^\p{L}\p{N}_])/giu;
+  // Las risas no se envían al sintetizador: algunos modelos Fish las convierten
+  // en carcajadas/ruidos largos. Se eliminan solo de la copia TTS, nunca del chat.
+  const laugh=/(^|[^\p{L}\p{N}_@#])((?:j[aeiou]+){2,}|(?:h[aeiou]+){2,}|(?:xd){2,}|k{3,}|(?:ja[,\s]+){2,}ja|(?:je[,\s]+){2,}je|(?:ha[,\s]+){2,}ha)(?=$|[^\p{L}\p{N}_])/giu;
   return original.replace(laugh,(whole,prefix,sequence,offset,full)=>{
     const sinceSpace=full.slice(Math.max(0,offset-250),offset+prefix.length).split(/\s/).pop()||'';
     if(/(?:https?:\/\/|www\.)[^\s]*$/i.test(sinceSpace))return whole;
-    return prefix+'jaja';
-  });
+    return prefix+' ';
+  }).replace(/\s+/g,' ').trim();
 }
 function prepareMeaningfulVoiceText(input=''){
   const text=shortenRepeatedLaughsForVoice(stripEmojisForVoice(stripStickerAndInternalCodes(input))).trim();
   if(!/[\p{L}\p{N}]/u.test(text))return '';
   const plain=text.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
-  if(/^(?:gg+|xd|lol|lmao|omg|klk|k|q|tq|nt|wp|ez|afk|brb|ok+|sip|nop|seh|sisi|nono|ah+|oh+|eh+|ay+|uy+|uf+|mmm+|hmm+|shh+|jaja)$/iu.test(plain))return text;
+  if(/^(?:gg+|xd|lol|lmao|omg|klk|k|q|tq|nt|wp|ez|afk|brb|ok+|sip|nop|seh|sisi|nono|ah+|oh+|eh+|ay+|uy+|uf+|mmm+|hmm+|shh+)$/iu.test(plain))return text;
   if(/^[\p{L}\p{N}]+$/u.test(plain)){
     if(/^([\p{L}])\1{2,}$/iu.test(plain))return '';
     if(/^(?:asdf|qwer|zxcv|hjkl|jkl|sdf|fgh|dfg|ghj|wsad|wasd)+$/i.test(plain))return '';
