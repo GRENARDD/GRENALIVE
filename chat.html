@@ -3626,9 +3626,9 @@ function voiceUserRateKey(m={}){
 function userVoiceRateLimited(m={}){
   if(m.__voiceTest) return false;
   const key=voiceUserRateKey(m), now=Date.now();
-  if(speaking && activeVoiceMessage && voiceUserRateKey(activeVoiceMessage)===key)return true;
   const last=Number(voiceUserLastQueuedAt.get(key)||0);
-  // Consultar NO reinicia el turno: un comentario rechazado no castiga al usuario.
+  // El límite se mide entre inicios de lectura, no por toda la duración del audio.
+  // Así una persona puede volver a entrar en cola al cumplirse los 2 segundos.
   return !!last && now-last < VOICE_USER_COOLDOWN_MS;
 }
 function markUserVoiceQueued(m={}){
