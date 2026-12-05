@@ -32,7 +32,7 @@ test('repeated laughter is removed before sending text to TTS',()=>{
 test('ordinary words, short non-repeated laughs, links, tags, emoji and names are unchanged',()=>{
  for(const input of [
   'Hola gente, mañana jugamos Minecraft',
-  'Muy buena esa, ',
+  'Muy buena esa,',
   'jeje',
   'xd',
   'klk jajaja24',
