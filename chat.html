@@ -3128,7 +3128,7 @@ function removeLaughsForVoice(input=''){
   // Las risas no se sintetizan: algunos motores las convierten en jadeos
   // o sonidos artificiales. El mensaje original del chat permanece intacto.
   return String(input??'')
-    .replace(/(?<![\p{L}\p{N}_@#])jaja+(?![\p{L}\p{N}_])/giu,' ')
+    .replace(/(?<![\p{L}\p{N}_@#])(?:ja){2,}(?![\p{L}\p{N}_])/giu,' ')
     .replace(/(?<![\p{L}\p{N}_@#])(?:je|ji|jo|ju|ha|he|hi|ho|hu){2,}(?![\p{L}\p{N}_])/giu,' ')
     .replace(/(?<![\p{L}\p{N}_@#])(?:xd){2,}(?![\p{L}\p{N}_])/giu,' ')
     .replace(/(?<![\p{L}\p{N}_@#])x+d{2,}(?![\p{L}\p{N}_])/giu,' ')
