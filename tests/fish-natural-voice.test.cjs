@@ -44,3 +44,9 @@ test('La integración transmite modelo PRO/FREE y MP3 sin modificar síntesis ni
  assert.match(ui,/audio\.playbackRate = 1/);
  assert.doesNotMatch(ui,/getFishNaturalOptions|fishNaturalStyle|fishExpressiveness|fishNaturalSpeed|updateFishNaturalLabels/);
 });
+
+test('Repeated laughter is removed before Fish Audio synthesis, preserving the rest of the sentence',()=>{
+  assert.equal(prepareFishNaturalRequest('jajajajajajajaja').text,'');
+  assert.equal(prepareFishNaturalRequest('Me mató jajajajajajaja ese clip').text,'Me mató ese clip');
+  assert.equal(prepareFishNaturalRequest('Qué pasó? kkkkk').text,'Qué pasó?');
+});
