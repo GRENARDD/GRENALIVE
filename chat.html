@@ -3156,8 +3156,8 @@ function convertEmojisAndLimit(text){
 // GRENA_VOICE_SHORT_LAUGHS_BEGIN
 // Solo cambia la COPIA de voz, no el comentario mostrado en chat.
 // Fish Audio puede convertir un "jajajajajaja" en una carcajada larguísima.
-// Conservar la risa, pero limitarla a dos sílabas habladas, sin cambiar voces,
-// velocidad ni el resto de las palabras del usuario.
+// Eliminar risas de la copia TTS para evitar carcajadas/ruidos largos.
+// No se modifica el mensaje original ni el chat visual.
 function shortenRepeatedLaughsForVoice(input=''){
   const original=String(input??'');
   // Las risas no se envían al sintetizador: algunos modelos Fish las convierten
@@ -3167,7 +3167,7 @@ function shortenRepeatedLaughsForVoice(input=''){
     const sinceSpace=full.slice(Math.max(0,offset-250),offset+prefix.length).split(/\s/).pop()||'';
     if(/(?:https?:\/\/|www\.)[^\s]*$/i.test(sinceSpace))return whole;
     return prefix+' ';
-  }).replace(/\s+/g,' ').trim();
+  }).replace(/\s+([,!?;:.])/g,'$1').replace(/\s+/g,' ').trim();
 }
 function prepareMeaningfulVoiceText(input=''){
   const text=shortenRepeatedLaughsForVoice(stripEmojisForVoice(stripStickerAndInternalCodes(input))).trim();
