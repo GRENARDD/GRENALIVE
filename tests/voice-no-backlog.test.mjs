@@ -88,7 +88,7 @@ test('Fish retries preserve original timestamp and do not displace newer same-us
   assert.equal(ctx.retry({...msg,user:'stale',__voiceQueuedAt:Date.now()-16000}),false);
 });
 
-test('Per-user cooldown is 4 seconds and rejected checks cannot reset it',()=>{
+test('Per-user cooldown is 2 seconds and rejected checks cannot reset it',()=>{
   const a=html.indexOf('function userVoiceRateLimited(m={}){');
   const b=html.indexOf('function dropStaleVoiceMessages()',a);
   assert.ok(a>=0&&b>a);
@@ -129,7 +129,7 @@ test('A same-user message can queue after two seconds even if their previous aud
     voiceUserRateKey:userKey,
     Date:{now:()=>now}
   };
-  runInNewContext(chat.slice(chat.indexOf('function userVoiceRateLimited(m={})'),chat.indexOf('function dropStaleVoiceMessages()'))+
+  runInNewContext(html.slice(html.indexOf('function userVoiceRateLimited(m={})'),html.indexOf('function dropStaleVoiceMessages()'))+
     '\nthis.limited=userVoiceRateLimited;',ctx);
   now=2999;
   assert.equal(ctx.limited({platform:'tiktok',user:'lucia'}),true);
@@ -138,7 +138,7 @@ test('A same-user message can queue after two seconds even if their previous aud
 });
 
 test('voice TTS removes repeated laugh strings without changing meaningful words',()=>{
-  const source=chat.slice(chat.indexOf('function shortenRepeatedLaughsForVoice'),chat.indexOf('// GRENA_VOICE_SHORT_LAUGHS_END'));
+  const source=html.slice(html.indexOf('function shortenRepeatedLaughsForVoice'),html.indexOf('// GRENA_VOICE_SHORT_LAUGHS_END'));
   const ctx={};
   runInNewContext(source+'\nthis.clean=shortenRepeatedLaughsForVoice;',ctx);
   assert.equal(ctx.clean('jajajajjajaj'),'');
