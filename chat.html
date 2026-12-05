@@ -1347,7 +1347,7 @@ const VOICE_ENGINE_VERSION = 6;
 const VOICE_GAP_MS = 140;
 // Fish Audio usa un hueco mucho menor porque el siguiente comentario se
 // prepara mientras el actual todavía se está reproduciendo.
-const FISH_VOICE_GAP_MS = 24;
+const FISH_VOICE_GAP_MS = 180;
 const FISH_PREFETCH_LIMIT = 4;
 // Prepare up to three next messages in parallel, reserving capacity for
 // real-time voice generation. The five assigned Fish voices stay unchanged.
@@ -1402,7 +1402,7 @@ const VOICE_QUEUE_SOFT_LIMIT = 8;
 const VOICE_QUEUE_HARD_LIMIT = 16;
 const VOICE_STALE_MS = 15000;
 const VOICE_STALE_OVERLOAD_MS = 8000;
-const VOICE_USER_COOLDOWN_MS = 4000;
+const VOICE_USER_COOLDOWN_MS = 2000;
 const voiceUserLastQueuedAt = new Map();
 let voiceDroppedOverload = 0;
 
@@ -3124,8 +3124,19 @@ function shortenRepeatedLaughsForVoice(input=''){
     return prefix+'jaja';
   });
 }
+function removeLaughsForVoice(input=''){
+  // Las risas no se sintetizan: algunos motores las convierten en jadeos
+  // o sonidos artificiales. El mensaje original del chat permanece intacto.
+  return String(input??'')
+    .replace(/(?<![\p{L}\p{N}_@#])jaja+(?![\p{L}\p{N}_])/giu,' ')
+    .replace(/(?<![\p{L}\p{N}_@#])(?:je|ji|jo|ju|ha|he|hi|ho|hu){2,}(?![\p{L}\p{N}_])/giu,' ')
+    .replace(/(?<![\p{L}\p{N}_@#])(?:xd){2,}(?![\p{L}\p{N}_])/giu,' ')
+    .replace(/(?<![\p{L}\p{N}_@#])x+d{2,}(?![\p{L}\p{N}_])/giu,' ')
+    .replace(/(?<![\p{L}\p{N}_@#])k{3,}(?![\p{L}\p{N}_])/giu,' ')
+    .replace(/\s+([,.!?;:])/g,'$1').replace(/\s+/g,' ').trim();
+}
 function prepareMeaningfulVoiceText(input=''){
-  const text=shortenRepeatedLaughsForVoice(stripEmojisForVoice(stripStickerAndInternalCodes(input))).trim();
+  const text=removeLaughsForVoice(shortenRepeatedLaughsForVoice(stripEmojisForVoice(stripStickerAndInternalCodes(input)))).trim();
   if(!/[\p{L}\p{N}]/u.test(text))return '';
   const plain=text.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
   if(/^(?:gg+|xd|lol|lmao|omg|klk|k|q|tq|nt|wp|ez|afk|brb|ok+|sip|nop|seh|sisi|nono|ah+|oh+|eh+|ay+|uy+|uf+|mmm+|hmm+|shh+|jaja)$/iu.test(plain))return text;
@@ -4666,7 +4677,7 @@ function updateVoiceStatus(){
   if(voiceQueue.length){
 
     $('voiceStatus').textContent =
-      `⏳ Preparando voz · ${voiceQueue.length} comentarios pendientes · turno cada 4 s por usuario.`;
+      `⏳ Preparando voz · ${voiceQueue.length} comentarios pendientes · turno cada 2 s por usuario.`;
 
     return;
 
