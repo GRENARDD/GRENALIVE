@@ -11,7 +11,7 @@ function cleanSpokenChatText(value){
  }
  // Never synthesize repeated laughter; some voices turn it into artificial gasps.
  text=text
-  .replace(/(?<![\p{L}\p{N}_@#])jaja+(?![\p{L}\p{N}_])/giu,' ')
+  .replace(/(?<![\p{L}\p{N}_@#])(?:ja){2,}(?![\p{L}\p{N}_])/giu,' ')
   .replace(/(?<![\p{L}\p{N}_@#])(?:je|ji|jo|ju|ha|he|hi|ho|hu){2,}(?![\p{L}\p{N}_])/giu,' ')
   .replace(/(?<![\p{L}\p{N}_@#])(?:xd){2,}(?![\p{L}\p{N}_])/giu,' ')
   .replace(/(?<![\p{L}\p{N}_@#])x+d{2,}(?![\p{L}\p{N}_])/giu,' ')
