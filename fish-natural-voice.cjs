@@ -9,8 +9,13 @@ function cleanSpokenChatText(value){
  }else{
   text=text.replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D]/gu,' ').replace(/[0-9#*]\u20E3/gu,' ');
  }
- // No long synthetic laughs. Say just "jaja" once, preserving other words.
- text=text.replace(/(?<![\p{L}\p{N}_@#])(?:(?:j[aá]|h[aá]|je|ji|he|hi|xd)[\s,!?;.:]*){2,}(?![\p{L}\p{N}_])/giu,'jaja');
+ // Never synthesize repeated laughter; some voices turn it into artificial gasps.
+ text=text
+  .replace(/(?<![\p{L}\p{N}_@#])jaja+(?![\p{L}\p{N}_])/giu,' ')
+  .replace(/(?<![\p{L}\p{N}_@#])(?:je|ji|jo|ju|ha|he|hi|ho|hu){2,}(?![\p{L}\p{N}_])/giu,' ')
+  .replace(/(?<![\p{L}\p{N}_@#])(?:xd){2,}(?![\p{L}\p{N}_])/giu,' ')
+  .replace(/(?<![\p{L}\p{N}_@#])x+d{2,}(?![\p{L}\p{N}_])/giu,' ')
+  .replace(/(?<![\p{L}\p{N}_@#])k{3,}(?![\p{L}\p{N}_])/giu,' ');
  return text.replace(/\s+([,.!?;:])/g,'$1').replace(/\s+/g,' ').trim();
 }
 function normalizeFishNaturalOptions(input){
