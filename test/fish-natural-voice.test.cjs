@@ -7,13 +7,13 @@ test('elimina emojis y secuencias compuestas',()=>{
  assert.equal(cleanSpokenChatText('😂🔥❤️'),'');
  assert.equal(cleanSpokenChatText('Hola 1️⃣ amigo'),'Hola amigo');
 });
-test('acorta risas escritas',()=>{
- assert.equal(cleanSpokenChatText('JAJAJAJAJA'),'jaja');
- assert.equal(cleanSpokenChatText('Qué locura jajajajajaja 😂'),'Qué locura jaja');
- assert.equal(cleanSpokenChatText('jajá'),'jaja');
- assert.equal(cleanSpokenChatText('jaja'),'jaja');
- assert.equal(cleanSpokenChatText('ja, ja'),'jaja');
- assert.equal(cleanSpokenChatText('jejejeje'),'jaja');
+test('elimina risas repetidas para evitar sonidos artificiales en Fish Audio',()=>{
+ assert.equal(cleanSpokenChatText('JAJAJAJAJA'),'');
+ assert.equal(cleanSpokenChatText('Qué locura jajajajajaja 😂'),'Qué locura');
+ assert.equal(cleanSpokenChatText('jajá'),'');
+ assert.equal(cleanSpokenChatText('jaja'),'');
+ assert.equal(cleanSpokenChatText('ja, ja'),'');
+ assert.equal(cleanSpokenChatText('jejejeje'),'');
 });
 test('preserva texto normal y modelo de voz',()=>{
  assert.deepEqual(prepareFishNaturalRequest('Hola 😀, qué tal?',{model:'pro'}),{text:'Hola, qué tal?',params:{},model:'pro'});
