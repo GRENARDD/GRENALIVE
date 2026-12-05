@@ -1332,6 +1332,9 @@ const fishPrefetchControllers = new Set();
 // Las 5 voces NO se reservan ni se consumen: se reutilizan para todos los
 // usuarios, manteniendo una distribución equilibrada en grupos sucesivos.
 const fishVoiceAssignments = new Map();
+// Keep the last voice separately so a viewer who leaves and rejoins can receive a different one.
+const fishVoiceLastAssignments = new Map();
+const fishVoiceJoinSeenAt = new Map();
 let fishVoiceBag = [];
 let fishVoiceBagSignature = '';
 let activeFishVoiceSlot = 0;
@@ -1402,7 +1405,7 @@ const VOICE_QUEUE_SOFT_LIMIT = 8;
 const VOICE_QUEUE_HARD_LIMIT = 16;
 const VOICE_STALE_MS = 15000;
 const VOICE_STALE_OVERLOAD_MS = 8000;
-const VOICE_USER_COOLDOWN_MS = 4000;
+const VOICE_USER_COOLDOWN_MS = 2000;
 const voiceUserLastQueuedAt = new Map();
 let voiceDroppedOverload = 0;
 
@@ -2018,6 +2021,60 @@ function ensureFishVoiceBag(models){
   }
 }
 
+function takeFishVoiceAvoiding(previousModelId,models){
+  ensureFishVoiceBag(models);
+  if(models.length>1 && previousModelId){
+    let index=fishVoiceBag.findIndex(item=>item.modelId!==previousModelId);
+    if(index<0){
+      fishVoiceBag=shuffleFishModels(models.filter(item=>item.modelId!==previousModelId));
+      index=0;
+    }
+    if(index>=0)return fishVoiceBag.splice(index,1)[0];
+  }
+  return fishVoiceBag.shift()||models[0];
+}
+
+function assignFishVoiceForJoin(message,fromJoinEvent=true){
+  const models=getConfiguredFishModels();
+  if(!models.length)return null;
+  const key=fishUserKey(message),now=Date.now();
+  const current=fishVoiceAssignments.get(key);
+  const lastJoinAt=Number(fishVoiceJoinSeenAt.get(key)||0);
+  if(current && (!fromJoinEvent || now-lastJoinAt<10000)){
+    const refreshed={...current,lastSeen:now};
+    fishVoiceAssignments.set(key,refreshed);
+    return {modelId:refreshed.modelId,slot:refreshed.slot};
+  }
+  const previousModelId=String(current?.modelId||fishVoiceLastAssignments.get(key)?.modelId||'');
+  const selection=takeFishVoiceAvoiding(previousModelId,models);
+  const record={...selection,lastSeen:now};
+  fishVoiceAssignments.set(key,record);
+  fishVoiceLastAssignments.set(key,record);
+  fishVoiceJoinSeenAt.set(key,now);
+  while(fishVoiceLastAssignments.size>FISH_ASSIGNMENT_MAX){
+    fishVoiceLastAssignments.delete(fishVoiceLastAssignments.keys().next().value);
+  }
+  while(fishVoiceJoinSeenAt.size>FISH_ASSIGNMENT_MAX){
+    fishVoiceJoinSeenAt.delete(fishVoiceJoinSeenAt.keys().next().value);
+  }
+  return {...selection};
+}
+
+function clearFishVoiceForLeave(message){
+  const key=fishUserKey(message);
+  const current=fishVoiceAssignments.get(key);
+  if(current)fishVoiceLastAssignments.set(key,{...current,lastSeen:Date.now()});
+  fishVoiceAssignments.delete(key);
+  fishVoiceJoinSeenAt.delete(key);
+  const kept=[];
+  for(const queued of voiceQueue){
+    if(!queued.__voiceTest&&fishUserKey(queued)===key)cleanupFishPreparedMessage(queued,true);
+    else kept.push(queued);
+  }
+  voiceQueue=kept;
+  if(isFishVoiceSelected())pumpFishPrefetch();
+}
+
 function cleanupFishPreparedMessage(message, abort = false){
   if(!message || typeof message !== 'object') return;
 
@@ -2053,41 +2110,27 @@ function clearQueuedFishSelections(){
 function getNextFishVoice(message){
   // Si un mensaje fue reintentado o ya entró al prebuffer, conserva exactamente
   // la misma voz seleccionada.
-  if(message?.__fishVoiceSelection?.modelId){
-    return message.__fishVoiceSelection;
-  }
-
-  const models = getConfiguredFishModels();
-  if(!models.length) return null;
-
-  // El botón "Probar voz" no representa a un usuario real: elegimos una voz
-  // aleatoria sin guardarla en el mapa de usuarios.
+  if(message?.__fishVoiceSelection?.modelId)return message.__fishVoiceSelection;
+  const models=getConfiguredFishModels();
+  if(!models.length)return null;
   if(message?.__voiceTest){
-    const selection = models[Math.floor(Math.random() * models.length)];
-    if(message && typeof message === 'object') message.__fishVoiceSelection = {...selection};
+    const selection=models[Math.floor(Math.random()*models.length)];
+    if(message&&typeof message==='object')message.__fishVoiceSelection={...selection};
     return selection;
   }
-
-  const key = fishUserKey(message);
-  const assigned = fishVoiceAssignments.get(key);
-  if(assigned && models.some(item => item.modelId === assigned.modelId && item.slot === assigned.slot)){
-    // Refrescamos el orden LRU para que los usuarios activos conserven su voz.
-    const refreshed = {...assigned,lastSeen:Date.now()};
-    fishVoiceAssignments.delete(key);
+  const key=fishUserKey(message),assigned=fishVoiceAssignments.get(key);
+  if(assigned&&models.some(item=>item.modelId===assigned.modelId&&item.slot===assigned.slot)){
+    const refreshed={...assigned,lastSeen:Date.now()};
     fishVoiceAssignments.set(key,refreshed);
-    const selection = {modelId:refreshed.modelId,slot:refreshed.slot};
-    if(message && typeof message === 'object') message.__fishVoiceSelection = {...selection};
+    fishVoiceLastAssignments.set(key,refreshed);
+    const selection={modelId:refreshed.modelId,slot:refreshed.slot};
+    if(message&&typeof message==='object')message.__fishVoiceSelection={...selection};
     return selection;
   }
-
   pruneFishVoiceAssignments();
-  ensureFishVoiceBag(models);
-  const selection = fishVoiceBag.shift() || models[0];
-  fishVoiceAssignments.set(key,{...selection,lastSeen:Date.now()});
-
-  if(message && typeof message === 'object'){
-    message.__fishVoiceSelection = {...selection};
-  }
+  const selection=assignFishVoiceForJoin(message,false);
+  if(!selection)return null;
+  if(message&&typeof message==='object')message.__fishVoiceSelection={...selection};
   return selection;
 }
 
@@ -3113,22 +3156,24 @@ function convertEmojisAndLimit(text){
 // GRENA_VOICE_SHORT_LAUGHS_BEGIN
 // Solo cambia la COPIA de voz, no el comentario mostrado en chat.
 // Fish Audio puede convertir un "jajajajajaja" en una carcajada larguísima.
-// Conservar la risa, pero limitarla a dos sílabas habladas, sin cambiar voces,
-// velocidad ni el resto de las palabras del usuario.
+// Eliminar risas de la copia TTS para evitar carcajadas/ruidos largos.
+// No se modifica el mensaje original ni el chat visual.
 function shortenRepeatedLaughsForVoice(input=''){
   const original=String(input??'');
-  const laugh=/(^|[^\p{L}\p{N}_@#])((?:[jh][aeiou]+){3,}|(?:xd){3,}|xd{3,}|k{3,}|(?:ha[,\s]+){2,}ha|(?:ja[,\s]+){2,}ja|(?:je[,\s]+){2,}je)(?=$|[^\p{L}\p{N}_])/giu;
+  // Las risas no se envían al sintetizador: algunos modelos Fish las convierten
+  // en carcajadas/ruidos largos. Se eliminan solo de la copia TTS, nunca del chat.
+  const laugh=/(^|[^\p{L}\p{N}_@#])((?:j[aeiou]+){2,}|(?:h[aeiou]+){2,}|(?:xd){2,}|k{3,}|(?:ja[,\s]+){2,}ja|(?:je[,\s]+){2,}je|(?:ha[,\s]+){2,}ha)(?=$|[^\p{L}\p{N}_])/giu;
   return original.replace(laugh,(whole,prefix,sequence,offset,full)=>{
     const sinceSpace=full.slice(Math.max(0,offset-250),offset+prefix.length).split(/\s/).pop()||'';
     if(/(?:https?:\/\/|www\.)[^\s]*$/i.test(sinceSpace))return whole;
-    return prefix+'jaja';
-  });
+    return prefix+' ';
+  }).replace(/\s+([,!?;:.])/g,'$1').replace(/\s+/g,' ').trim();
 }
 function prepareMeaningfulVoiceText(input=''){
   const text=shortenRepeatedLaughsForVoice(stripEmojisForVoice(stripStickerAndInternalCodes(input))).trim();
   if(!/[\p{L}\p{N}]/u.test(text))return '';
   const plain=text.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
-  if(/^(?:gg+|xd|lol|lmao|omg|klk|k|q|tq|nt|wp|ez|afk|brb|ok+|sip|nop|seh|sisi|nono|ah+|oh+|eh+|ay+|uy+|uf+|mmm+|hmm+|shh+|jaja)$/iu.test(plain))return text;
+  if(/^(?:gg+|xd|lol|lmao|omg|klk|k|q|tq|nt|wp|ez|afk|brb|ok+|sip|nop|seh|sisi|nono|ah+|oh+|eh+|ay+|uy+|uf+|mmm+|hmm+|shh+)$/iu.test(plain))return text;
   if(/^[\p{L}\p{N}]+$/u.test(plain)){
     if(/^([\p{L}])\1{2,}$/iu.test(plain))return '';
     if(/^(?:asdf|qwer|zxcv|hjkl|jkl|sdf|fgh|dfg|ghj|wsad|wasd)+$/i.test(plain))return '';
@@ -3583,9 +3628,9 @@ function voiceUserRateKey(m={}){
 function userVoiceRateLimited(m={}){
   if(m.__voiceTest) return false;
   const key=voiceUserRateKey(m), now=Date.now();
-  if(speaking && activeVoiceMessage && voiceUserRateKey(activeVoiceMessage)===key)return true;
   const last=Number(voiceUserLastQueuedAt.get(key)||0);
-  // Consultar NO reinicia el turno: un comentario rechazado no castiga al usuario.
+  // El límite se mide entre inicios de lectura, no por toda la duración del audio.
+  // Así una persona puede volver a entrar en cola al cumplirse los 2 segundos.
   return !!last && now-last < VOICE_USER_COOLDOWN_MS;
 }
 function markUserVoiceQueued(m={}){
@@ -4149,6 +4194,7 @@ async function speakFishMessage(message, spokenText){
   const volume = Math.max(0,Math.min(1,Number($('voiceVolume').value)));
   const runId = ++voiceRunId;
   let settled = false;
+  let audioProgressTimer=null;
   // Safe timing diagnostics: never log comments, usernames, API keys or Fish voice IDs.
   const generationStartAt=Date.now();
   const queuedAt=Number(message.__voiceQueuedAt||0);
@@ -4173,6 +4219,7 @@ async function speakFishMessage(message, spokenText){
     if(settled || runId !== voiceRunId) return;
     settled = true;
     clearVoiceWatchdog();
+    if(audioProgressTimer){clearInterval(audioProgressTimer);audioProgressTimer=null;}
 
     if(activeFishAbortController){
       try{ activeFishAbortController.abort(); }catch{}
@@ -4333,6 +4380,19 @@ async function speakFishMessage(message, spokenText){
       finish(name === 'NotAllowedError' ? 'not-allowed' : 'No se pudo iniciar la reproducción de Fish Audio.', name !== 'NotAllowedError');
       return;
     }
+
+    let lastAudioTime=Number(audio.currentTime)||0,lastAudioProgressAt=Date.now();
+    audioProgressTimer=setInterval(()=>{
+      if(runId!==voiceRunId||settled){clearInterval(audioProgressTimer);audioProgressTimer=null;return;}
+      const current=Number(audio.currentTime)||0;
+      if(current>lastAudioTime+0.04){
+        lastAudioTime=current;
+        lastAudioProgressAt=Date.now();
+      }else if(!audio.paused&&!audio.ended&&Date.now()-lastAudioProgressAt>9000){
+        console.warn('[GREÑA VOZ] Audio Fish detenido sin avanzar; recuperando reproducción.');
+        finish('La reproducción de Fish Audio se quedó atascada.',true);
+      }
+    },1500);
 
     console.info('[GREÑA VOZ LATENCIA]',JSON.stringify({
       queueWaitMs:queuedAt?Math.max(0,generationStartAt-queuedAt):null,
@@ -5037,6 +5097,13 @@ function openWS(){
                 addMessage(item);
               }
             }
+          }
+
+          if(m.type==='join'){
+            // Each genuine re-entry receives a fresh voice, avoiding the previous assignment.
+            assignFishVoiceForJoin(m,true);
+          }else if(m.type==='part'||m.type==='leave'){
+            clearFishVoiceForLeave(m);
           }
 
           if(

@@ -11,28 +11,28 @@ const start=chat.indexOf(begin),stop=chat.indexOf(end,start);
 assert.ok(start>=0 && stop>start,'voice-only laughter reducer must exist in chat.html');
 const fn=runInNewContext(chat.slice(start+begin.length,stop)+'\nshortenRepeatedLaughsForVoice',{}, {timeout:1000});
 
-test('gigantic repeated laughter stays a short, legible spoken chuckle',()=>{
+test('repeated laughter is removed before sending text to TTS',()=>{
  for(const [input,expected] of [
-  ['jajajajajajajaja','jaja'],
-  ['JAJAJAJAJAJA','jaja'],
-  ['jajaja','jaja'],
-  ['JEJEJEJEJE','jaja'],
-  ['Jijijijijiji','jaja'],
-  ['hahahahahaha','jaja'],
-  ['JAAAAAAJAAAJAAAA','jaja'],
-  ['kkkkkkkkk','jaja'],
-  ['xdddddddd','jaja'],
-  ['xdxdxdxd','jaja'],
-  ['JA JA JA JA JA','jaja'],
-  ['Me mató jajajajajajajaja ese clip','Me mató jaja ese clip'],
-  ['Qué pasó? jejejejeje!','Qué pasó? jaja!'],
+  ['jajajajajajajaja',''],
+  ['JAJAJAJAJAJA',''],
+  ['jajaja',''],
+  ['JEJEJEJEJE',''],
+  ['Jijijijijiji',''],
+  ['hahahahahaha',''],
+  ['JAAAAAAJAAAJAAAA',''],
+  ['kkkkkkkkk',''],
+  ['xdddddddd',''],
+  ['xdxdxdxd',''],
+  ['JA JA JA JA JA',''],
+  ['Me mató jajajajajajajaja ese clip','Me mató ese clip'],
+  ['Qué pasó? jejejejeje!','Qué pasó?!'],
  ])assert.equal(fn(input),expected,input);
 });
 
-test('ordinary words, short laughs, links, tags, emoji and names are unchanged',()=>{
+test('ordinary words, short non-repeated laughs, links, tags, emoji and names are unchanged',()=>{
  for(const input of [
   'Hola gente, mañana jugamos Minecraft',
-  'Muy buena esa, jaja',
+  'Muy buena esa,',
   'jeje',
   'xd',
   'klk jajaja24',

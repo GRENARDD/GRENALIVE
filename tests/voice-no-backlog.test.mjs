@@ -88,13 +88,13 @@ test('Fish retries preserve original timestamp and do not displace newer same-us
   assert.equal(ctx.retry({...msg,user:'stale',__voiceQueuedAt:Date.now()-16000}),false);
 });
 
-test('Per-user cooldown is 4 seconds and rejected checks cannot reset it',()=>{
+test('Per-user cooldown is 2 seconds and rejected checks cannot reset it',()=>{
   const a=html.indexOf('function userVoiceRateLimited(m={}){');
   const b=html.indexOf('function dropStaleVoiceMessages()',a);
   assert.ok(a>=0&&b>a);
   let now=1000;
   const ctx={
-    VOICE_USER_COOLDOWN_MS:4000,
+    VOICE_USER_COOLDOWN_MS:2000,
     speaking:false,activeVoiceMessage:null,
     voiceUserLastQueuedAt:new Map(),
     voiceUserRateKey:userKey,
@@ -107,23 +107,56 @@ test('Per-user cooldown is 4 seconds and rejected checks cannot reset it',()=>{
   assert.equal(ctx.limited(m),false);
   ctx.mark(m);
   assert.equal(ctx.limited(m),true);
-  now=4999;
+  now=2999;
   assert.equal(ctx.limited(m),true);
   assert.equal(ctx.limited(m),true);
   assert.equal(ctx.limited(different),false);
-  now=5000;
+  now=3000;
   assert.equal(ctx.limited(m),false);
   ctx.mark(m);
   assert.equal(ctx.limited(m),true);
-  now=9000;
+  now=5000;
   assert.equal(ctx.limited(m),false);
+});
+
+test('A same-user message can queue after two seconds even if their previous audio is still playing',()=>{
+  let now=1000;
+  const key=userKey({platform:'tiktok',user:'lucia'});
+  const ctx={
+    VOICE_USER_COOLDOWN_MS:2000,
+    speaking:true,activeVoiceMessage:{platform:'tiktok',user:'lucia'},
+    voiceUserLastQueuedAt:new Map([[key,1000]]),
+    voiceUserRateKey:userKey,
+    Date:{now:()=>now}
+  };
+  runInNewContext(html.slice(html.indexOf('function userVoiceRateLimited(m={})'),html.indexOf('function dropStaleVoiceMessages()'))+
+    '\nthis.limited=userVoiceRateLimited;',ctx);
+  now=2999;
+  assert.equal(ctx.limited({platform:'tiktok',user:'lucia'}),true);
+  now=3000;
+  assert.equal(ctx.limited({platform:'tiktok',user:'lucia'}),false);
+});
+
+test('voice TTS removes repeated laugh strings without changing meaningful words',()=>{
+  const source=html.slice(html.indexOf('function shortenRepeatedLaughsForVoice'),html.indexOf('// GRENA_VOICE_SHORT_LAUGHS_END'));
+  const ctx={};
+  runInNewContext(source+'\nthis.clean=shortenRepeatedLaughsForVoice;',ctx);
+  assert.equal(ctx.clean('jajajajjajaj'),'');
+  assert.equal(ctx.clean('hola jajajajajjaj'),'hola');
+  assert.equal(ctx.clean('JAJAJA, ven acá'),'ven acá');
+  assert.equal(ctx.clean('kkkkkkkk'),'');
+  assert.equal(ctx.clean('xdxdxdxd'),'');
+  assert.equal(ctx.clean('hola, ¿cómo estás?'),'hola, ¿cómo estás?');
 });
 
 test('The browser displays fresh chat before filtering for TTS, and HTTP restore deduplicates',()=>{
   assert.match(html,/const isNewLiveChat = addMessage\(m\);[\s\S]*?if\(isNewLiveChat\) queueVoice\(m\);/);
   assert.match(html,/const isNewLiveChat=addMessage\(item\);[\s\S]*?if\(bootstrapped && item\._historyId && isNewLiveChat\) queueVoice\(item\);/);
   assert.match(html,/const VOICE_QUEUE_HARD_LIMIT = 16;/);
-  assert.match(html,/const VOICE_USER_COOLDOWN_MS = 4000;/);
+  assert.match(html,/const VOICE_USER_COOLDOWN_MS = 2000;/);
+  assert.match(html,/if\(m\.type==='join'\)\{[\s\S]*?assignFishVoiceForJoin\(m,true\)/);
+  assert.match(html,/clearFishVoiceForLeave\(m\)/);
+  assert.match(html,/audioProgressTimer=setInterval/);
   assert.match(html,/audio\.playbackRate = 1/);
   assert.match(html,/const FISH_VOICE_COUNT = 5/);
 });

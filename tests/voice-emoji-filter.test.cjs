@@ -45,13 +45,13 @@ test('voces del sistema conservan filtro emoji y Fish elimina codigos de sticker
   assert.match(html,/function startFishPrefetch\(message\)/);
 });
 
-test('las risas largas se acortan a un solo jaja hablado',()=>{
+test('las risas largas se eliminan de la copia enviada a TTS',()=>{
  const b='// GRENA_VOICE_SHORT_LAUGHS_BEGIN',e='// GRENA_VOICE_SHORT_LAUGHS_END';
  const i=html.indexOf(b),j=html.indexOf(e);
  assert.ok(i>=0 && j>i);
  const scope=vm.createContext({String});
  vm.runInContext(html.slice(i+b.length,j),scope,{timeout:1000});
  for(const msg of ['jajajajajajajaja','JAJAJAJA','jejejejeje']){
-  assert.equal(scope.shortenRepeatedLaughsForVoice(msg),'jaja');
+  assert.equal(scope.shortenRepeatedLaughsForVoice(msg),'');
  }
 });
