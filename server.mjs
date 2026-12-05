@@ -2240,7 +2240,7 @@ function camWsMessageInner(ws,req,data){
 // Rutas que usan los overlays de OBS (sin cookie) o que deben ser públicas por diseño.
 const PUBLIC_GET=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite','/api/afterglow-settings','/api/overlay-version','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/twitch/device/status','/auth/twitch/callback']);
 const PUBLIC_GET_CLOUD=new Set(['/health','/api/account/me','/api/account/recovery/status','/api/cam-room/invite']);
-const OBS_PUBLIC_API=new Set(['/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
+const OBS_PUBLIC_API=new Set(['/api/viewer-watchtime','/api/contexto/ranking','/api/overlay-version','/api/afterglow-settings','/api/alert-style','/api/counter-settings','/api/viewers','/api/follower-goals','/api/loyalty','/api/social-settings','/api/taptap/state','/api/multichat-settings','/api/multichat-history']);
 let contextoRankingState={ownerId:'',entries:[],updatedAt:0};
 const contextoSemanticRate=new Map();
 let contextoSpanishEngine=null,contextoSpanishEnginePromise=null;
@@ -2253,7 +2253,7 @@ async function getContextoSpanishEngine(){
   }
   return contextoSpanishEnginePromise;
 }
-const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html','/superchat-pro-v3.html','/alertas-horizontal-pro.html']);
+const OBS_PUBLIC_PAGES=new Set(['/viewer-top5-overlay.html','/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html','/superchat-pro-v3.html','/alertas-horizontal-pro.html']);
 const PUBLIC_POST=new Set(['/api/mobile/pair/consume','/api/account/register','/api/account/login','/api/account/logout','/api/account/recovery/request','/api/account/recovery/reset','/api/app/window-heartbeat','/api/app/window-closing','/webhooks/kick','/api/twitch/token','/api/viewers/test']);
 const LOCAL_HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
 const MOBILE_PAIRS=new Map();
