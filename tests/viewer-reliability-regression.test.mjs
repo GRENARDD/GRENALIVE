@@ -31,3 +31,10 @@ test('Real zero stays distinguishable from unavailable',()=>{
  assert.match(server,/if\(platform==='youtube'\|\|platform==='twitch'\)meta\.available=true/);
  assert.match(chat,/known\.reduce\(\(total,id\)=>total\+youtubeViewers\.get\(id\),0\)/);
 });
+
+test('Top en vivo es un widget OBS privado: la página y su API aceptan el token OBS',()=>{
+ assert.match(server,/OBS_PUBLIC_PAGES=new Set\(\[[^\]]*'\/viewer-top5-overlay\.html'/);
+ assert.match(server,/OBS_PUBLIC_API=new Set\(\[[^\]]*'\/api\/viewer-watchtime'/);
+ assert.match(server,/pathname==='\/api\/viewer-watchtime'&&req\.method==='GET'/);
+ assert.match(server,/if\(method==='GET'&&OBS_PUBLIC_API\.has\(pathname\)&&obsAuthorized\(req\)\)return true/);
+});
