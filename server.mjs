@@ -2917,8 +2917,10 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    }else{
     if(p==='tiktok')clearTikTokBridgeDisconnectGrace();
     setStatus(p,false,label||'No conectado',body.account);
-    // Starvios has a separate viewer API; visual chat failure is not offline proof.
-    if(p!=='starvios')setViewers(p,0,'desconectado por bridge');
+    // A chat bridge disconnect is not proof that the LIVE ended.
+    // Twitch Helix and YouTube liveStreamingDetails own their audience counters;
+    // keep those independent readings alive while their chat readers reconnect.
+    if(!['starvios','twitch','youtube'].includes(p))setViewers(p,0,'desconectado por bridge');
    }
   }else setStatus(p,true,label||'Conectado',body.account);
   if(p==='tiktok'&&!body.connected&&wasConnected&&/termin[oó]|ended|stream_end/i.test(label))endTapTapSession();
