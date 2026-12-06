@@ -20,7 +20,7 @@ test('Twitch uses one audience poll when a specific counter channel is configure
 
 test('an absent Twitch viewer count is not interpreted as zero', () => {
   assert.match(server, /rawCount!==null&&rawCount!==undefined&&rawCount!==''&&Number\.isFinite\(Number\(rawCount\)\)/);
-  assert.match(server, /viewerMeta\.twitch\.zeroHits=0;\\s*markTwitchViewerUnavailable\('Twitch Helix · respuesta sin cifra verificable'\)/);
+  assert.match(server, /viewerMeta\.twitch\.zeroHits=0;\s*markTwitchViewerUnavailable\('Twitch Helix · respuesta sin cifra verificable'\)/);
 });
 
 test('Twitch API failures expire the last good count instead of presenting it as fresh', () => {
