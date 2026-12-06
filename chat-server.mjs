@@ -279,7 +279,7 @@ function readBody(req,limit=MAX_BODY_BYTES){
   });
 }
 // Ajustes de multichat: solo claves conocidas, tipos y rangos válidos (se escriben en disco y se difunden a OBS).
-const MC_RANGES={iconSize:[16,40],shadowStrength:[0,100],edgeOffset:[0,80],fontSize:[8,96],nameSize:[8,64],bubbleWidth:[10,100],bubbleScale:[30,200],padY:[0,60],padX:[0,80],avatarSize:[12,120],gap:[0,80],radius:[0,80],opacity:[0,100],maxMessages:[1,30],duration:[1,120],fadeAfter:[0,120],signalFontSize:[18,120]};
+const MC_RANGES={messageSoundVolume:[0,100],iconSize:[16,40],shadowStrength:[0,100],edgeOffset:[0,80],fontSize:[8,96],nameSize:[8,64],bubbleWidth:[10,100],bubbleScale:[30,200],padY:[0,60],padX:[0,80],avatarSize:[12,120],gap:[0,80],radius:[0,80],opacity:[0,100],maxMessages:[1,30],duration:[1,120],fadeAfter:[0,120],signalFontSize:[18,120]};
 function sanitizeMultichatSettings(input,defaults){
   const src=(input&&typeof input==='object'&&!Array.isArray(input))?input:{};
   const out={};
@@ -291,6 +291,8 @@ function sanitizeMultichatSettings(input,defaults){
     else if(k==='direction'){out[k]=v==='right'?'right':'left'}
     else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'].includes(v)?v:'clean'}
     else if(k==='enabledPlatforms'){out[k]=Array.isArray(v)?[...new Set(v.map(x=>String(x).toLowerCase()).filter(x=>['tiktok','twitch','kick','youtube'].includes(x)))]:['tiktok','twitch','kick','youtube']}
+    else if(k==='messageSoundStyle'){out[k]=['pop','soft','click'].includes(v)?v:'pop'}
+    else if(k==='messageSoundFile'){out[k]=/^\/api\/custom-alerts\/media\/[A-Za-z0-9_-]{10,80}\.(?:mp3|wav|ogg)$/.test(String(v||''))?String(v):''}
     else{out[k]=typeof v==='string'?v.slice(0,64):def}
   }
   return out;
@@ -308,7 +310,7 @@ async function hostIsPublic(hostname){
   try{const list=await dns.lookup(h,{all:true});return list.length>0&&list.every(a=>!isPrivateIp(a.address))}catch{return false}
 }
 
-const multichatDefaults = {iconSize:24,readability:'both',shadowStrength:70,direction:'left',edgeOffset:0,fontSize:16,nameSize:14,bubbleWidth:94,bubbleScale:100,padY:8,padX:13,avatarSize:36,gap:8,radius:17,opacity:78,maxMessages:6,duration:14,showAvatar:true,showPlatform:true,theme:'clean',showHandle:false,fadeAfter:5,signalFontSize:42,enabledPlatforms:['tiktok','twitch','kick','youtube']};
+const multichatDefaults = {messageSoundEnabled:true,messageSoundStyle:'pop',messageSoundVolume:22,messageSoundFile:'',iconSize:24,readability:'both',shadowStrength:70,direction:'left',edgeOffset:0,fontSize:16,nameSize:14,bubbleWidth:94,bubbleScale:100,padY:8,padX:13,avatarSize:36,gap:8,radius:17,opacity:78,maxMessages:6,duration:14,showAvatar:true,showPlatform:true,theme:'clean',showHandle:false,fadeAfter:5,signalFontSize:42,enabledPlatforms:['tiktok','twitch','kick','youtube']};
 let multichatSettings = sanitizeMultichatSettings(await readJson(MULTICHAT_SETTINGS_FILE,{}),multichatDefaults);
 async function loadChatProfile(userId=''){
   activeProfileId=String(userId||'');
