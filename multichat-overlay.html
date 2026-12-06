@@ -950,6 +950,9 @@ let messageSoundAudioContext=null;
 const playedMessageSoundIds=new Set();
 function playMessageSound(message){
   if(!cfg.messageSoundEnabled||!message||message.type!=='chat'||cfg.theme==='alertas-horizontal')return;
+  const platformKey=String(message.platform||'').toLowerCase();
+  const enabled=Array.isArray(cfg.enabledPlatforms)?cfg.enabledPlatforms:['tiktok','twitch','kick','youtube'];
+  if(['tiktok','twitch','kick','youtube'].includes(platformKey)&&!enabled.includes(platformKey))return;
   const id=String(message._historyId||message.messageId||message.id||'');
   if(id){
     if(playedMessageSoundIds.has(id))return;
@@ -960,7 +963,7 @@ function playMessageSound(message){
   if(volume<=0)return;
   const file=String(cfg.messageSoundFile||'');
   if(/^\/api\/custom-alerts\/media\/[A-Za-z0-9_-]{10,80}\.(?:mp3|wav|ogg)$/.test(file)){
-    try{const audio=new Audio(file);audio.volume=volume;audio.play().catch(()=>{});}catch{}
+    try{const audioUrl=file+(OBS_ACCESS?'?obs='+encodeURIComponent(OBS_ACCESS):'');const audio=new Audio(audioUrl);audio.volume=volume;audio.play().catch(()=>{});}catch{}
     return;
   }
   try{
