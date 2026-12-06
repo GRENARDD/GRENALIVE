@@ -1540,6 +1540,7 @@ async function refreshCounterTwitch({strict=false}={}){
         setViewers('twitch',Number(rawCount),'Twitch Helix · directo');
         return true;
       }
+      viewerMeta.twitch.zeroHits=0;
       markTwitchViewerUnavailable('Twitch Helix · respuesta sin cifra verificable');
       return true;
     }
@@ -1628,8 +1629,13 @@ async function refreshTwitchViewers(){
     // No mezclar cifras de dos canales distintos.
     if(counterTwitchLogin&&counterTwitchLogin.toLowerCase()!==String(cfg.login||'').toLowerCase())return;
     const stream=d.data?.[0];
-    if(stream&&stream.viewer_count!==null&&stream.viewer_count!==undefined&&stream.viewer_count!==''&&Number.isFinite(Number(stream.viewer_count))){
-      viewerMeta.twitch.zeroHits=0;setViewers('twitch',Number(stream.viewer_count),'Twitch Helix · cuenta vinculada');
+    if(stream){
+      if(stream.viewer_count!==null&&stream.viewer_count!==undefined&&stream.viewer_count!==''&&Number.isFinite(Number(stream.viewer_count))){
+        viewerMeta.twitch.zeroHits=0;setViewers('twitch',Number(stream.viewer_count),'Twitch Helix · cuenta vinculada');
+      }else{
+        viewerMeta.twitch.zeroHits=0;
+        markTwitchViewerUnavailable('Twitch Helix · respuesta sin cifra verificable');
+      }
     }else{
       viewerMeta.twitch.zeroHits=(viewerMeta.twitch.zeroHits||0)+1;
       viewerMeta.twitch.source='Twitch Helix · confirmando offline';
