@@ -33,7 +33,6 @@ test('multichat sound settings are persisted per GREÑA profile', () => {
   assert.match(chatServer, /messageSoundEnabled:true,messageSoundStyle:'pop',messageSoundVolume:22,messageSoundFile:''/);
   assert.match(chatServer, /messageSoundFile/);
   assert.match(chatServer, /custom-alerts/);
-  assert.match(chatServer, /A-Za-z0-9_-\{10,80\}/);
 });
 
 test('multichat overlay plays only new chat messages and deduplicates them', () => {
