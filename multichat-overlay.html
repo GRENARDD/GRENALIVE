@@ -405,12 +405,12 @@ const CHAT_HTTP=CHAT_DIRECT?location.origin:`${location.origin}/chat`;
 const OBS_ACCESS=new URLSearchParams(location.search).get('obs')||'';
 const OBS_SUFFIX=OBS_ACCESS?'&obs='+encodeURIComponent(OBS_ACCESS):'';
 const CHAT_WS=(CHAT_DIRECT?`ws://${CHAT_HOST}:8788/ws`:`${location.protocol==='https:'?'wss':'ws'}://${location.host}/chat-ws`)+(OBS_ACCESS?'?obs='+encodeURIComponent(OBS_ACCESS):'');
-const defaults={iconSize:24,readability:'both',shadowStrength:70,
+const defaults={messageSoundEnabled:true,messageSoundStyle:'pop',messageSoundVolume:22,messageSoundFile:'',iconSize:24,readability:'both',shadowStrength:70,
   direction:'left',edgeOffset:0,fontSize:16,nameSize:14,bubbleWidth:94,bubbleScale:100,padY:8,padX:13,
   avatarSize:36,gap:8,radius:17,opacity:78,maxMessages:6,duration:14,showAvatar:true,
   showPlatform:true,theme:'clean',showHandle:false,fadeAfter:5,signalFontSize:42,enabledPlatforms:['tiktok','twitch','kick','youtube']
 };
-const CFG_RANGES={iconSize:[16,40],shadowStrength:[0,100],edgeOffset:[0,80],fontSize:[8,96],nameSize:[8,64],bubbleWidth:[10,100],bubbleScale:[30,200],padY:[0,60],padX:[0,80],avatarSize:[12,120],gap:[0,80],radius:[0,80],opacity:[0,100],maxMessages:[1,30],duration:[1,120],fadeAfter:[0,120],signalFontSize:[18,120]};
+const CFG_RANGES={messageSoundVolume:[0,100],iconSize:[16,40],shadowStrength:[0,100],edgeOffset:[0,80],fontSize:[8,96],nameSize:[8,64],bubbleWidth:[10,100],bubbleScale:[30,200],padY:[0,60],padX:[0,80],avatarSize:[12,120],gap:[0,80],radius:[0,80],opacity:[0,100],maxMessages:[1,30],duration:[1,120],fadeAfter:[0,120],signalFontSize:[18,120]};
 function sanitizeCfg(src){
   src=(src&&typeof src==='object')?src:{};const out={};
   for(const [k,def] of Object.entries(defaults)){
@@ -421,6 +421,8 @@ function sanitizeCfg(src){
     else if(k==='direction'){out[k]=v==='right'?'right':'left'}
     else if(k==='theme'){out[k]=['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'].includes(v)?v:'clean'}
     else if(k==='enabledPlatforms'){out[k]=Array.isArray(v)?[...new Set(v.map(x=>String(x).toLowerCase()).filter(x=>['tiktok','twitch','kick','youtube'].includes(x)))]:['tiktok','twitch','kick','youtube']}
+    else if(k==='messageSoundStyle'){out[k]=['pop','soft','click'].includes(v)?v:'pop'}
+    else if(k==='messageSoundFile'){out[k]=/^\/api\/custom-alerts\/media\/[A-Za-z0-9_-]{10,80}\.(?:mp3|wav|ogg)$/.test(String(v||''))?String(v):''}
     else{out[k]=def}
   }
   return out;
@@ -944,6 +946,46 @@ window.addEventListener('message',e=>{
   if(e.data?.type==='grena-multichat-demo'){if(cfg.theme==='signal')signalFrame.contentWindow?.postMessage(e.data,location.origin);else add(e.data.message)}
 });
 load();
+let messageSoundAudioContext=null;
+const playedMessageSoundIds=new Set();
+function playMessageSound(message){
+  if(!cfg.messageSoundEnabled||!message||message.type!=='chat'||cfg.theme==='alertas-horizontal')return;
+  const id=String(message._historyId||message.messageId||message.id||'');
+  if(id){
+    if(playedMessageSoundIds.has(id))return;
+    playedMessageSoundIds.add(id);
+    if(playedMessageSoundIds.size>2500)playedMessageSoundIds.delete(playedMessageSoundIds.values().next().value);
+  }
+  const volume=Math.max(0,Math.min(100,Number(cfg.messageSoundVolume??22)||0))/100;
+  if(volume<=0)return;
+  const file=String(cfg.messageSoundFile||'');
+  if(/^\/api\/custom-alerts\/media\/[A-Za-z0-9_-]{10,80}\.(?:mp3|wav|ogg)$/.test(file)){
+    try{const audio=new Audio(file);audio.volume=volume;audio.play().catch(()=>{});}catch{}
+    return;
+  }
+  try{
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return;
+    if(!messageSoundAudioContext)messageSoundAudioContext=new AudioContextClass();
+    const context=messageSoundAudioContext;
+    if(context.state==='suspended')void context.resume().catch(()=>{});
+    const now=context.currentTime;
+    const oscillator=context.createOscillator(),gain=context.createGain();
+    const style=['pop','soft','click'].includes(cfg.messageSoundStyle)?cfg.messageSoundStyle:'pop';
+    const settings=style==='click'?{type:'triangle',from:1180,to:760,duration:.045,peak:.055}
+      :style==='soft'?{type:'sine',from:620,to:760,duration:.15,peak:.045}
+      :{type:'sine',from:880,to:480,duration:.105,peak:.075};
+    oscillator.type=settings.type;
+    oscillator.frequency.setValueAtTime(settings.from,now);
+    oscillator.frequency.exponentialRampToValueAtTime(settings.to,now+settings.duration);
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0001,settings.peak*volume),now+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+settings.duration);
+    oscillator.connect(gain);gain.connect(context.destination);
+    oscillator.start(now);oscillator.stop(now+settings.duration+.01);
+  }catch{}
+}
+
 function connect(){
   clearTimeout(retry);
   try{ ws=new WebSocket(CHAT_WS) }
@@ -953,6 +995,7 @@ function connect(){
     try{
       const d=JSON.parse(e.data);
       if(d.type==='multichat-settings'){ cfg=sanitizeCfg(d.settings); applyStage(); return; }
+      if(d.type==='chat')playMessageSound(d);
       add(d);
     }catch{}
   };
