@@ -146,7 +146,7 @@ jobs:
           - Se elimina MultiChat Signal Original del selector de Multichat y también el estilo Super Chat dorado; los ajustes antiguos vuelven a Minimal PRO.
           - El contador deja de ofrecer GREÑA Viewers sin Total; Total Viewers y los demás estilos activos se mantienen.
           - Se corrige el TOP 5 para que el orden visual siga el ranking actualizado y se priorice la identidad estable del usuario.
-          - Nueva tarjeta permanente de último evento en Alertas: usa el HTML original adjunto, muestra la foto de perfil y permanece hasta que otro evento la sustituya.
+          - Nueva Tarjeta permanente de último evento en Alertas: usa el HTML original adjunto, muestra la foto de perfil y permanece hasta que otro evento la sustituya.
           - La tarjeta recibe alertas GREÑA Live de TikTok, Twitch, Kick y YouTube sin rediseñar su HTML, animaciones, colores ni efectos.
 
           VALIDACIÓN:
