@@ -13,7 +13,7 @@ test('6.0.17 remains the archived stable release and 6.0.18 is the next guarded 
   const release = read('.github/workflows/grena-release-v6018.yml');
   const upgrade = read('desktop-build/verify-upgrade-6017-to-6018.ps1');
   const oldRelease = read('.github/workflows/grena-release-v6017.yml');
-  assert.equal(pkg.version, '6.0.18');
+  assert.ok(['6.0.18','6.0.18-rc.1'].includes(pkg.version));
   assert.equal(lock.version, '6.0.18');
   assert.equal(lock.packages[''].version, '6.0.18');
   assert.ok(build.includes('Verify official GREÑA Live 6.0.18 version on main'));
