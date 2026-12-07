@@ -2,7 +2,7 @@ name: GREÑA · Regresión de alertas solo sonidos
 on:
   push:
     paths:
-      - 'alerts.html'
+      - 'control-center.js'\n      - 'tests/desktop-sound-only-playback.test.mjs'\n      - 'alerts.html'
       - 'afterglow-overlay.html'
       - 'afterglow-studio.html'
       - 'server.mjs'
@@ -11,7 +11,7 @@ on:
       - '.github/workflows/alert-sound-only-mode.yml'
   pull_request:
     paths:
-      - 'alerts.html'
+      - 'control-center.js'\n      - 'tests/desktop-sound-only-playback.test.mjs'\n      - 'alerts.html'
       - 'afterglow-overlay.html'
       - 'afterglow-studio.html'
       - 'server.mjs'
@@ -31,6 +31,6 @@ jobs:
       - name: Check changed JavaScript
         run: |
           node --check server.mjs
-          node --check assets/custom-alert-renderer.js
+          node --check assets/custom-alert-renderer.js\n  node --check control-center.js
       - name: Test sound-only alert mode
-        run: node --test tests/alert-sound-only-mode.test.cjs tests/afterglow-live-alerts.test.mjs
+        run: node --test tests/alert-sound-only-mode.test.cjs tests/desktop-sound-only-playback.test.mjs tests/afterglow-live-alerts.test.mjs
