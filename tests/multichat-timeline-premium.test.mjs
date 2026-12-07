@@ -10,9 +10,9 @@ const chat=read('chat-server.mjs');
 
 test('Timeline Premium is selectable and persisted without changing default theme',()=>{
   assert.match(widgets,/<option value="timeline">✦ Timeline Premium/);
-  assert.match(widgets,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\.theme\)/);
-  assert.match(chat,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\)\?v:'clean'/);
-  assert.match(overlay,/\['clean','blossom','comicpop','timeline','signal','superchat','alertas-horizontal'\]\.includes\(v\)\?v:'clean'/);
+  assert.match(widgets,/\['clean','blossom','comicpop','timeline','alertas-horizontal'\]\.includes\(v\.theme\)/);
+  assert.match(chat,/\['clean','blossom','comicpop','timeline','alertas-horizontal'\]\.includes\(v\)\?v:'clean'/);
+  assert.match(overlay,/\['clean','blossom','comicpop','timeline','alertas-horizontal'\]\.includes\(v\)\?v:'clean'/);
   assert.match(overlay,/showPlatform:true,theme:'clean'/);
   assert.match(overlay,/renderTimeline\(el,d,nickname\)/);
   assert.match(overlay,/previousTheme==='timeline'\|\|nextTheme==='timeline'/);
@@ -116,20 +116,36 @@ test('Super Chat editor and Signal inline scripts remain valid JavaScript',()=>{
   }
 });
 
-test('Super Chat theme and per-platform switches are available and persisted',()=>{
+test('retired Multichat styles are absent while platform controls remain',()=>{
   const compact=read('widget-compact.html');
+  const legacyWidgets=read('widgets.html');
   const signal=read('multichat-signal.html');
-  assert.match(compact,/Super Chat · dorado/);
-  assert.match(compact,/\['superchat','Super Chat · dorado'\]/);
-  assert.match(widgets,/<option value="superchat">★ Super Chat · dorado<\/option>/);
-  assert.match(widgets,/mcPlatformTikTok/);
-  assert.match(widgets,/mcPlatformTwitch/);
-  assert.match(widgets,/mcPlatformKick/);
-  assert.match(widgets,/mcPlatformYouTube/);
+  assert.doesNotMatch(compact,/MultiChat Signal · original|Super Chat · dorado/);
+  assert.doesNotMatch(legacyWidgets,/value="signal"|value="superchat"|GREÑA Viewers · original sin Total/);
+  assert.match(legacyWidgets,/mcPlatformTikTok/);
+  assert.match(legacyWidgets,/mcPlatformTwitch/);
+  assert.match(legacyWidgets,/mcPlatformKick/);
+  assert.match(legacyWidgets,/mcPlatformYouTube/);
   assert.match(compact,/data-chat-platform/);
   assert.match(compact,/enabledPlatforms:\[\.\.\.document\.querySelectorAll\('\[data-chat-platform\]:checked'\)\]/);
-  assert.match(overlay,/msg\.theme-superchat/);
   assert.match(overlay,/!enabled\.includes\(platformKey\)/);
   assert.match(signal,/signalEnabledPlatforms\.includes\(sourcePlatform\)/);
   assert.match(chat,/enabledPlatforms:\['tiktok','twitch','kick','youtube'\]/);
+});
+
+test('permanent alert card uses the supplied HTML, profile photo and GREÑA live events',()=>{
+  const card=read('alertas-tarjeta.html');
+  assert.match(card,/const AUTOHIDE = 0/);
+  assert.match(card,/function armHide\(\)\{ clearTimeout\(hideT\); \}/);
+  assert.match(card,/function setAvatar\(g\)/);
+  assert.match(card,/d\.type==='alert'&&d\.alert/);
+  assert.match(card,/connectGrena\(\)/);
+  const scripts=[...card.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+  assert.ok(scripts.length);
+  for(const script of scripts)assert.doesNotThrow(()=>new vm.Script(script));
+});
+
+test('Top 5 reorders existing DOM rows to match the latest server ranking',()=>{
+  const top5=read('viewer-top5-overlay.html');
+  assert.match(top5,/if\(old&&old\.sig===sig\)\{list\.appendChild\(old\.li\);return;\}/);
 });
