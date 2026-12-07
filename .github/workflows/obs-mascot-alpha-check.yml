@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '24'
       - name: Install test dependencies
-        run: npm ci --ignore-scripts
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Validate both mascot OBS scenes and existing animations
         run: node --test tests/obs-mascot-alpha-hardening.test.mjs tests/mascot-alerts-integration.test.mjs tests/obs-four-premium-alpha.test.mjs tests/obs-premium-regression.test.mjs
       - name: Check browser compositor alpha pixels
