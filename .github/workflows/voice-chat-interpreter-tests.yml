@@ -1,0 +1,38 @@
+name: GREÑA · Regresión de voz y chat
+on:
+  push:
+    paths:
+      - 'chat.html'
+      - 'chat-server.mjs'
+      - 'fish-natural-voice.cjs'
+      - 'tests/voice-*.test.*'
+      - '.github/workflows/voice-chat-interpreter-tests.yml'
+  pull_request:
+    paths:
+      - 'chat.html'
+      - 'chat-server.mjs'
+      - 'fish-natural-voice.cjs'
+      - 'tests/voice-*.test.*'
+      - '.github/workflows/voice-chat-interpreter-tests.yml'
+permissions:
+  contents: read
+jobs:
+  voice-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Check voice-related JavaScript
+        run: |
+          node --check chat-server.mjs
+          node --check fish-natural-voice.cjs
+      - name: Test chat interpretation, filters, laughter and bounded voice queue
+        run: >-
+          node --test
+          tests/voice-chat-interpreter.test.cjs
+          tests/voice-no-backlog.test.mjs
+          tests/voice-emoji-filter.test.cjs
+          tests/voice-short-laughs.test.cjs
+          tests/fish-natural-voice.test.cjs
