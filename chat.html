@@ -3820,6 +3820,38 @@ function languageAllowedForVoice(text){
   return allowed.includes(lang);
 }
 // GRENA_VOICE_LANGUAGE_FILTER_END
+// GRENA_VOICE_CHAT_INTERPRETER_BEGIN
+// Normalizador local y determinista: solo prepara la copia de voz.
+// No hace peticiones de red y nunca modifica el mensaje original del chat.
+function interpretChatForVoice(input){
+  const source=String(input??'');
+  if(!source)return '';
+  const replacements={
+    'klk':'qué lo qué','qloq':'qué lo qué',
+    'xq':'porque','pq':'porque','porq':'porque',
+    'tmb':'también','tb':'también',
+    'toy':'estoy','tas':'estás','tamos':'estamos',
+    'dnd':'dónde','bn':'bien','bno':'bueno',
+    'ntp':'no te preocupes','xfa':'por favor',
+    'pa':'para','aki':'aquí','vdd':'verdad','vrdd':'verdad'
+  };
+  const preserveCase=(original,replacement)=>{
+    if(original===original.toUpperCase())return replacement.toUpperCase();
+    if(original[0]===original[0].toUpperCase())return replacement[0].toUpperCase()+replacement.slice(1);
+    return replacement;
+  };
+  return source.replace(/https?:\/\/[^\s]+|www\.[^\s]+|@[\p{L}\p{N}_.-]+|#[\p{L}\p{N}_]+|[\p{L}\p{N}]+/giu,token=>{
+    if(/^(?:https?:\/\/|www\.|@|#)/iu.test(token))return token;
+    const key=token.toLocaleLowerCase('es');
+    if(Object.prototype.hasOwnProperty.call(replacements,key))return preserveCase(token,replacements[key]);
+    // La abreviatura aislada "q" es común; no se expande la letra "k"
+    // porque puede ser una unidad, inicial o parte de un nombre.
+    if(key==='q')return preserveCase(token,'que');
+    return token;
+  }).replace(/[ \t]{2,}/g,' ').trim();
+}
+// GRENA_VOICE_CHAT_INTERPRETER_END
+
 function queueVoice(m){
   // Disabled platform messages must never enter the TTS queue.
 
@@ -3865,6 +3897,9 @@ function queueVoice(m){
     : cleanTextForVoice(humanText);
   // Acorta únicamente las risas exageradas antes de enviar la COPIA al TTS.
   // También funciona con las voces de Windows; nunca modifica m.text.
+  // Expande abreviaturas frecuentes antes del TTS, sin red ni espera.
+  // La interpretación afecta exclusivamente a la copia que entra en la cola.
+  text=interpretChatForVoice(text);
   text=prepareMeaningfulVoiceText(text);
 
   if(!text){
