@@ -4,12 +4,10 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
-test('GREÑA Viewers uses the supplied counter overlay, never Redes usernames or Total',()=>{
+test('GREÑA Viewers sin Total is no longer offered in Counter',()=>{
  const widgets=read('widgets.html'),counter=read('viewers.html'),original=read('viewers-grena-original.html');
- assert.match(widgets,/<option value="grena-viewers">GREÑA Viewers/);
- assert.doesNotMatch(widgets,/<option value="grena-social">/);
- assert.match(counter,/src="\/viewers-grena-original.html"/);
- assert.doesNotMatch(counter,/src="\/social-overlay-grena-original.html"/);
+ assert.doesNotMatch(widgets,/value="grena-viewers"|grena-viewers/);
+ assert.doesNotMatch(counter,/viewers-grena-original\.html|grena-viewers|grenaViewersCounter/);
  assert.match(original,/data-k="tiktok"/);
  assert.match(original,/data-k="twitch"/);
  assert.match(original,/data-k="kick"/);
@@ -33,9 +31,11 @@ test('GREÑA Redes uses original name overlay with edit controls and linked acco
  assert.match(original,/settings\.linkedNetworks/);
  assert.match(original,/settings\[key\]/);
 });
-test('GREÑA original counter is available to OBS without altering other widget styles',()=>{
- const server=read('server.mjs');
- assert.match(server,/\['classic','trio','vertical','grena-viewers','grena-total','grena-social'\]/);
- assert.match(server,/'\/viewers-grena-original.html'/);
- assert.match(read('viewers.html'),/grena-viewers/);
+test('Counter exposes only current styles and keeps Total Viewers',()=>{
+ const server=read('server.mjs'),counter=read('viewers.html'),widgets=read('widgets.html');
+ assert.match(server,/\['classic','trio','vertical','grena-total'\]/);
+ assert.match(counter,/\['classic','trio','vertical','grena-total'\]/);
+ assert.match(widgets,/<option value="grena-total">/);
+ assert.doesNotMatch(server,/grena-viewers|grena-social/);
+ assert.doesNotMatch(counter,/grena-viewers/);
 });

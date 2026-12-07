@@ -20,24 +20,19 @@ test('Remove ONLY the En vivo sidebar tab; preserve live indicators, routes and 
  assert.match(index,/id='lv'/);
 });
 
-test('MultiChat Signal is the user-supplied original visual design with GREÑA engine integration',()=>{
+test('Legacy MultiChat Signal HTML remains archived but is no longer selectable',()=>{
  const signal=read('multichat-signal.html');
  assert.match(signal,/<title>MultiChat Signal<\/title>/);
- assert.match(signal,/\/\* ===== SÚPER FAN/);
  assert.match(signal,/@keyframes sweep/);
  assert.match(signal,/function addMessage\(m\)/);
  assert.match(signal,/GREÑA Live integration/);
  assert.match(signal,/\/chat-ws/);
  assert.match(signal,/\/chat\/api\/multichat-settings/);
  assert.match(signal,/\/chat\/api\/multichat-history/);
- assert.doesNotMatch(signal,/if\(CFG\.twitch\) connectTwitch/);
- assert.doesNotMatch(signal,/if\(CFG\.ytKey && CFG\.ytVideo\) connectYouTube/);
- assert.match(read('chat-server.mjs'),/\'clean\',\'blossom\',\'comicpop\',\'timeline\',\'signal\'/);
- assert.match(read('multichat-overlay.html'),/theme===\'signal\'/);
- assert.match(read('multichat-overlay.html'),/id="signalFrame"/);
- assert.match(read('widget-compact.html'),/MultiChat Signal · original/);
- assert.match(read('widgets.html'),/value="signal"/);
- assert.match(read('desktop-build/fix_startup.py'),/multichat-signal\.html/);
+ assert.match(read('chat-server.mjs'),/\'clean\',\'blossom\',\'comicpop\',\'timeline\',\'alertas-horizontal\'\]\.includes\(v\)\?v:'clean'/);
+ assert.match(read('multichat-overlay.html'),/\'clean\',\'blossom\',\'comicpop\',\'timeline\',\'alertas-horizontal\'\]\.includes\(v\)\?v:'clean'/);
+ assert.doesNotMatch(read('widget-compact.html'),/MultiChat Signal · original/);
+ assert.doesNotMatch(read('widgets.html'),/value="signal"/);
  assert.match(read('server.mjs'),/\'\/multichat-signal\.html\'/);
 });
 
