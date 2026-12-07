@@ -84,7 +84,7 @@ test('adaptive fast TTS skips only abbreviation expansion, not message cleanup o
   const start=html.indexOf(begin),end=html.indexOf('function queueVoice(m)',start);
   assert.ok(start>=0&&end>start);
   const scope={voiceQueue:[{},{},{}],interpretChatForVoice:value=>'interpreted:'+value};
-  runInNewContext(html.slice(start,end)+'\\nthis.run=interpretVoiceTextAdaptive',scope,{timeout:1000});
+  runInNewContext(html.slice(start,end)+'\nthis.run=interpretVoiceTextAdaptive',scope,{timeout:1000});
   assert.equal(scope.run('klk'),'klk');
   scope.voiceQueue.length=0;
   assert.equal(scope.run('klk'),'interpreted:klk');
