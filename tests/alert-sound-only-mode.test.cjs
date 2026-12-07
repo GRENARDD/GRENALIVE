@@ -14,7 +14,10 @@ test('sound-only mode is exposed in Alerts and persisted per GREÑA profile',()=
 test('Afterglow OBS overlay keeps event audio but skips visual scenes in sound-only mode',()=>{
  assert.match(overlay,/soundOnly:src\.soundOnly===true/);
  assert.match(overlay,/if\(cfg\.soundOnly\)\s*\{/);
- assert.match(overlay,/const canSound=!cfg\.soundOnly&&cfg\.soundEnabled/);\n assert.match(overlay,/root\.replaceChildren\(\);/);\n assert.match(desktop,/if\(d\.type==='alert'\)playDesktopAlertSound\(d\.alert\)/);\n assert.match(desktop,/desktopAlertAudioSettings\.audioFiles\?\.\[key\]/);
+ assert.match(overlay,/const canSound=!cfg\.soundOnly&&cfg\.soundEnabled/);
+ assert.match(overlay,/root\.replaceChildren\(\);/);
+ assert.match(desktop,/if\(d\.type==='alert'\)playDesktopAlertSound\(d\.alert\)/);
+ assert.match(desktop,/desktopAlertAudioSettings\.audioFiles\?\.\[key\]/);
  assert.match(overlay,/soundOnly:cfg\.soundOnly/);
 });
 test('custom alert sound-only mode suppresses its visual and TTS but retains configured audio',()=>{
