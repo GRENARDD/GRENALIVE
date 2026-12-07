@@ -76,7 +76,8 @@ function create(root,alert,options={}){
     star.style.setProperty('--turn',String(i*30)+'deg');
     stage.appendChild(star);
   }
-  if(!options.soundOnly)root.replaceChildren(stage);
+  if(options.soundOnly)root.replaceChildren();
+  else root.replaceChildren(stage);
   let audio=null,utterance=null;
   if(!options.preview){
     const src=safeMedia(a.audio);
