@@ -121,7 +121,7 @@ test('retired Multichat styles are absent while platform controls remain',()=>{
   const legacyWidgets=read('widgets.html');
   const signal=read('multichat-signal.html');
   assert.doesNotMatch(compact,/MultiChat Signal · original|Super Chat · dorado/);
-  assert.doesNotMatch(legacyWidgets,/value="signal"|value="superchat"|GREÑA Viewers · original sin Total/);
+  assert.doesNotMatch(legacyWidgets,/value="signal"|value="superchat"|GREÑA Viewers · original sin Total|grena-viewers/);
   assert.match(legacyWidgets,/mcPlatformTikTok/);
   assert.match(legacyWidgets,/mcPlatformTwitch/);
   assert.match(legacyWidgets,/mcPlatformKick/);
