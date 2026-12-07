@@ -16,7 +16,7 @@ test('Solo sonidos acepta los seis eventos configurables del editor', async()=>{
   const app=await readFile(new URL('../control-center.js',import.meta.url),'utf8');
   for(const event of ['follow','gift','sub','raid','share','likes'])assert.ok(app.includes(event),`Falta el evento ${event}`);
   assert.match(app,/raw==='like'\|\|raw==='likes'\?'likes'/);
-  assert.match(app,/raw==='cheer'\?'sub'/);
+  assert.match(app,/raw==='subscription'\?'sub'/);\n  assert.doesNotMatch(app,/raw==='cheer'\?'sub'/);
 });
 
 test('OBS no reproduce audio cuando Solo sonidos está activo', async()=>{
