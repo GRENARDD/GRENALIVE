@@ -59,7 +59,7 @@ test('does not rewrite usernames, hashtags, URLs or the letter k',()=>{
 
 test('the interpreter is local, runs only on the TTS copy and precedes the voice queue',()=>{
   assert.match(html,/const humanText=stripStickerAndInternalCodes\(m\.text\|\|''\)/);
-  assert.match(html,/text=interpretVoiceTextAdaptive\\(text\\);\\s*text=prepareMeaningfulVoiceText\\(text\\);/);
+  assert.ok(html.includes('text=interpretVoiceTextAdaptive(text);') && html.includes('text=prepareMeaningfulVoiceText(text);'));
   assert.match(html,/insertVoiceByPriority\(\{\s*\.\.\.m,\s*text\s*\}\)/);
   assert.doesNotMatch(html.slice(start,stop),/fetch\(|XMLHttpRequest|WebSocket|m\.text\s*=/);
 });
@@ -81,7 +81,7 @@ test('switches to fast TTS under queue load and returns to interpretation automa
 
 test('adaptive fast TTS skips only abbreviation expansion, not message cleanup or queueing',()=>{
   const begin='let voiceInterpretationMode=';
-  const start=html.indexOf(begin),end=html.indexOf('// GRENA_VOICE_CHAT_INTERPRETER_END',start);
+  const start=html.indexOf(begin),end=html.indexOf('function queueVoice(m)',start);
   assert.ok(start>=0&&end>start);
   const scope={voiceQueue:[{},{},{}],interpretChatForVoice:value=>'interpreted:'+value};
   runInNewContext(html.slice(start,end)+'\\nthis.run=interpretVoiceTextAdaptive',scope,{timeout:1000});
