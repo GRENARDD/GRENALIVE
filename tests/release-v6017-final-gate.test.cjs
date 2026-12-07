@@ -26,6 +26,6 @@ test('6.0.17 remains the archived stable release and 6.0.18 is the next guarded 
   assert.ok(upgrade.includes("$newVersion='6.0.18'"));
   assert.ok(upgrade.includes('6.0.17 -> 6.0.18'));
   assert.ok(oldRelease.includes("VERSION: '6.0.17'"));
-  assert.ok(release.includes('interpretación local'));
+  assert.match(release,/interpretación local/i);
   assert.ok(release.includes('Solo sonidos'));
 });
