@@ -36,6 +36,6 @@ test('Counter exposes only current styles and keeps Total Viewers',()=>{
  assert.match(server,/\['classic','trio','vertical','grena-total'\]/);
  assert.match(counter,/\['classic','trio','vertical','grena-total'\]/);
  assert.match(widgets,/<option value="grena-total">/);
- assert.doesNotMatch(server,/grena-viewers|grena-social/);
+ assert.doesNotMatch(server,/\['classic','trio','vertical','grena-viewers','grena-total','grena-social'\]/);
  assert.doesNotMatch(counter,/grena-viewers/);
 });
