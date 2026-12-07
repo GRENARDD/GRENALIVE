@@ -1,7 +1,8 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const path=require('node:path');
+const read=name=>readFileSync(path.join(__dirname,'..',name),'utf8');
 const panel=read('alerts.html'),backend=read('server.mjs'),overlay=read('afterglow-overlay.html'),studio=read('afterglow-studio.html'),custom=read('assets/custom-alert-renderer.js');
 test('sound-only mode is exposed in Alerts and persisted per GREÑA profile',()=>{
  assert.match(panel,/id="grenaSoundOnlyMode"/);
