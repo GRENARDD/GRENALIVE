@@ -111,11 +111,13 @@ test('Per-user cooldown is 4 seconds and rejected checks cannot reset it',()=>{
   assert.equal(ctx.limited(m),true);
   assert.equal(ctx.limited(m),true);
   assert.equal(ctx.limited(different),false);
-  now=9000;
+  now=5000;
   assert.equal(ctx.limited(m),false);
   ctx.mark(m);
   assert.equal(ctx.limited(m),true);
-  now=5000;
+  now=8999;
+  assert.equal(ctx.limited(m),true);
+  now=9000;
   assert.equal(ctx.limited(m),false);
 });
 
