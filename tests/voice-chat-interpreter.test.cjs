@@ -59,7 +59,7 @@ test('does not rewrite usernames, hashtags, URLs or the letter k',()=>{
 
 test('the interpreter is local, runs only on the TTS copy and precedes the voice queue',()=>{
   assert.match(html,/const humanText=stripStickerAndInternalCodes\(m\.text\|\|''\)/);
-  assert.match(html,/text=interpretChatForVoice\(text\);\s*text=prepareMeaningfulVoiceText\(text\);/);
+  assert.match(html,/text=interpretVoiceTextAdaptive\\(text\\);\\s*text=prepareMeaningfulVoiceText\\(text\\);/);
   assert.match(html,/insertVoiceByPriority\(\{\s*\.\.\.m,\s*text\s*\}\)/);
   assert.doesNotMatch(html.slice(start,stop),/fetch\(|XMLHttpRequest|WebSocket|m\.text\s*=/);
 });
