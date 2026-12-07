@@ -224,12 +224,6 @@ function drain(){if(working||!pending.length)return;working=true;const next=pend
   const nativeSound=canSound&&!customSound;
   if(cfg.soundOnly){
     root.replaceChildren();
-    if(nativeSound&&!cfg.soundOnly){
-      if(cfg.theme==='ascension')window.GrenaAscension?.play(event,{enabled:true,volume:level});
-      else if(window.GrenaBasicAlerts?.themes?.[cfg.theme])window.GrenaBasicAlerts.play(cfg.theme,event,{enabled:true,volume:level});
-      else if(cfg.theme==='minecraft')window.AfterglowMinecraftSound?.play(event,{enabled:true,volume:level});
-      else window.AfterglowAudio?.play(event,{enabled:true,volume:level});
-    }
     activeTimer=setTimeout(()=>{working=false;if(!refreshWhenIdle())drain()},900);
     return;
   }
