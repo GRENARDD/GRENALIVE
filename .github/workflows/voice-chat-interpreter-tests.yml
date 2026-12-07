@@ -5,14 +5,24 @@ on:
       - 'chat.html'
       - 'chat-server.mjs'
       - 'fish-natural-voice.cjs'
+      - 'grena-v4-live.js'
+      - 'index.html'
+      - 'grena-avatar.js'
       - 'tests/voice-*.test.*'
+      - 'tests/kick-fish-voice-latency.test.mjs'
+      - 'tests/grena-v602-voice-platforms.test.cjs'
       - '.github/workflows/voice-chat-interpreter-tests.yml'
   pull_request:
     paths:
       - 'chat.html'
       - 'chat-server.mjs'
       - 'fish-natural-voice.cjs'
+      - 'grena-v4-live.js'
+      - 'index.html'
+      - 'grena-avatar.js'
       - 'tests/voice-*.test.*'
+      - 'tests/kick-fish-voice-latency.test.mjs'
+      - 'tests/grena-v602-voice-platforms.test.cjs'
       - '.github/workflows/voice-chat-interpreter-tests.yml'
 permissions:
   contents: read
@@ -28,11 +38,18 @@ jobs:
         run: |
           node --check chat-server.mjs
           node --check fish-natural-voice.cjs
-      - name: Test chat interpretation, filters, laughter and bounded voice queue
+      - name: Test chat interpretation, filters, playback, latency and queue
         run: >-
           node --test
           tests/voice-chat-interpreter.test.cjs
           tests/voice-no-backlog.test.mjs
           tests/voice-emoji-filter.test.cjs
           tests/voice-short-laughs.test.cjs
+          tests/voice-sticker-filter.test.mjs
+          tests/voice-language-filter.test.cjs
+          tests/voice-http-fallback.test.mjs
+          tests/voice-adaptive-prefetch-profile-photo.test.mjs
+          tests/voice-iframe-recovery.test.cjs
+          tests/kick-fish-voice-latency.test.mjs
           tests/fish-natural-voice.test.cjs
+          tests/grena-v602-voice-platforms.test.cjs
