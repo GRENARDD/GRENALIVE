@@ -75,8 +75,8 @@ jobs:
           test -s widget-compact.html
           test -s viewers-grena-original.html
           test -s desktop-build/verify-v602-premium-panels.cjs
-          test -s desktop-build/verify-upgrade-6018-to-6018.ps1
-          node --test tests/superchat-pro-v3-integration.test.cjs tests/alertas-horizontal-integration.test.cjs tests/release-v6018-final-gate.test.cjs
+          test -s desktop-build/verify-upgrade-6017-to-6018.ps1
+          node --test tests/superchat-pro-v3-integration.test.cjs tests/alertas-horizontal-integration.test.cjs tests/release-v6017-final-gate.test.cjs
       - name: Verify production GREÑA ID Worker has secure shared rooms
         if: steps.existing_release.outputs.already_exists != 'true'
         shell: bash
@@ -143,7 +143,7 @@ jobs:
 
           VALIDACIÓN:
           - Publicación condicionada a GitHub Actions en Windows, suite Node y pruebas de empaquetado.
-          - Verificación de actualización real de 6.0.18 a 6.0.18 conservando datos y configuración local.
+          - Verificación de actualización real de 6.0.17 a 6.0.18 conservando datos y configuración local.
           - El filtro de seguidores debe confirmarse también en un TikTok LIVE real, porque los metadatos disponibles dependen de los eventos que entregue TikTok.
           - Puede aparecer SmartScreen si el instalador no tiene firma de editor reconocida.
           EOF
