@@ -202,7 +202,7 @@ function drain(){if(working||!pending.length)return;working=true;const next=pend
    const custom=next.customAction&&window.GrenaCustomAlerts?.create(root,next,{
      layout,obsToken:token,
      owner:ownerFor(String(next.platform||'tiktok').toLowerCase()),
-     soundEnabled:cfg.soundEnabled&&['both',layout].includes(cfg.audioRoute),
+     soundEnabled:!cfg.soundOnly&&cfg.soundEnabled&&['both',layout].includes(cfg.audioRoute),
      soundOnly:cfg.soundOnly,
      volume:cfg.volume
    });
