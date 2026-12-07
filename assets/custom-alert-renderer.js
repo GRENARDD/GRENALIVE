@@ -76,7 +76,8 @@ function create(root,alert,options={}){
     star.style.setProperty('--turn',String(i*30)+'deg');
     stage.appendChild(star);
   }
-  root.replaceChildren(stage);
+  if(options.soundOnly)root.replaceChildren();
+  else root.replaceChildren(stage);
   let audio=null,utterance=null;
   if(!options.preview){
     const src=safeMedia(a.audio);
@@ -85,7 +86,7 @@ function create(root,alert,options={}){
       audio.volume=Math.max(0,Math.min(1,Number(a.volume??70)/100))*Math.max(0,Math.min(1,Number(options.volume??100)/100));
       audio.play().catch(()=>{});
     }
-    if(a.tts===true&&typeof speechSynthesis!=='undefined'&&options.soundEnabled!==false){
+    if(!options.soundOnly&&a.tts===true&&typeof speechSynthesis!=='undefined'&&options.soundEnabled!==false){
       try{
         const phrase=template(a.message,alert,options).slice(0,220);
         if(phrase){utterance=new SpeechSynthesisUtterance(phrase);utterance.lang='es-ES';utterance.rate=1;utterance.volume=Math.max(0,Math.min(1,Number(a.volume??70)/100));speechSynthesis.speak(utterance)}
@@ -93,8 +94,8 @@ function create(root,alert,options={}){
     }
   }
   return {
-    durationMs:Math.max(2000,Math.min(30000,Number(a.duration||7)*1000)),
-    leave(){stage.classList.add('gca-outro')},
+    durationMs:options.soundOnly?900:Math.max(2000,Math.min(30000,Number(a.duration||7)*1000)),
+    leave(){if(!options.soundOnly)stage.classList.add('gca-outro')},
     destroy(){if(audio){audio.pause();audio.src='';}if(utterance&&typeof speechSynthesis!=='undefined')try{speechSynthesis.cancel()}catch{};if(root.contains(stage))stage.remove()}
   };
 }

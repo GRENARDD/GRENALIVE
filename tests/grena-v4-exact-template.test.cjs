@@ -53,13 +53,13 @@ test('V4 replaces demo timers, example chats, fake QR and pretend connections wi
  assert.doesNotMatch(adapter,/const fakeQR=/);
 });
 
-test('V4 inline scaffold and real adapter parse without errors, Fish cooldown remains 2s',()=>{
+test('V4 inline scaffold and real adapter parse without errors, Fish queue cooldown remains 4s',()=>{
  const match=[...live.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/g)].filter(m=>!/\bsrc\s*=/.test(m[1]));
  assert.ok(match.length>=1);
  for(const m of match)new vm.Script(m[2],{filename:'v4-exact-inline.js'});
  new vm.Script(adapter,{filename:'grena-v4-live.js'});
  const chat=source('chat.html');
- assert.match(chat,/const VOICE_USER_COOLDOWN_MS = 2000;/);
+ assert.match(chat,/const VOICE_USER_COOLDOWN_MS = 4000;/);
  assert.match(chat,/now-last\s*<\s*VOICE_USER_COOLDOWN_MS/);
 });
 

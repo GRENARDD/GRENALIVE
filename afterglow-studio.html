@@ -131,7 +131,7 @@ const titles={follow:'SEGUIDOR',gift:'REGALO',sub:'SUSCRIPCIÓN',raid:'RAID',sha
 const colors={tiktok:['#4be9ff','rgba(75,233,255,.40)'],twitch:['#c49aff','rgba(196,154,255,.35)'],kick:['#caff5f','rgba(202,255,95,.40)'],youtube:['#ff5269','rgba(255,82,105,.40)']};
 const platformName={tiktok:'TIKTOK',twitch:'TWITCH',kick:'KICK',youtube:'YOUTUBE'};
 let current='follow',platform='tiktok',playingTimer=null,beatTimers=[],sequenceTimer=null,sequencing=false,loop=false,sound=true,sequenceCount=0;const defaultSounds={follow:true,gift:true,sub:true,raid:true,share:true,likes:true};
- const customAudioFiles={};const perEventVolume={};const perEventIntensity={};
+ const customAudioFiles={};const perEventVolume={};const perEventIntensity={};let soundOnlyMode=false;
  function selectedAudio(){return String(customAudioFiles[current]||'')}
  function renderSelectedAudio(){
   const n=$('#selectedAlertType');if(!n)return;n.textContent=({follow:'Nuevo seguidor',gift:'Regalo / donación',sub:'Suscripción',raid:'Raid / entrada',share:'Compartir LIVE',likes:'Tap Taps / likes'})[current];
@@ -239,14 +239,14 @@ window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classLi
 const query=new URLSearchParams(location.search);if(query.has('overlay')){document.body.classList.add('presentation');if(query.get('overlay')==='transparent')live.classList.add('preview-checker');if(query.get('event')&&events.includes(query.get('event')))current=query.get('event');}setupButtons();renderSelectedAudio();updateColor();buttonSwitch('#soundSwitch',sound);
 function readConfiguration(){
   const sounds={...defaultSounds};$$('[data-sound-for]').forEach(el=>sounds[el.dataset.soundFor]=el.checked);
-  return {streamerNames:Object.fromEntries(['tiktok','twitch','kick','youtube'].map(k=>[k,document.getElementById('creator-'+k)?.value.trim()||''])),theme:$('#afterglowTheme').value,intensity:+$('#intensity').value,volume:+$('#volume').value,soundEnabled:sound,audioRoute:$('#audioRoute').value,sounds,audioFiles:{...customAudioFiles},eventLevels:{...perEventVolume},eventIntensity:{...perEventIntensity},fontFamily:$('#fontChoice').value,textColor:$('#textColor').value,accentMode:$('#accentMode').value,accent:$('#accentCustom').value};
+  return {soundOnly:soundOnlyMode,streamerNames:Object.fromEntries(['tiktok','twitch','kick','youtube'].map(k=>[k,document.getElementById('creator-'+k)?.value.trim()||''])),theme:$('#afterglowTheme').value,intensity:+$('#intensity').value,volume:+$('#volume').value,soundEnabled:sound,audioRoute:$('#audioRoute').value,sounds,audioFiles:{...customAudioFiles},eventLevels:{...perEventVolume},eventIntensity:{...perEventIntensity},fontFamily:$('#fontChoice').value,textColor:$('#textColor').value,accentMode:$('#accentMode').value,accent:$('#accentCustom').value};
 }
 function applyConfiguration(v={}){
   $('#afterglowTheme').value=["minecraft","domino","ascension","grena_catalog","grena_fullscreen","celestial","sakura","comic","hologram","inferno","arcade","royal","void"].includes(v.theme)?v.theme:'minecraft';
    for(const k of ['tiktok','twitch','kick','youtube'])document.getElementById('creator-'+k).value=String(v.streamerNames?.[k]||'').slice(0,64);
   $('#intensity').value=v.intensity??65;$('#intensityOut').textContent=$('#intensity').value+'%';
   $('#volume').value=v.volume??54;$('#volumeOut').textContent=$('#volume').value+'%';
-  sound=v.soundEnabled!==false;buttonSwitch('#soundSwitch',sound);$('#audioRoute').value=['both','vertical','horizontal','muted'].includes(v.audioRoute)?v.audioRoute:'both';
+  sound=v.soundEnabled!==false;soundOnlyMode=v.soundOnly===true;buttonSwitch('#soundSwitch',sound);$('#audioRoute').value=['both','vertical','horizontal','muted'].includes(v.audioRoute)?v.audioRoute:'both';
   $('#fontChoice').value=['Inter','Segoe UI','Arial','Impact','Trebuchet MS'].includes(v.fontFamily)?v.fontFamily:'Inter';
   $('#textColor').value=/^#[a-f\d]{6}$/i.test(v.textColor||'')?v.textColor:'#ffffff';
   $('#accentMode').value=v.accentMode==='custom'?'custom':'platform';

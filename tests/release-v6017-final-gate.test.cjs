@@ -1,0 +1,31 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const root = join(__dirname, '..');
+const read = path => readFileSync(join(root, path), 'utf8');
+
+test('6.0.17 remains the archived stable release and 6.0.18 is the next guarded release', () => {
+  const pkg = JSON.parse(read('package.json'));
+  const lock = JSON.parse(read('package-lock.json'));
+  const build = read('.github/workflows/grena-desktop-from-kit.yml');
+  const release = read('.github/workflows/grena-release-v6018.yml');
+  const upgrade = read('desktop-build/verify-upgrade-6017-to-6018.ps1');
+  const oldRelease = read('.github/workflows/grena-release-v6017.yml');
+  assert.ok(['6.0.18','6.0.18-rc.1'].includes(pkg.version));
+  assert.ok(['6.0.18','6.0.18-rc.1'].includes(lock.version));
+  assert.ok(['6.0.18','6.0.18-rc.1'].includes(lock.packages[''].version));
+  assert.ok(build.includes('Verify official GREÑA Live 6.0.18 version on main'));
+  assert.ok(build.includes('GRENA-LIVE-Installer-Windows-v6.0.18'));
+  assert.ok(build.includes('GRENA-LIVE-RC-6.0.18-Windows'));
+  assert.ok(release.includes("VERSION: '6.0.18'"));
+  assert.ok(release.includes('gh release create'));
+  assert.ok(release.includes('GRENA-LIVE-Installer-Windows-v6.0.18'));
+  assert.ok(upgrade.includes("$oldVersion='6.0.17'"));
+  assert.ok(upgrade.includes("$newVersion='6.0.18'"));
+  assert.ok(upgrade.includes('6.0.17 -> 6.0.18'));
+  assert.ok(oldRelease.includes("VERSION: '6.0.17'"));
+  assert.match(release,/interpretación local/i);
+  assert.ok(release.includes('Solo sonidos'));
+});
