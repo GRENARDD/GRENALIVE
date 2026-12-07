@@ -60,7 +60,7 @@ if(layout==='horizontal')live.classList.add('wide');
 const colors={tiktok:['#4be9ff','rgba(75,233,255,.40)'],twitch:['#c49aff','rgba(196,154,255,.35)'],kick:['#caff5f','rgba(202,255,95,.40)'],starvios:['#ff8bc6','rgba(255,139,198,.37)'],youtube:['#ff5269','rgba(255,82,105,.40)']};
 const platformName={tiktok:'TIKTOK',twitch:'TWITCH',kick:'KICK',starvios:'STARVIOS',youtube:'YOUTUBE'};
 const events=['follow','gift','sub','raid','share','likes'];
-const defaults={mascotCharacter:'zp',streamerNames:{},theme:'minecraft',intensity:65,volume:54,soundEnabled:true,audioRoute:'both',sounds:{follow:true,gift:true,sub:true,raid:true,share:true,likes:true},audioFiles:{},eventLevels:{},eventIntensity:{},fontFamily:'Inter',textColor:'#ffffff',accentMode:'platform',accent:'#caff5f'};
+const defaults={mascotCharacter:'zp',streamerNames:{},theme:'minecraft',intensity:65,volume:54,soundEnabled:true,soundOnly:false,audioRoute:'both',sounds:{follow:true,gift:true,sub:true,raid:true,share:true,likes:true},audioFiles:{},eventLevels:{},eventIntensity:{},fontFamily:'Inter',textColor:'#ffffff',accentMode:'platform',accent:'#caff5f'};
 let socialOwnerNames={},cfg={...defaults},platform='tiktok',activeTimer=null,retryTimer=null,socket=null,working=false,backoff=1500;
 const pending=[],MAX_PENDING=14,recentIds=new Map();
 // OBS Browser Source keeps its JS alive when deployed pages change.
@@ -173,7 +173,7 @@ function normalizedSettings(src={}){
  const eventLevels=Object.fromEntries(events.map(e=>[e,Math.min(100,Math.max(0,Number(src.eventLevels?.[e]??src.volume??54)||0))]));
  const eventIntensity=Object.fromEntries(events.map(e=>[e,Math.min(100,Math.max(0,Number(src.eventIntensity?.[e]??src.intensity??65)||0))]));
  return {streamerNames:Object.fromEntries(Object.entries(src.streamerNames||{}).filter(([k])=>['tiktok','twitch','kick','youtube'].includes(k)).map(([k,v])=>[k,String(v||'').trim().slice(0,64)])),theme:['minecraft','domino','ascension','grena_catalog','grena_fullscreen','grena_mascots','grena_grenito','celestial','sakura','comic','hologram','inferno','arcade','royal','void'].includes(src.theme)?src.theme:'minecraft',mascotCharacter:['zp','pg','bm','sk','dg'].includes(src.mascotCharacter)?src.mascotCharacter:'zp',intensity:Math.min(100,Math.max(0,Number(src.intensity??65)||0)),volume:Math.min(100,Math.max(0,Number(src.volume??54)||0)),
- soundEnabled:src.soundEnabled!==false,audioRoute:['both','vertical','horizontal','muted'].includes(src.audioRoute)?src.audioRoute:'both',sounds,audioFiles,eventLevels,eventIntensity,fontFamily:['Inter','Segoe UI','Arial','Impact','Trebuchet MS'].includes(src.fontFamily)?src.fontFamily:'Inter',
+ soundEnabled:src.soundEnabled!==false,soundOnly:src.soundOnly===true,audioRoute:['both','vertical','horizontal','muted'].includes(src.audioRoute)?src.audioRoute:'both',sounds,audioFiles,eventLevels,eventIntensity,fontFamily:['Inter','Segoe UI','Arial','Impact','Trebuchet MS'].includes(src.fontFamily)?src.fontFamily:'Inter',
  textColor:color(src.textColor),accentMode:src.accentMode==='custom'?'custom':'platform',accent:color(src.accent||'#caff5f')};
 }
 function applySettings(src){cfg=normalizedSettings(src);live.dataset.theme=cfg.theme;live.style.setProperty('--after-font',cfg.fontFamily);live.style.setProperty('--after-text',cfg.textColor)}
@@ -203,6 +203,7 @@ function drain(){if(working||!pending.length)return;working=true;const next=pend
      layout,obsToken:token,
      owner:ownerFor(String(next.platform||'tiktok').toLowerCase()),
      soundEnabled:cfg.soundEnabled&&['both',layout].includes(cfg.audioRoute),
+     soundOnly:cfg.soundOnly,
      volume:cfg.volume
    });
    if(custom){
@@ -221,6 +222,17 @@ function drain(){if(working||!pending.length)return;working=true;const next=pend
     try{const a=new Audio(customSound+(obsQuery||''));a.volume=Math.max(0,Math.min(1,level/100));a.play().catch(()=>{});}catch{}
   }
   const nativeSound=canSound&&!customSound;
+  if(cfg.soundOnly){
+    root.replaceChildren();
+    if(nativeSound){
+      if(cfg.theme==='ascension')window.GrenaAscension?.play(event,{enabled:true,volume:level});
+      else if(window.GrenaBasicAlerts?.themes?.[cfg.theme])window.GrenaBasicAlerts.play(cfg.theme,event,{enabled:true,volume:level});
+      else if(cfg.theme==='minecraft')window.AfterglowMinecraftSound?.play(event,{enabled:true,volume:level});
+      else window.AfterglowAudio?.play(event,{enabled:true,volume:level});
+    }
+    activeTimer=setTimeout(()=>{working=false;if(!refreshWhenIdle())drain()},900);
+    return;
+  }
   // Domino uses the original animated domino pack shipped in the Desktop kit.
   const pack=cfg.theme==='domino'&&window.GrenaThemePacks?.play;
   const packed=pack?window.GrenaThemePacks.play('domino',event,data,{
