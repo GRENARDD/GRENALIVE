@@ -3851,6 +3851,25 @@ function interpretChatForVoice(input){
   }).replace(/[ \t]{2,}/g,' ').trim();
 }
 // GRENA_VOICE_CHAT_INTERPRETER_END
+// Umbral adaptativo con histéresis para evitar cambios de modo repetidos.
+// Se interpreta normalmente; con 3+ mensajes pendientes se prioriza TTS rápido.
+// No espera a ningún servicio ni cancela audios ya preparados.
+let voiceInterpretationMode='interpretation';
+function refreshVoiceInterpretationMode(){
+  const pending=Array.isArray(voiceQueue)?voiceQueue.length:0;
+  if(voiceInterpretationMode==='interpretation' && pending>=3){
+    voiceInterpretationMode='fast';
+  }else if(voiceInterpretationMode==='fast' && pending<=1){
+    voiceInterpretationMode='interpretation';
+  }
+  return voiceInterpretationMode;
+}
+function interpretVoiceTextAdaptive(text){
+  refreshVoiceInterpretationMode();
+  return voiceInterpretationMode==='fast'
+    ? String(text??'')
+    : interpretChatForVoice(text);
+}
 
 function queueVoice(m){
   // Disabled platform messages must never enter the TTS queue.
@@ -3899,7 +3918,7 @@ function queueVoice(m){
   // También funciona con las voces de Windows; nunca modifica m.text.
   // Expande abreviaturas frecuentes antes del TTS, sin red ni espera.
   // La interpretación afecta exclusivamente a la copia que entra en la cola.
-  text=interpretChatForVoice(text);
+  text=interpretVoiceTextAdaptive(text);
   text=prepareMeaningfulVoiceText(text);
 
   if(!text){
@@ -3940,6 +3959,7 @@ function queueVoice(m){
   });
   if(!queued){updateVoiceStatus();return;}
 
+  refreshVoiceInterpretationMode();
   updateVoiceStatus();
 
   // Play the first comment immediately; prefetch must never block its stream.
@@ -4452,6 +4472,7 @@ function speakNext(){
       return;
     }
     const message = voiceQueue.shift();
+    refreshVoiceInterpretationMode();
     const spokenText = buildSpokenText(message);
     speakFishMessage(message,spokenText);
     return;
@@ -4464,6 +4485,7 @@ function speakNext(){
 
   const message =
     voiceQueue.shift();
+  refreshVoiceInterpretationMode();
 
   // Si el navegador dejó una locución fantasma/pending de la ejecución
   // anterior, la limpiamos antes de crear la siguiente. Así no se solapan
