@@ -123,7 +123,7 @@ html.grena-embedded .home-link{display:none!important}
  <h3 style="margin:0 0 8px">🔊 Modo de alertas: solo sonidos</h3>
  <label style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #caa64b66;border-radius:12px;background:#161b25;margin:10px 0 16px">
   <input id="grenaSoundOnlyMode" type="checkbox" style="width:18px;height:18px;accent-color:#d6b45c">
-  <span><strong>Activar Solo sonidos</strong><small style="display:block;opacity:.8;margin-top:3px">Oculta las animaciones y no lee nombres ni mensajes de alertas. Mantiene los sonidos de eventos que tengas activados.</small></span>
+  <span><strong>Activar Solo sonidos</strong><small style="display:block;opacity:.8;margin-top:3px">Oculta las animaciones y no lee nombres ni mensajes. GREÑA Live reproduce los sonidos elegidos desde la aplicación; OBS no los duplica.</small></span>
  </label>
  <p id="grenaSoundOnlyStatus" role="status" style="font-size:12px;margin:0 0 12px;opacity:.85">Modo visual normal.</p>
  <h3 style="margin:0 0 8px">🎧 Editar sonido de cada alerta</h3>
@@ -338,7 +338,7 @@ html.grena-embedded .home-link{display:none!important}
    const data=await response.json().catch(()=>({}));
    if(!response.ok||data.ok===false)throw Error(data.error||'No se pudo guardar el modo.');
    config=data.settings||settings;
-   soundOnlyStatus.textContent=soundOnly.checked?'✓ Solo sonidos activado: las alertas visuales y la lectura TTS de alertas están apagadas.':'Modo visual normal activado.';
+   soundOnlyStatus.textContent=soundOnly.checked?'✓ Solo sonidos activado: GREÑA Live reproduce los audios seleccionados desde la aplicación.':'Modo visual normal activado.';
   }catch(error){
    soundOnly.checked=config.soundOnly===true;
    soundOnlyStatus.textContent='No se pudo guardar: '+error.message;
