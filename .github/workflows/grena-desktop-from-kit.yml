@@ -104,6 +104,7 @@ on:
       - main
     paths:
       - 'package.json'
+      - 'package-lock.json'
       - 'grena-v4-live.js'
       - 'youtube-live.mjs'
       - 'tests/youtube-chat-viewers-recovery.test.mjs'
