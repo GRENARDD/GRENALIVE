@@ -259,7 +259,7 @@ function tierOf(g){
   const sc = g.type==='gift' ? (g.diamonds||g.amount) : g.type==='raid' ? g.amount*2 : g.type==='like' ? g.amount/5 : g.type==='sub' ? 20 : 0;
   return sc>=200 ? 3 : sc>=50 ? 2 : sc>=10 ? 1 : 0;
 }
-function avatarOf(r){ let a = r.avatar||r.profilePictureUrl||r.profilePicUrl||r.profilePicture||r.userImage||r.userAvatar||r.picture||r.pfp||'';
+function avatarOf(r){ const u=r.user&&typeof r.user==='object'?r.user:{}; let a = r.avatar||r.avatarUrl||r.profilePictureUrl||r.profilePicUrl||r.profilePicture||r.profileImageUrl||r.authorPhotoUrl||r.authorProfileImageUrl||r.profile_picture_url||r.profile_picture||r.userImage||r.userAvatar||r.picture||r.pfp||u.avatar||u.profilePictureUrl||u.profile_picture||'';
   if (a && typeof a==='object') a = (Array.isArray(a.url) ? a.url[0] : a.url) || (Array.isArray(a) ? a[0] : '') || ''; return typeof a==='string' ? a : ''; }
 function setAvatar(g){ const im = $('avi'); $('avl').textContent = ([...g.user.replace(/^[@_.\s]+/,'')][0] || '?');
   im.hidden = true; im.onload = () => { if (im.dataset.u === g.avatar) im.hidden = false; }; im.onerror = () => { im.hidden = true; };
