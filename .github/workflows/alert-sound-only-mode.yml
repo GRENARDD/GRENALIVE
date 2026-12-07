@@ -36,6 +36,6 @@ jobs:
         run: |
           node --check server.mjs
           node --check assets/custom-alert-renderer.js
-  node --check control-center.js
+          node --check control-center.js
       - name: Test sound-only alert mode
         run: node --test tests/alert-sound-only-mode.test.cjs tests/desktop-sound-only-playback.test.mjs tests/afterglow-live-alerts.test.mjs
