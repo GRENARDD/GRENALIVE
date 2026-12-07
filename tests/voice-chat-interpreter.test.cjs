@@ -80,11 +80,11 @@ test('switches to fast TTS under queue load and returns to interpretation automa
 });
 
 test('adaptive fast TTS skips only abbreviation expansion, not message cleanup or queueing',()=>{
-  const begin='function interpretVoiceTextAdaptive(text){';
+  const begin='let voiceInterpretationMode=';
   const start=html.indexOf(begin),end=html.indexOf('// GRENA_VOICE_CHAT_INTERPRETER_END',start);
   assert.ok(start>=0&&end>start);
   const scope={voiceQueue:[{},{},{}],interpretChatForVoice:value=>'interpreted:'+value};
-  runInNewContext(html.slice(start,end)+'\nthis.run=interpretVoiceTextAdaptive',scope,{timeout:1000});
+  runInNewContext(html.slice(start,end)+'\\nthis.run=interpretVoiceTextAdaptive',scope,{timeout:1000});
   assert.equal(scope.run('klk'),'klk');
   scope.voiceQueue.length=0;
   assert.equal(scope.run('klk'),'interpreted:klk');
