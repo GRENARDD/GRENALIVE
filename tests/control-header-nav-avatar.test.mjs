@@ -37,7 +37,7 @@ test('official v6.0.18 release gate is separate from PR previews and preserves t
  assert.ok(workflow.includes('verify-upgrade-6017-to-6018.ps1'));
  assert.ok(release.includes('Publish official v6.0.18 release'));
  assert.ok(release.includes('Verify production GREÑA ID Worker has secure shared rooms'));
- assert.ok(upgrade.includes("$oldVersion='6.0.16'"));
+ assert.ok(upgrade.includes("$oldVersion='6.0.17'"));
  assert.ok(upgrade.includes("$newVersion='6.0.18'"));
  assert.ok(previousRelease.includes("VERSION: '6.0.15'"));
 });
