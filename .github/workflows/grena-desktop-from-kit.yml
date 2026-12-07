@@ -310,7 +310,7 @@ jobs:
           $ErrorActionPreference = "Stop"
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
           if ($pkg.version -ne "6.0.18") { throw "Versión base inesperada; se cancela publicación estable." }
-          Write-Host "Versión oficial verificada: 6.0.17"
+          Write-Host "Versión oficial verificada: 6.0.18"
       - name: Generate and verify GOLD GREÑA G icon for Windows
         shell: pwsh
         run: |
@@ -520,7 +520,7 @@ jobs:
       - name: Smoke test compiled Windows backend
         shell: pwsh
         run: ./desktop-build/smoke.ps1
-      - name: Verify installed upgrade from GREÑA 6.0.16 to 6.0.17 preserves user data
+      - name: Verify installed upgrade from GREÑA 6.0.17 to 6.0.18 preserves user data
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: ./desktop-build/verify-upgrade-6017-to-6018.ps1
