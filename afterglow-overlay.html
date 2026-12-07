@@ -215,7 +215,7 @@ function drain(){if(working||!pending.length)return;working=true;const next=pend
   if(Date.now()-Number(next._afterglowAt||0)>30000&&['like','likes','share'].includes(String(next.event||''))){working=false;drain();return}
   const {event,data}=mapAlert(next)||{};if(!event){working=false;drain();return}data.intensity=cfg.eventIntensity?.[event]??cfg.intensity;
   const palette=colorPair();live.style.setProperty('--accent',palette[0]);live.style.setProperty('--glow',palette[1]);
-  const canSound=cfg.soundEnabled&&cfg.sounds[event]&&['both',layout].includes(cfg.audioRoute);
+  const canSound=!cfg.soundOnly&&cfg.soundEnabled&&cfg.sounds[event]&&['both',layout].includes(cfg.audioRoute);
   const level=cfg.eventLevels?.[event]??cfg.volume;
   const customSound=canSound?String(cfg.audioFiles?.[event]||''):'';
   if(customSound){
@@ -224,7 +224,7 @@ function drain(){if(working||!pending.length)return;working=true;const next=pend
   const nativeSound=canSound&&!customSound;
   if(cfg.soundOnly){
     root.replaceChildren();
-    if(nativeSound){
+    if(nativeSound&&!cfg.soundOnly){
       if(cfg.theme==='ascension')window.GrenaAscension?.play(event,{enabled:true,volume:level});
       else if(window.GrenaBasicAlerts?.themes?.[cfg.theme])window.GrenaBasicAlerts.play(cfg.theme,event,{enabled:true,volume:level});
       else if(cfg.theme==='minecraft')window.AfterglowMinecraftSound?.play(event,{enabled:true,volume:level});
