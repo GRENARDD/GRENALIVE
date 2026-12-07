@@ -63,3 +63,29 @@ test('the interpreter is local, runs only on the TTS copy and precedes the voice
   assert.match(html,/insertVoiceByPriority\(\{\s*\.\.\.m,\s*text\s*\}\)/);
   assert.doesNotMatch(html.slice(start,stop),/fetch\(|XMLHttpRequest|WebSocket|m\.text\s*=/);
 });
+
+test('switches to fast TTS under queue load and returns to interpretation automatically',()=>{
+  const begin='let voiceInterpretationMode=';
+  const start=html.indexOf(begin),end=html.indexOf('function interpretVoiceTextAdaptive',start);
+  assert.ok(start>=0&&end>start,'adaptive mode controller must exist');
+  const queue=[];
+  const scope={voiceQueue:queue,interpretChatForVoice:value=>'interpreted:'+value};
+  runInNewContext(html.slice(start,end)+'\nthis.refresh=refreshVoiceInterpretationMode;this.mode=()=>voiceInterpretationMode',scope,{timeout:1000});
+  assert.equal(scope.refresh(),'interpretation');
+  queue.push({},{},{});
+  assert.equal(scope.refresh(),'fast','3 pending messages enable fast TTS');
+  queue.pop();queue.pop();
+  assert.equal(scope.refresh(),'interpretation','1 pending message restores interpretation');
+  assert.equal(scope.mode(),'interpretation');
+});
+
+test('adaptive fast TTS skips only abbreviation expansion, not message cleanup or queueing',()=>{
+  const begin='function interpretVoiceTextAdaptive(text){';
+  const start=html.indexOf(begin),end=html.indexOf('// GRENA_VOICE_CHAT_INTERPRETER_END',start);
+  assert.ok(start>=0&&end>start);
+  const scope={voiceQueue:[{},{},{}],interpretChatForVoice:value=>'interpreted:'+value};
+  runInNewContext(html.slice(start,end)+'\nthis.run=interpretVoiceTextAdaptive',scope,{timeout:1000});
+  assert.equal(scope.run('klk'),'klk');
+  scope.voiceQueue.length=0;
+  assert.equal(scope.run('klk'),'interpreted:klk');
+});
