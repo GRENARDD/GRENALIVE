@@ -23,5 +23,5 @@ test('Preview shows a recognizable counter without writing demo counts into OBS'
 
 test('Full widget editor and backend accept exactly the same Total Viewers style',()=>{
  assert.match(widgets,/<option value="grena-total">/);
- assert.match(server,/\['classic','trio','vertical','grena-viewers','grena-total','grena-social'\]/);
+ assert.match(server,/\['classic','trio','vertical','grena-total'\]/);
 });

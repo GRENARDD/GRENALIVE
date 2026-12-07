@@ -36,7 +36,7 @@ test('Super Chat PRO preserves its source OBS design and delegates speech to GRE
   assert.match(overlay, /event==='cheer'/);
   assert.match(overlay, /event==='sub'/);
   assert.match(overlay, /message\.amountLabel=amountLabel/);
-  assert.match(settings, /option value="superchat">★ Super Chat · dorado/);
+  assert.doesNotMatch(settings, /option value="superchat">★ Super Chat · dorado/);
   assert.match(server, /'\/superchat-pro-v3\.html'/);
   assert.match(server, /function broadcastChat\(payload\)/);
   assert.match(server, /broadcastChat\(\{type:'alert',alert:a\}\)/);

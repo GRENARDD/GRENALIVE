@@ -24,15 +24,15 @@ test('6.0.14 ships a real transparent 256px GREÑA G mark instead of default Ele
 
 test('6.0.18 stable gate requires verified Windows build and preserves profiles during upgrade',()=>{
  const ci=source('.github/workflows/grena-desktop-from-kit.yml');
- const release=source('.github/workflows/grena-release-v6018.yml');
- const upgrade=source('desktop-build/verify-upgrade-6017-to-6018.ps1');
- assert.match(ci,/Verify official GREÑA Live 6\.0\.18 version on main/);
- assert.match(ci,/GRENA-LIVE-Installer-Windows-v6\.0\.18/);
- assert.match(upgrade,/\$oldVersion='6\.0\.17'/);
- assert.match(upgrade,/\$newVersion='6\.0\.18'/);
- assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.17'/);
+ const release=source('.github/workflows/grena-release-v6019.yml');
+ const upgrade=source('desktop-build/verify-upgrade-6018-to-6019.ps1');
+ assert.match(ci,/Verify official GREÑA Live 6\.0\.19 version on main/);
+ assert.match(ci,/GRENA-LIVE-Installer-Windows-v6\.0\.19/);
+ assert.match(upgrade,/\$oldVersion='6\.0\.18'/);
+ assert.match(upgrade,/\$newVersion='6\.0\.19'/);
  assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.18'/);
- assert.match(release,/VERSION: '6\.0\.18'/);
+ assert.match(upgrade,/Assert-ProfilePreserved '6\.0\.19'/);
+ assert.match(release,/VERSION: '6\.0\.19'/);
  assert.match(release,/\$TESTED_SHA/);
  assert.match(release,/gh run download/);
  assert.match(release,/gh release create/);
@@ -55,7 +55,7 @@ test('chat recovery is part of the 6.0.18 stable Windows build',()=>{
 
 test('6.0.18 PR preview does not run the official-only in-place Windows upgrade gate',()=>{
  const workflow=source('.github/workflows/grena-desktop-from-kit.yml');
- assert.match(workflow,/Verify installed upgrade from GREÑA 6\.0\.17 to 6\.0\.18 preserves user data\s*\n\s*if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
- assert.match(workflow,/Set distinct 6\.0\.18 release-candidate version for preview installer/);
- assert.match(workflow,/Verify official GREÑA Live 6\.0\.18 version on main/);
+ assert.match(workflow,/Verify installed upgrade from GREÑA 6\.0\.18 to 6\.0\.19 preserves user data\s*\n\s*if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+ assert.match(workflow,/Set distinct 6\.0\.19 release-candidate version for preview installer/);
+ assert.match(workflow,/Verify official GREÑA Live 6\.0\.19 version on main/);
 });

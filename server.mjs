@@ -459,7 +459,7 @@ function scheduleViewerWatchSave(){clearTimeout(viewerWatchSaveTimer);viewerWatc
 function pushViewerWatch(){broadcast({type:'viewer-watchtime-update',viewerWatchtime:viewerWatchPublic(Date.now(),5)})}
 function recordViewerWatchPresence(body={}){
  const p=viewerWatchPlatform(body.platform),kind=String(body.kind||body.event||'activity').toLowerCase();
- const identity=String((p==='youtube'||p==='kick'?(body.userId||body.user||body.nickname):(body.user||body.nickname||body.userId))||'').trim();
+ const identity=String(body.userId||body.user||body.nickname||'').trim();
  const key=viewerWatchKey(identity);if(!p||!key||/^usuario$|^unknown$|^anonymous$/i.test(key))return null;
  const now=Date.now();viewerWatchDayReset(now);
  const bucket=viewerWatchState.users[p]||(viewerWatchState.users[p]={});
@@ -947,7 +947,8 @@ function accountFromAuth(p){if(p==='youtube')return savedAuth.youtube?.displayNa
 function publicStatus(){const out={};for(const p of ['tiktok','twitch','kick','youtube']){const raw=status[p]||{};const authenticated=p==='tiktok'?!!(savedAuth.tiktok?.username||savedAuth.tiktok?.sessionId||savedAuth.tiktok?.access_token):p==='twitch'?!!(savedAuth.twitch?.access_token||savedAuth.twitch?.login||savedAuth.twitch?.displayName||twitchCfg?.login):p==='kick'?!!savedAuth.kick?.access_token:p==='youtube'?!!savedAuth.youtube?.channelId:false;const account=raw.account||accountFromAuth(p);const runtimeLabel=raw.label||'No conectado';let label=runtimeLabel;if(authenticated&&!raw.connected){const showTikTokWait=p==='tiktok'&&/reconexi[oó]n|límite temporal|conectando al LIVE|LIVE no disponible/i.test(runtimeLabel);if(!showTikTokWait)label=`${account?account+' · ':''}cuenta vinculada${p==='tiktok'?' · esperando LIVE':' · sesión guardada'}`;}out[p]={...raw,connected:!!raw.connected||authenticated,authenticated,configured:p==='starvios'?!!account:authenticated,runtimeConnected:!!raw.connected,account,label,runtimeLabel,...(p==='starvios'?{live:starviosLive.known?starviosLive.live:null,liveKnown:starviosLive.known}:{})}}return out}
 function pushStatus(){broadcast({type:'platform-status',status:publicStatus()})}
 function normalizeCounterWidgetSettings(input={}){
- const style=['classic','trio','vertical','grena-viewers','grena-total','grena-social'].includes(String(input.counterStyle||input.style||''))?(String(input.counterStyle||input.style)==='grena-social'?'grena-viewers':String(input.counterStyle||input.style)):'classic';
+ const requestedStyle=String(input.counterStyle||input.style||'');
+ const style=['classic','trio','vertical','grena-total'].includes(requestedStyle)?requestedStyle:'classic';
  const raw=String(input.counterCardColor||input.cardColor||'').trim();
  const counterCardColor=/^#[0-9a-fA-F]{6}$/.test(raw)?raw.toLowerCase():'#18232c';
  const edge=(input.counterEdge||input.edge)==='right'?'right':'left';
@@ -2253,7 +2254,7 @@ async function getContextoSpanishEngine(){
   }
   return contextoSpanishEnginePromise;
 }
-const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html','/superchat-pro-v3.html','/alertas-horizontal-pro.html','/viewer-top5-overlay.html']);
+const OBS_PUBLIC_PAGES=new Set(['/afterglow-overlay.html','/overlay.html','/viewers.html','/multichat-overlay.html','/multichat-signal.html','/social-overlay.html','/social-overlay-grena-original.html','/viewers-grena-original.html','/social-overlay-classic.html','/loyalty-overlay.html','/super-fans-overlay.html','/personajes-minecraft.html','/taptap-race.html','/chat-en-contexto.html','/chat-en-contexto-ranking.html','/superchat-pro-v3.html','/alertas-horizontal-pro.html','/alertas-tarjeta.html','/viewer-top5-overlay.html']);
 const PUBLIC_POST=new Set(['/api/mobile/pair/consume','/api/account/register','/api/account/login','/api/account/logout','/api/account/recovery/request','/api/account/recovery/reset','/api/app/window-heartbeat','/api/app/window-closing','/webhooks/kick','/api/twitch/token','/api/viewers/test']);
 const LOCAL_HOSTS=new Set([`127.0.0.1:${PORT}`,`localhost:${PORT}`]);
 const MOBILE_PAIRS=new Map();

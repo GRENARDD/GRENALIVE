@@ -5,6 +5,10 @@ on:
       - 'multichat-overlay.html'
       - 'widgets.html'
       - 'chat-server.mjs'
+      - 'widgets.html'
+      - 'widget-compact.html'
+      - 'alertas-tarjeta.html'
+      - 'viewer-top5-overlay.html'
       - 'tests/multichat-timeline-premium.test.mjs'
       - '.github/workflows/multichat-timeline-tests.yml'
   push:
@@ -13,6 +17,10 @@ on:
       - 'multichat-overlay.html'
       - 'widgets.html'
       - 'chat-server.mjs'
+      - 'widgets.html'
+      - 'widget-compact.html'
+      - 'alertas-tarjeta.html'
+      - 'viewer-top5-overlay.html'
       - 'tests/multichat-timeline-premium.test.mjs'
       - '.github/workflows/multichat-timeline-tests.yml'
 permissions:

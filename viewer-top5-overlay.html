@@ -156,7 +156,7 @@ function sync(){
   for(const [id,r] of rows)if(!ids.has(id)){r.li.remove();rows.delete(id)}
   state.list.forEach(s=>{
     const sig=s.name+"|"+s.platform+"|"+s.avatar,old=rows.get(s.id);
-    if(old&&old.sig===sig)return;
+    if(old&&old.sig===sig){list.appendChild(old.li);return;}
     const r=build(s);r.sig=sig;
     if(old){r.prev=old.prev;old.li.remove()}
     rows.set(s.id,r);list.appendChild(r.li);

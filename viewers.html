@@ -113,7 +113,6 @@ html[data-counter-style="vertical"] .pulse{animation:verticalPulse .24s ease-out
   html[data-counter-style="trio"] .counter{min-width:110px}
   html[data-counter-style="vertical"] .stage{gap:16px;transform:scale(.86)}
 }
-html[data-counter-style="grena-viewers"] .stage{padding:0;gap:0;justify-content:center!important}html[data-counter-style="grena-viewers"] .counters,html[data-counter-style="grena-viewers"] .vertical-title{display:none!important}html:not([data-counter-style="grena-viewers"]) #grenaViewersCounter{display:none!important}#grenaViewersCounter{width:100%;height:100%;border:0;background:transparent;flex:1 1 auto}
 
 html[data-counter-style="grena-total"] .stage{justify-content:flex-start!important;align-items:flex-start!important;padding-top:0!important;gap:0!important}
 html[data-counter-style="grena-total"] .counters,html[data-counter-style="grena-total"] .vertical-title,html:not([data-counter-style="grena-total"]) #grenaTotalCounter{display:none!important}
@@ -137,7 +136,6 @@ html[data-counter-style="grena-total"] .counters,html[data-counter-style="grena-
     <small>Widget</small>
   </section>
 
-  <iframe id="grenaViewersCounter" title="GREÑA Viewers sin Total" src="/viewers-grena-original.html" aria-label="Contadores GREÑA de espectadores por plataforma"></iframe>
 <section id="grenaTotalCounter" aria-label="Total de espectadores y usuarios vinculados"><div class="gt-total"><svg class="gt-eye" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3.5" fill="#fff"/></svg><div><div class="gt-number" id="gtTotal">0</div><div class="gt-label">TOTAL VIEWERS</div></div></div><div class="gt-rows"><div class="gt-row" data-gt-row="tiktok" hidden><svg class="gt-icon" viewBox="0 0 34 34"><rect width="34" height="34" rx="8" fill="#111"/><path transform="translate(5 5)" fill="#25F4EE" d="M13 3v11.2a3 3 0 1 1-2.2-2.9V8a6 6 0 1 0 5.2 5.9V8.6c1 .8 2.3 1.3 3.6 1.3V6.5C17.8 6.5 16 5 16 3z"/><path transform="translate(7 6)" fill="#FE2C55" d="M13 3v11.2a3 3 0 1 1-2.2-2.9V8a6 6 0 1 0 5.2 5.9V8.6c1 .8 2.3 1.3 3.6 1.3V6.5C17.8 6.5 16 5 16 3z" opacity=".85"/></svg><div><div class="gt-count" data-gt-count="tiktok">0</div><div class="gt-handle" data-gt-handle="tiktok"></div></div></div><div class="gt-row" data-gt-row="kick" hidden><svg class="gt-icon" viewBox="0 0 34 34"><rect width="34" height="34" rx="6" fill="#53FC18"/><path fill="#000" d="M9 7h5v6h2l3-6h5l-4.5 8.5L25 27h-5.5L16 20.5h-2V27H9z"/></svg><div><div class="gt-count" data-gt-count="kick">0</div><div class="gt-handle" data-gt-handle="kick"></div></div></div><div class="gt-row" data-gt-row="twitch" hidden><svg class="gt-icon" viewBox="0 0 34 34"><rect width="34" height="34" rx="6" fill="#9146FF"/><path fill="#fff" d="M8 7h18v12l-5 5h-4l-3 3v-3H8zm3 3v10h4v2l2-2h4l3-3V10zm6 2h2v5h-2zm5 0h2v5h-2z"/></svg><div><div class="gt-count" data-gt-count="twitch">0</div><div class="gt-handle" data-gt-handle="twitch"></div></div></div><div class="gt-row" data-gt-row="youtube" hidden><svg class="gt-icon" viewBox="0 0 34 34"><rect y="5" width="34" height="24" rx="7" fill="#F00"/><path fill="#fff" d="M14 11.5l9 5.5-9 5.5z"/></svg><div><div class="gt-count" data-gt-count="youtube">0</div><div class="gt-handle" data-gt-handle="youtube"></div></div></div></div></section>
   <div class="counters">
     <section class="counter tt is-hidden">
@@ -170,8 +168,6 @@ html[data-counter-style="grena-total"] .counters,html[data-counter-style="grena-
 
 <script>
 const counterPreviewMode=new URLSearchParams(location.search).get('preview')==='1';
-const originalViewersFrame=document.getElementById('grenaViewersCounter');const obsToken=new URLSearchParams(location.search).get('obs');if(obsToken){const u=new URL(originalViewersFrame.src,location.origin);u.searchParams.set('obs',obsToken);originalViewersFrame.src=u.toString()}
-
 const gtCurrent={total:0},gtFrames={};
 function gtTween(key,el,to){
  cancelAnimationFrame(gtFrames[key]);const from=gtCurrent[key]||0,start=performance.now(),duration=700;
@@ -211,7 +207,7 @@ function updatePlatformVisibility(v={}){
 }
 
 function normalizeCounterSettings(v={}){
-  const style=['classic','trio','vertical','grena-viewers','grena-total'].includes(String(v.style||''))?String(v.style):'classic';
+  const style=['classic','trio','vertical','grena-total'].includes(String(v.style||''))?String(v.style):'classic';
   const raw=String(v.counterCardColor||v.cardColor||'#18232c').trim();
   const counterCardColor=/^#[0-9a-fA-F]{6}$/.test(raw)?raw.toLowerCase():'#18232c';
   const edge=v.edge==='right'?'right':'left';
