@@ -19,6 +19,7 @@ test('Afterglow OBS overlay keeps event audio but skips visual scenes in sound-o
  assert.match(desktop,/if\(d\.type==='alert'\)playDesktopAlertSound\(d\.alert\)/);
  assert.match(desktop,/desktopAlertAudioSettings\.audioFiles\?\.\[key\]/);
  assert.match(overlay,/soundOnly:cfg\.soundOnly/);
+ assert.match(overlay,/soundEnabled:!cfg\.soundOnly&&cfg\.soundEnabled/);
 });
 test('custom alert sound-only mode suppresses its visual and TTS but retains configured audio',()=>{
  assert.match(custom,/if\(options\.soundOnly\)root\.replaceChildren\(\);\s*else root\.replaceChildren\(stage\)/);
