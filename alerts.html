@@ -146,6 +146,7 @@ html.grena-embedded .home-link{display:none!important}
   <input id="grenaSoundVolume" type="range" min="0" max="100" value="54" />
   <button class="btn" id="grenaSoundPreview" type="button">▶ Escuchar</button>
   <button class="btn" id="grenaSoundReset" type="button">Restaurar original</button>
+  <button class="btn" id="grenaSoundResetAll" type="button">Restaurar todos los sonidos originales</button>
   <button class="btn btn-primary" id="grenaSoundSave" type="button">Guardar sonido y volumen</button>
  </div>
  <p id="grenaSoundResult" role="status" style="font-size:12px;margin:6px 0 0"></p>
@@ -376,6 +377,20 @@ html.grena-embedded .home-link{display:none!important}
   finally{fileInput.disabled=false}
  });
  byId('grenaSoundReset').addEventListener('click',()=>{pending={type:type.value,url:''};notify('Se restaurará el sonido predeterminado cuando guardes.');render()});
+ byId('grenaSoundResetAll').addEventListener('click',async()=>{
+  if(!ready){notify('Primero carga las configuraciones.');return}
+  const btn=byId('grenaSoundResetAll');btn.disabled=true;
+  try{
+   const latest=await fetch('/api/afterglow-settings',{cache:'no-store'});if(!latest.ok)throw Error('No se pudo actualizar la configuración');
+   const settings=(await latest.json()).settings||{};
+   settings.audioFiles={...(settings.audioFiles||{})};
+   keys.forEach(k=>{settings.audioFiles[k]=''});
+   const r=await fetch('/api/afterglow-settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(settings)});
+   const data=await r.json().catch(()=>({}));if(!r.ok||data.ok===false)throw Error(data.error||'No se restauraron los sonidos');
+   config=settings;pending=null;render();notify('✓ Todos los eventos recuperaron sus sonidos originales.');
+  }catch(e){notify('No se pudieron restaurar los sonidos: '+e.message)}
+  finally{btn.disabled=false}
+ });
  byId('grenaSoundPreview').addEventListener('click',()=>{
   const k=type.value,url=String((pending&&pending.type===k?pending.url:config.audioFiles?.[k])||'');
   if(!url){notify('No hay audio personalizado; el sonido original se escucha al probar la alerta.');return}

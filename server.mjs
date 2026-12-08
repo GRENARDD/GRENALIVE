@@ -1498,6 +1498,15 @@ async function connectCounterTikTok(input){
  return {username,initial:viewers.tiktok,shared:true,pending:!bridgeRuntime.tiktok};
 }
 let twitchCounterLastError='';
+function markTwitchViewerUnavailable(source){
+ const meta=viewerMeta.twitch;
+ meta.source=String(source||'Twitch Helix · contador no disponible');
+ const lastGoodAt=Number(meta.lastGoodAt||0);
+ if((!lastGoodAt||Date.now()-lastGoodAt>=90000)&&meta.available!==false){
+  meta.available=false;
+  pushViewers();
+ }
+}
 async function refreshCounterTwitch({strict=false}={}){
   if(!counterTwitchLogin||counterTwitchRefreshing)return false;
   const login=counterTwitchLogin,profileId=activeUserId;
@@ -1525,19 +1534,25 @@ async function refreshCounterTwitch({strict=false}={}){
     // Una respuesta de un perfil anterior no puede actualizar el contador del nuevo usuario.
     if(profileId!==activeUserId||login!==counterTwitchLogin)return false;
     twitchCounterLastError='';
-    if(stream&&Number.isFinite(Number(stream.viewer_count))){
+    if(stream){
+      const rawCount=stream.viewer_count;
+      if(rawCount!==null&&rawCount!==undefined&&rawCount!==''&&Number.isFinite(Number(rawCount))){
+        viewerMeta.twitch.zeroHits=0;
+        setViewers('twitch',Number(rawCount),'Twitch Helix · directo');
+        return true;
+      }
       viewerMeta.twitch.zeroHits=0;
-      setViewers('twitch',stream.viewer_count,'Twitch Helix · directo');
+      markTwitchViewerUnavailable('Twitch Helix · respuesta sin cifra verificable');
       return true;
     }
     viewerMeta.twitch.zeroHits=(viewerMeta.twitch.zeroHits||0)+1;
-    viewerMeta.twitch.source='Twitch Helix · respuesta sin stream ('+viewerMeta.twitch.zeroHits+'/3)';
+    viewerMeta.twitch.source='Twitch Helix · confirmando offline ('+viewerMeta.twitch.zeroHits+'/3)';
     if(viewerMeta.twitch.zeroHits>=3)setViewers('twitch',0,'Twitch Helix · offline confirmado');
     return true;
   }catch(e){
     if(profileId===activeUserId&&login===counterTwitchLogin){
       const reason=String(e?.message||e).slice(0,180);
-      viewerMeta.twitch.source='Twitch contador · '+reason;
+      markTwitchViewerUnavailable('Twitch contador · '+reason);
       if(twitchCounterLastError!==reason)console.warn('Contador Twitch:',reason);
       twitchCounterLastError=reason;
     }
@@ -1603,7 +1618,10 @@ function openTwitchWS(url='wss://eventsub.wss.twitch.tv/ws'){
  ws.on('close',()=>{twitchEventHealth.ready=false;pushEventHealth();if(twitchCfg){setStatus('twitch',false,'Desconectado · reconectando…',twitchCfg.login);setTimeout(()=>{if(twitchCfg&&twitchWS===ws)openTwitchWS()},5000)}});
 }
 async function refreshTwitchViewers(){
-  if(!twitchCfg||twitchViewerRefreshing)return;
+  // The dedicated counter polls the requested channel by login. Do not run a
+  // second account-ID poll against the same viewer state; the two responses
+  // could race and overwrite one another.
+  if(!twitchCfg||twitchViewerRefreshing||counterTwitchLogin)return;
   const cfg=twitchCfg,profileId=activeUserId;
   twitchViewerRefreshing=true;
   try{
@@ -1612,8 +1630,13 @@ async function refreshTwitchViewers(){
     // No mezclar cifras de dos canales distintos.
     if(counterTwitchLogin&&counterTwitchLogin.toLowerCase()!==String(cfg.login||'').toLowerCase())return;
     const stream=d.data?.[0];
-    if(stream&&Number.isFinite(Number(stream.viewer_count))){
-      viewerMeta.twitch.zeroHits=0;setViewers('twitch',stream.viewer_count,'Twitch Helix · cuenta vinculada');
+    if(stream){
+      if(stream.viewer_count!==null&&stream.viewer_count!==undefined&&stream.viewer_count!==''&&Number.isFinite(Number(stream.viewer_count))){
+        viewerMeta.twitch.zeroHits=0;setViewers('twitch',Number(stream.viewer_count),'Twitch Helix · cuenta vinculada');
+      }else{
+        viewerMeta.twitch.zeroHits=0;
+        markTwitchViewerUnavailable('Twitch Helix · respuesta sin cifra verificable');
+      }
     }else{
       viewerMeta.twitch.zeroHits=(viewerMeta.twitch.zeroHits||0)+1;
       viewerMeta.twitch.source='Twitch Helix · confirmando offline';
@@ -1621,7 +1644,7 @@ async function refreshTwitchViewers(){
     }
   }catch(e){
     if(profileId===activeUserId&&twitchCfg===cfg){
-      viewerMeta.twitch.source='Twitch Helix · '+String(e?.message||e).slice(0,180);
+      markTwitchViewerUnavailable('Twitch Helix · '+String(e?.message||e).slice(0,180));
       console.warn('Twitch viewers:',e?.message||e);
     }
   }finally{twitchViewerRefreshing=false}
@@ -2901,8 +2924,10 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    }else{
     if(p==='tiktok')clearTikTokBridgeDisconnectGrace();
     setStatus(p,false,label||'No conectado',body.account);
-    // Starvios has a separate viewer API; visual chat failure is not offline proof.
-    if(p!=='starvios')setViewers(p,0,'desconectado por bridge');
+    // A chat bridge disconnect is not proof that the LIVE ended.
+    // Twitch Helix and YouTube liveStreamingDetails own their audience counters;
+    // keep those independent readings alive while their chat readers reconnect.
+    if(!['starvios','twitch','youtube'].includes(p))setViewers(p,0,'desconectado por bridge');
    }
   }else setStatus(p,true,label||'Conectado',body.account);
   if(p==='tiktok'&&!body.connected&&wasConnected&&/termin[oó]|ended|stream_end/i.test(label))endTapTapSession();
