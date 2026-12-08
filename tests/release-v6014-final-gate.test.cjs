@@ -10,7 +10,7 @@ test('6.0.14 to 6.0.15 historical stable release remains archived while current 
   const pkg = JSON.parse(read('package.json'));
   const oldRelease = read('.github/workflows/grena-release-v6014.yml');
   const oldUpgrade = read('desktop-build/verify-upgrade-6014-to-6015.ps1');
-  assert.ok(['6.0.19','6.0.19-rc.1'].includes(pkg.version));
+  assert.ok(['6.0.20','6.0.20-rc.1'].includes(pkg.version));
   assert.ok(oldRelease.includes("VERSION: '6.0.15'"));
   assert.ok(oldRelease.includes('gh release create'));
   assert.ok(oldUpgrade.includes("$oldVersion='6.0.14'"));
