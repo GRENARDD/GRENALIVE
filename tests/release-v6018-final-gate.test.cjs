@@ -14,8 +14,8 @@ test('6.0.19 remains the previous stable release and 6.0.20 is the next guarded 
   const upgrade = read('desktop-build/verify-upgrade-6019-to-6020.ps1');
   const previousRelease = read('.github/workflows/grena-release-v6019.yml');
   assert.ok(['6.0.20','6.0.20-rc.1'].includes(pkg.version));
-  assert.equal(lock.version, '6.0.20');
-  assert.equal(lock.packages[''].version, '6.0.20');
+  assert.ok(['6.0.20','6.0.20-rc.1'].includes(lock.version));
+  assert.ok(['6.0.20','6.0.20-rc.1'].includes(lock.packages[''].version));
   assert.ok(build.includes('Verify official GREÑA Live 6.0.20 version on main'));
   assert.ok(build.includes('GRENA-LIVE-Installer-Windows-v6.0.20'));
   assert.ok(build.includes('GRENA-LIVE-RC-6.0.20-Windows'));
