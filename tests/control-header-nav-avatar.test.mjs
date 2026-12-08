@@ -27,17 +27,17 @@ test('V4 profile stores one GREÑA ID photograph inside the original profile cir
 });
 
  
-test('official v6.0.19 release gate is separate from PR previews and preserves the published v6.0.15 release',()=>{
+test('official v6.0.20 release gate is separate from PR previews and preserves the published v6.0.15 release',()=>{
  const workflow=file('.github/workflows/grena-desktop-from-kit.yml');
- const release=file('.github/workflows/grena-release-v6019.yml');
- const upgrade=file('desktop-build/verify-upgrade-6018-to-6019.ps1');
+ const release=file('.github/workflows/grena-release-v6020.yml');
+ const upgrade=file('desktop-build/verify-upgrade-6019-to-6020.ps1');
  const previousRelease=file('.github/workflows/grena-release-v6014.yml');
- assert.ok(workflow.includes('Verify official GREÑA Live 6.0.19 version on main'));
- assert.ok(workflow.includes('GRENA-LIVE-Installer-Windows-v6.0.19'));
- assert.ok(workflow.includes('verify-upgrade-6018-to-6019.ps1'));
- assert.ok(release.includes('Publish official v6.0.19 release'));
+ assert.ok(workflow.includes('Verify official GREÑA Live 6.0.20 version on main'));
+ assert.ok(workflow.includes('GRENA-LIVE-Installer-Windows-v6.0.20'));
+ assert.ok(workflow.includes('verify-upgrade-6019-to-6020.ps1'));
+ assert.ok(release.includes('Publish official v6.0.20 release'));
  assert.ok(release.includes('Verify production GREÑA ID Worker has secure shared rooms'));
- assert.ok(upgrade.includes("$oldVersion='6.0.18'"));
- assert.ok(upgrade.includes("$newVersion='6.0.19'"));
+ assert.ok(upgrade.includes("$oldVersion='6.0.19'"));
+ assert.ok(upgrade.includes("$newVersion='6.0.20'"));
  assert.ok(previousRelease.includes("VERSION: '6.0.15'"));
 });
