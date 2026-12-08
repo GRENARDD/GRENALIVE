@@ -35,7 +35,7 @@ test('v6.0.17 update download displays progress, uses published full NSIS, prese
   assert.match(upd,/autoUpdater\.on\('error'/);
   assert.match(upd,/\/api\/updates\/latest/);
   assert.match(upd,/state\?\.published===true/);
-  assert.ok(upd.includes("pkg['version']=tag[1:] if tag else '6.0.19'"));
+  assert.ok(upd.includes("pkg['version']=tag[1:] if tag else '6.0.20'"));
   assert.doesNotMatch(upd,/autoUpdater\.allowDowngrade=true/);
 });
 
