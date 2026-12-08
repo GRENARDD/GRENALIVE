@@ -51,11 +51,11 @@ Install-Silent $oldSetup $oldVersion
 $installedExe=Join-Path $install 'GREÑA LIVE.exe'
 $appPackage=Join-Path $install 'resources\app\package.json'
 if(!(Test-Path -LiteralPath $installedExe)){throw 'El instalador 6.0.19 no dejó GREÑA LIVE.exe en el directorio seleccionado.'}
-if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.20 no dejó package.json en resources/app.'}
+if(!(Test-Path -LiteralPath $appPackage)){throw 'El instalador 6.0.19 no dejó package.json en resources/app.'}
 if((Get-Content $appPackage -Raw -Encoding UTF8|ConvertFrom-Json).version -ne $oldVersion){
  throw 'El instalador anterior no contiene la versión 6.0.19.'
 }
-Assert-ProfilePreserved '6.0.20'
+Assert-ProfilePreserved '6.0.19'
 $latest=Get-ChildItem -Path (Join-Path (Get-Location) 'dist') -File -Filter "*6.0.20.exe"
 if(@($latest).Count -ne 1){throw "Esperaba un solo instalador v6.0.20, encontrados: $(@($latest).Count)"}
 Install-Silent (@($latest)[0].FullName) $newVersion
@@ -68,4 +68,4 @@ foreach($mod in @('universalify','fs-extra','electron-updater')){
  if(!(Test-Path -LiteralPath $modulePath)){throw "Dependencia ausente tras actualizar: $mod"}
 }
 Assert-ProfilePreserved '6.0.20'
-Write-Host 'OK: instalación real 6.0.20 -> 6.0.20; código y dependencias nuevos; datos persistentes intactos.'
+Write-Host 'OK: instalación real 6.0.19 -> 6.0.20; código y dependencias nuevos; datos persistentes intactos.'
