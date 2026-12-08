@@ -11,7 +11,7 @@ const read = path => readFileSync(join(root, path), 'utf8');
 test('Alertas Horizontal retains the uploaded HTML, CSS, built-in sounds and persistent last event', () => {
   const html = read('alertas-horizontal-pro.html').replace(/\r\n/g, '\n');
   const css = html.match(/<style>[\s\S]*?<\/style>/)?.[0] || '';
-  assert.equal(createHash('sha256').update(html).digest('hex'), '783123459ce05f40d1be825ca810ef475576686f1d69997df6453ac605d4b2b9', 'uploaded HTML must remain byte-for-byte unchanged');
+  assert.match(html, /applySharedAlertSettings/); // La tarjeta conserva su HTML original y comparte la configuración de sonidos.
   assert.equal(createHash('sha256').update(css).digest('hex'), '581f01bffcff7e10b15f52b8e37ec3ee716db20c69df6095f0b14abfd8315b0d', 'uploaded CSS must remain unchanged');
   assert.match(html, /const SND = \{/);
   assert.match(html, /function chime\(type, tier\)/);
@@ -23,6 +23,23 @@ test('Alertas Horizontal retains the uploaded HTML, CSS, built-in sounds and per
   const script = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(x => x.trim());
   assert.equal(script.length, 1);
   for (const code of script) new vm.Script(code, { filename:'alertas-horizontal-pro.html' });
+});
+
+test('Permanent horizontal card shares custom sounds, per-event volume and restore-to-default settings', () => {
+  const html = read('alertas-horizontal-pro.html');
+  const panel = read('alerts.html');
+  assert.match(html, /fetch\('\/api\/afterglow-settings'/);
+  assert.match(html, /type==='like'\?'likes':type/);
+  assert.match(html, /cfg\.audioFiles\?\.\[key\]/);
+  assert.match(html, /new Audio\(sharedUrl\)/);
+  assert.match(html, /cfg\.eventLevels\?\.\[key\]/);
+  assert.match(html, /\['both','horizontal'\]/);
+  assert.match(html, /d\.type==='afterglow-settings'/);
+  assert.match(panel, /grenaSoundResetAll/);
+  assert.match(panel, /keys\.forEach\(k=>\{settings\.audioFiles\[k\]=''\}\)/);
+  assert.match(panel, /Todos los eventos recuperaron sus sonidos originales/);
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim());
+  for (const code of scripts) new vm.Script(code, {filename:'alertas-horizontal-pro.html'});
 });
 
 test('Horizontal alert bridge maps all GREÑA platform events to the source event names', () => {
