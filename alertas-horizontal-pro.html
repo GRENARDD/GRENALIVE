@@ -296,6 +296,19 @@ function fx(g, tier, mini){
 
 /* ===== Sonido: sintetizado con reverb y capas. Opcional: tus propios audios en la carpeta "sounds" ===== */
 const VOL = Q.get('vol') ? parseFloat(Q.get('vol')) : .8, CUSTOM = {};
+let sharedAlertSettings = {soundEnabled:true,audioRoute:'both',sounds:{},audioFiles:{},eventLevels:{},volume:54};
+function applySharedAlertSettings(settings){
+  if(!settings || typeof settings!=='object')return;
+  sharedAlertSettings={...sharedAlertSettings,...settings,
+    sounds:{...(settings.sounds||{})},audioFiles:{...(settings.audioFiles||{})},
+    eventLevels:{...(settings.eventLevels||{})}};
+}
+function loadSharedAlertSettings(){
+  fetch('/api/afterglow-settings',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('settings unavailable');return r.json()})
+    .then(d=>applySharedAlertSettings(d.settings)).catch(()=>{});
+}
+loadSharedAlertSettings();
+const sharedSoundKey = type => type==='like'?'likes':type;
 let ac, master, verb;
 function audio(){
   if (ac){ if (ac.state==='suspended') ac.resume(); return ac; }
@@ -353,8 +366,17 @@ const SND = {
 function chime(type, tier){
   if (Q.get('mute')) return;
   try {
-    if (CUSTOM[type]){ const a = new Audio(CUSTOM[type]); a.volume = Math.min(1,VOL); a.play().catch(() => {}); return; }
-    audio(); SND[type](ac.currentTime+.02, tier);
+    const key=sharedSoundKey(type), cfg=sharedAlertSettings||{};
+    // La tarjeta permanente usa la misma configuración que «Editar sonidos por alerta».
+    if(cfg.soundEnabled===false || cfg.sounds?.[key]===false || !['both','horizontal'].includes(cfg.audioRoute||'both'))return;
+    const level=Math.max(0,Math.min(100,Number(cfg.eventLevels?.[key]??cfg.volume??(VOL*100))))/100;
+    const sharedUrl=String(cfg.audioFiles?.[key]||'').trim();
+    if(sharedUrl){
+      const a=new Audio(sharedUrl);a.volume=level;a.play().catch(()=>{});return;
+    }
+    if (CUSTOM[type]){ const a = new Audio(CUSTOM[type]); a.volume = level; a.play().catch(() => {}); return; }
+    audio(); if(master)master.gain.setTargetAtTime(level,ac.currentTime,.015);
+    SND[type](ac.currentTime+.02, tier);
   } catch(e){}
 }
 ['gift','follow','share','like','raid','sub'].forEach(ty => {                                  // busca sounds/gift.mp3, follow.wav, etc.
@@ -433,6 +455,7 @@ window.addEventListener('message', e => { if (e.data && (e.data.gift || e.data.t
 function connect(url){
   let ws; try { ws = new WebSocket(url); } catch(e){ return; }
   ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch(e){ return; }
+    if(d.type==='afterglow-settings'){applySharedAlertSettings(d.settings);return;}
     const ev = typeOf(d.event);
     if (ev && d.data) addGift({platform:'tiktok', ...d.data, type:ev});             // TikFinity: gift, follow, share, like
     else if (typeOf(d.type)) addGift({platform:d.platform, ...(d.data||d), type:typeOf(d.type)});
