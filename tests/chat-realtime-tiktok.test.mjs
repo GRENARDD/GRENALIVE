@@ -107,3 +107,37 @@ test('Kick does not suppress legitimate rapid repeat comments from its same live
   assert.match(source,/deliverKickChat\(msg,'webhook'\)/);
   assert.match(source,/consumeKickRealtimeFrame\(frame\.payload,'browser'\)/);
 });
+
+
+test('decoded TikTok chat recovery accepts connector method wrappers and nested payload envelopes',()=>{
+  const delivered=[],scheduled=[];
+  const router=createRealtimeTikTokChatRouter({
+    deliver:(m,source)=>{delivered.push({text:m.content||m.text,source});return true},
+    getId:m=>m.msgId,
+    signature:m=>m.user+'|'+(m.content||m.text||''),
+    now:()=>500,
+    defer:fn=>scheduled.push(fn)
+  });
+  router.onDecoded({method:'WebcastChatMessage'},{
+    data:{data:{msgId:'nested-1',content:'mensaje recuperado'}}
+  });
+  assert.equal(scheduled.length,1);
+  scheduled.shift()();
+  assert.deepEqual(delivered,[{text:'mensaje recuperado',source:'decoded'}]);
+  assert.equal(router.stats.fallbackDelivered,1);
+});
+
+test('decoded TikTok chat method matching ignores enum formatting and case',()=>{
+  const delivered=[],scheduled=[];
+  const router=createRealtimeTikTokChatRouter({
+    deliver:(m,source)=>{delivered.push(source);return true},
+    getId:m=>m.msgId,
+    signature:()=> '',
+    defer:fn=>scheduled.push(fn)
+  });
+  router.onDecoded('WEBCAST_CHAT_MESSAGE',{data:{msgId:'case-1',text:'hola'}});
+  router.onDecoded('WebcastLikeMessage',{data:{msgId:'like-1',text:'like'}});
+  assert.equal(scheduled.length,1);
+  scheduled.shift()();
+  assert.deepEqual(delivered,['decoded']);
+});
