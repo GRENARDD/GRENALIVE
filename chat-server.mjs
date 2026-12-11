@@ -819,7 +819,7 @@ function getTikTokSubscriberStatus(data, user) {
 // EXTRAER DATOS DE TIKTOK
 // =====================================
 
-// Recorre únicamente envoltorios conocidos del evento de chat. Algunas versiones
+// Recorre únicamente envoltorios conocidos del evento de chat. Mantiene acotada la búsqueda para no confundir texto de perfiles con comentarios. Algunas versiones
 // del conector entregan el protobuf con uno o varios niveles extra de data/payload.
 function tiktokChatRecords(data){
  const queue=[{value:data,depth:0}],seen=new Set(),records=[];
