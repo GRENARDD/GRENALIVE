@@ -819,39 +819,54 @@ function getTikTokSubscriberStatus(data, user) {
 // EXTRAER DATOS DE TIKTOK
 // =====================================
 
-// Solo leer campos textuales de mensajes: no convertir objetos en "[object Object]".
-function tiktokDeepCommentText(data) {
- const candidates=[data?.comment,data?.message,data?.text,data?.content,data?.chat,
-  data?.chatMessage,data?.data?.comment,data?.data?.message,data?.data?.text,
-  data?.data?.content,data?.data?.chat,data?.data?.chatMessage,
-  data?.data?.data?.comment,data?.data?.data?.message];
- const extract=(value,depth=0)=>{
-  if(typeof value==='string')return value.trim();
-  if(!value||typeof value!=='object'||depth>4)return '';
-  for(const k of ['text','comment','message','content','body','chatMessage','chat','value','textContent']){
-   if(Object.prototype.hasOwnProperty.call(value,k)){
-    const found=extract(value[k],depth+1);if(found)return found;
+// Recorre únicamente envoltorios conocidos del evento de chat. Algunas versiones
+// del conector entregan el protobuf con uno o varios niveles extra de data/payload.
+function tiktokChatRecords(data){
+ const queue=[{value:data,depth:0}],seen=new Set(),records=[];
+ const wrappers=['data','payload','body','message','chat','chatMessage','webcastChatMessage','comment','content','common'];
+ while(queue.length&&records.length<400){
+  const {value,depth}=queue.shift();
+  if(!value||typeof value!=='object'||seen.has(value)||depth>8)continue;
+  seen.add(value);records.push(value);
+  for(const key of wrappers){
+   const child=value[key];
+   if(child&&typeof child==='object'){
+    if(Array.isArray(child)){for(const item of child)queue.push({value:item,depth:depth+1})}
+    else queue.push({value:child,depth:depth+1});
    }
   }
-  return '';
- };
- for(const value of candidates){const found=extract(value);if(found)return found}
+ }
+ return records;
+}
+function tiktokFindUserRecord(data){
+ const records=tiktokChatRecords(data);
+ for(const record of records){
+  for(const key of ['user','User','author','authorInfo','userInfo']){
+   const value=record?.[key];
+   if(value&&typeof value==='object'&&!Array.isArray(value))return value;
+  }
+ }
+ return {};
+}
+// Solo extraer texto del mensaje, nunca convertir objetos de perfil en texto.
+function tiktokDeepCommentText(data) {
+ const textKeys=['text','comment','message','content','body','chatMessage','chat','value','textContent'];
+ for(const record of tiktokChatRecords(data)){
+  for(const key of textKeys){
+   const value=record?.[key];
+   if(typeof value==='string'&&value.trim())return value.trim();
+   if(value&&typeof value==='object'){
+    for(const nestedKey of textKeys){
+     const nested=value?.[nestedKey];
+     if(typeof nested==='string'&&nested.trim())return nested.trim();
+    }
+   }
+  }
+ }
  return '';
 }
 function extractTikTokChat(data) {
-  const user =
-    data?.user ||
-    data?.User ||
-    data?.author ||
-    data?.authorInfo ||
-    data?.userInfo ||
-    data?.data?.user ||
-    data?.data?.User ||
-    data?.data?.author ||
-    data?.data?.authorInfo ||
-    data?.data?.userInfo ||
-    data?.data?.data?.user ||
-    {};
+  const user = tiktokFindUserRecord(data);
 
   const username = firstString(
     user.uniqueId,
@@ -968,8 +983,8 @@ function extractTikTokChat(data) {
       avatar ||
       '',
 
-    userId: String(user?.id || user?.userId || user?.user_id || data?.userId || data?.user_id || data?.user?.id || data?.data?.user?.id || data?.data?.userId || ''),
-    messageId: String(data?.msgId || data?.msgIdStr || data?.messageId || data?.message_id || data?.common?.msgId || data?.data?.msgId || data?.data?.messageId || ''),
+    userId: String(firstString(user?.id,user?.userId,user?.user_id,user?.user_id_str,...tiktokChatRecords(data).flatMap(record=>[record?.userId,record?.user_id,record?.user_id_str,record?.user?.id]))),
+    messageId: String(firstString(...tiktokChatRecords(data).flatMap(record=>[record?.msgId,record?.msgIdStr,record?.messageId,record?.message_id,record?.common?.msgId]))),
     isFollower,
     isSubscriber,
     isModerator: !!(user?.isModerator || user?.is_moderator || data?.isModerator || data?.is_moderator || data?.user?.isModerator),
