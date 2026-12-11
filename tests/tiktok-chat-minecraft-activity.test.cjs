@@ -60,7 +60,7 @@ test('Salida, reinicio de sala y restauración del LIVE',()=>{
 });
 test('TikTok recupera comentarios con texto anidado sin inventar mensajes',()=>{
  const raw=src('chat-server.mjs');
- const start=raw.indexOf('function tiktokDeepCommentText(data)'),end=raw.indexOf('// OBTENER USUARIO TIKTOK DESDE URL',start);
+ const start=raw.indexOf('function tiktokChatRecords(data){'),end=raw.indexOf('// OBTENER USUARIO TIKTOK DESDE URL',start);
  assert.ok(start>0&&end>start);
  const block=raw.slice(start,end);
  const firstString=(...values)=>{for(const v of values){if(typeof v==='string'&&v.trim())return v.trim();if(typeof v==='number'&&Number.isFinite(v))return String(v)}return ''};

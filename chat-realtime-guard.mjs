@@ -41,13 +41,37 @@ export function createRealtimeTikTokChatRouter({
     if(source==='decoded')stats.fallbackDelivered++;
     return true;
   }
+  function isChatMethod(method){
+    const candidates=[method,method?.method,method?.name,method?.type,method?.methodName];
+    return candidates.some(value=>{
+      const normalized=String(value??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+      return normalized==='webcastchatmessage'||normalized.endsWith('webcastchatmessage');
+    });
+  }
+  function unwrapDecodedMessage(decoded){
+    if(!decoded||typeof decoded!=='object')return null;
+    // Connector versions differ: some emit {data: message}, others wrap
+    // the protobuf payload one additional time as {data:{data: message}}.
+    let candidate=decoded.data&&typeof decoded.data==='object'?decoded.data:decoded;
+    for(let depth=0;depth<3;depth++){
+      if(!candidate||typeof candidate!=='object')return null;
+      const hasMessageFields=['content','text','comment','msgId','msgIdStr','user','User','userInfo','author','authorInfo'].some(key=>Object.prototype.hasOwnProperty.call(candidate,key));
+      if(hasMessageFields)return candidate;
+      if(candidate.data&&typeof candidate.data==='object'){candidate=candidate.data;continue;}
+      if(candidate.message&&typeof candidate.message==='object'){candidate=candidate.message;continue;}
+      break;
+    }
+    return candidate&&typeof candidate==='object'?candidate:null;
+  }
   return {
     onNamed(data){stats.named++;return send(data,'named',now())},
     onDecoded(method,decoded){
-      if(method!=='WebcastChatMessage'||!decoded?.data||typeof decoded.data!=='object')return;
+      if(!isChatMethod(method))return;
+      const message=unwrapDecodedMessage(decoded);
+      if(!message)return;
       stats.decoded++;
       const at=now();
-      defer(()=>send(decoded.data,'decoded',at));
+      defer(()=>send(message,'decoded',at));
     },
     stats
   };
