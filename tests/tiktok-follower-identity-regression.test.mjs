@@ -55,3 +55,15 @@ test('TikTok follower-only voice reads unknown status but blocks confirmed non-f
   assert.equal(allowed('tiktok',{}),true);
   assert.equal(allowed('twitch',{isFollower:null}),false);
 });
+
+
+test('TikTok chat text extractor handles deeply wrapped connector envelopes',()=>{
+  const start=source.indexOf('function tiktokChatRecords(data){');
+  const stop=source.indexOf('function extractTikTokChat(data) {',start);
+  assert.ok(start>=0&&stop>start,'TikTok nested payload helpers are missing');
+  const scope={};
+  runInNewContext(source.slice(start,stop)+';this.read=tiktokDeepCommentText',scope);
+  assert.equal(scope.read({payload:{data:{data:{content:{text:'mensaje anidado'}}}}}),'mensaje anidado');
+  assert.equal(scope.read({data:{chatMessage:{text:'otro mensaje'}}}),'otro mensaje');
+  assert.equal(scope.read({data:{user:{nickname:'No debe leerse como comentario'}}}),'');
+});
