@@ -315,7 +315,289 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify complete Node suite before building installer
         timeout-minutes: 15
-        run: npm test -- --test-reporter=spec
+        run: npm test -- --test-timeout=60000 --test-reporter=spec
+      - name: Isolate every Node test file after suite failure
+        if: failure()
+        timeout-minutes: 90
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $failed = [System.Collections.Generic.List[string]]::new()
+          $testFiles = Get-ChildItem 'tests' -File | Where-Object { $_.Name -match '\\.test\\.(mjs|cjs|js)      - name: Verify compact GREÑA Mobile layout and activity history
+        run: node --test tests/mobile-one-screen.test.mjs
+      - name: Verify voice HTTP fallback and mascot alpha source (pixel CI runs independently)
+        shell: pwsh
+        run: |
+          node --test tests/voice-http-fallback.test.mjs tests/obs-mascot-alpha-hardening.test.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify official GREÑA Live 6.0.21 version on main (never on pull requests)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($pkg.version -ne "6.0.21") { throw "Versión base inesperada; se cancela publicación estable." }
+          Write-Host "Versión oficial verificada: 6.0.21"
+      - name: Generate and verify GOLD GREÑA G icon for Windows
+        shell: pwsh
+        run: |
+          npm install --no-save --no-audit --no-fund @resvg/resvg-js@2.6.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install --disable-pip-version-check --no-input pillow
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python desktop-build/build-grena-icon.py .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path 'build/grena-g.ico')) { throw 'Falta el nuevo icono de Windows' }
+          $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($pkg.build.win.icon -ne 'build/grena-g.ico') { throw 'El exe no usa la nueva G' }
+          if ($pkg.build.nsis.installerIcon -ne 'build/grena-g.ico') { throw 'El instalador no usa la nueva G' }
+      - name: Verify pack logic
+        shell: pwsh
+        run: |
+          node --test assets/grena-packs/domino/tests/domino.test.js assets/grena-packs/domino/tests/system.test.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test assets/grena-packs/minecraft/tests/phase1.test.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test tests/voice-emoji-filter.test.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test desktop-build/test-bubble-mode.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test desktop-build/test-obs-alert-cam-tiktok.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify real OBS transparency and rising bubbles in Chromium
+        run: node desktop-build/verify-premium-alpha.cjs
+      - name: Compare V4 Premium secondary screens at real 1920x1080 in Chromium
+        run: node desktop-build/verify-v602-premium-panels.cjs
+      - name: Preserve V4 browser evidence (gifts, mobile QR, widgets, audio, admin)
+        uses: actions/upload-artifact@v4
+        with:
+          name: GRENA-V602-Premium-Visual-1920
+          path: dist/v602-visual-evidence/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Probe public Kick authorization broker
+        run: node desktop-build/probe-kick-auth.mjs
+      - name: Build Windows installer safely (publication happens in verified release workflow)
+        env:
+          # PRs never get publisher secrets; official builds may sign when a valid certificate is available.
+          WIN_CSC_LINK: ${{ github.event_name == 'push' && secrets.GRENA_WINDOWS_CERT_BASE64 || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.GRENA_WINDOWS_CERT_PASSWORD || '' }}
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Verify mobile dashboard and live panel are packaged
+        shell: pwsh
+        run: |
+          foreach ($file in @('live-panel.html','mobile.html','mobile-device.html','chat-realtime-guard.mjs','oauth-callback-ownership.mjs')) {
+            if (!(Test-Path (Join-Path 'dist/win-unpacked/resources/app' $file))) { throw "Falta $file en la aplicación empaquetada" }
+          }
+      - name: Verify Chat en Contexto and Spanish FastText engine are packaged
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'dist/win-unpacked/resources/app'
+          foreach ($file in @('chat-en-contexto.html','chat-en-contexto-ranking.html','chat-server.mjs','contexto-semantic.mjs','contexto-spanish-engine.mjs')) {
+            if (!(Test-Path -LiteralPath (Join-Path $root $file))) { throw "Falta componente de Chat en Contexto dentro del instalador: $file" }
+          }
+          $server = Get-Content -LiteralPath (Join-Path $root 'server.mjs') -Raw -Encoding UTF8
+          if (!$server.Contains("loadSpanishWordEngine") -or !$server.Contains("/api/contexto/semantic")) {
+            throw 'El servidor empaquetado no conecta el motor semántico español.'
+          }
+          $engine = Get-Content -LiteralPath (Join-Path $root 'contexto-spanish-engine.mjs') -Raw -Encoding UTF8
+          if (!$engine.Contains('fasttext-sbwc.vec.gz') -or !$engine.Contains('DIMENSIONS = 300')) {
+            throw 'El motor FastText SBWC español no está completo.'
+          }
+          $game = Get-Content -LiteralPath (Join-Path $root 'chat-en-contexto.html') -Raw -Encoding UTF8
+          if (!$game.Contains('/api/contexto/semantic') -or !$game.Contains('pollChat()')) {
+            throw 'El juego empaquetado no consulta el motor ni recupera el multichat.'
+          }
+          if (!$game.Contains('https://creativecommons.org/licenses/by/4.0/') -or !$game.Contains('https://github.com/dccuchile/spanish-word-embeddings')) {
+            throw 'El instalador no incluye atribución y licencia del modelo FastText SBWC.'
+          }
+          Write-Host 'OK: juego, ranking OBS, servidor y motor FastText SBWC incluidos en el instalador.'
+      - name: Verify bundled GREÑA G branding
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'dist/win-unpacked/resources/app'
+          $faviconPath = Join-Path $root 'favicon.svg'
+          if (!(Test-Path -LiteralPath $faviconPath)) { throw 'Falta favicon.svg dentro del instalador Windows.' }
+          $original = (Get-FileHash -LiteralPath 'favicon.svg' -Algorithm SHA256).Hash
+          $bundled = (Get-FileHash -LiteralPath $faviconPath -Algorithm SHA256).Hash
+          if ($original -ne $bundled) { throw 'El favicon empaquetado es distinto de la G dorada aprobada.' }
+          $favicon = Get-Content -LiteralPath $faviconPath -Raw -Encoding UTF8
+          if (!$favicon.Contains('G Dorada') -or !$favicon.Contains('<linearGradient id="body"')) {
+            throw 'Se empaquetó el logotipo equivocado: debe ser la G dorada.'
+          }
+          if ($favicon.Contains('data:image/png;base64,')) {
+            throw 'La G azul antigua no debe permanecer incrustada en el favicon.'
+          }
+          foreach ($file in @('build/grena-g.png','build/grena-g.ico')) {
+            if (!(Test-Path -LiteralPath $file)) { throw "Falta el icono generado desde la G dorada: $file" }
+          }
+          python desktop-build/verify-grena-g-alpha.py build/grena-g.png build/grena-g.ico
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # index.html MUST be the user's V4 HTML, not an old brand icon injected into it.
+          $v4Index = Join-Path $root 'index.html'
+          $v4Adapter = Join-Path $root 'grena-v4-live.js'
+          if (!(Test-Path -LiteralPath $v4Index) -or !(Test-Path -LiteralPath $v4Adapter)) {
+            throw 'Falta la interfaz V4 exacta o su adaptador real dentro del instalador.'
+          }
+          $v4 = Get-Content -LiteralPath $v4Index -Raw -Encoding UTF8
+          $ref = Get-Content -LiteralPath 'design/reference/GRENA_LIVE_6_Premium_Interactivo_V4(3).html' -Raw -Encoding UTF8
+          $referenceCSS = [regex]::Match($ref,'(?s)<style>(.*?)</style>').Groups[1].Value
+          $packageCSS = [regex]::Match($v4,'(?s)<style>(.*?)</style>').Groups[1].Value
+          # La única diferencia aprobada es eliminar el modo claro automático de Windows.
+          # Se normalizan CRLF/LF para que el instalador no falle por el checkout de Windows.
+          $referenceDarkCSS = ($referenceCSS -replace '\r\n?',"`n") -replace '(?m)^@media\(prefers-color-scheme:light\)\{[^\n]*\}\n',''
+          $packageDarkCSS = ($packageCSS -replace '\r\n?',"`n") -replace '(?m)^/\* GREÑA Live siempre oscuro: el tema de Windows no altera esta paleta\. \*/\n',''
+          if ([string]::IsNullOrWhiteSpace($referenceDarkCSS) -or $packageDarkCSS -cne $referenceDarkCSS -or $packageCSS -match 'prefers-color-scheme:light') {
+            throw 'El CSS empaquetado no coincide con V4 salvo la eliminación aprobada del modo claro.'
+          }
+          if (!$v4.Contains('<nav class="rail" id="nav"') -or !$v4.Contains('src="/grena-v4-live.js?v=6005"')) {
+            throw 'La estructura original V4 o el adaptador real no se empaquetaron.'
+          }
+          Write-Host 'OK: la interfaz V4 conserva el CSS original sin inyectar el viejo logotipo.'
+          $pages = @('login.html','mode.html','alerts.html','gift-catalog.html','afterglow-studio.html','desktop-bubble.html','mobile.html','mobile-device.html')
+          foreach ($file in $pages) {
+            $target = Join-Path $root $file
+            if (!(Test-Path -LiteralPath $target)) { throw "Falta la pantalla: $file" }
+            $html = Get-Content -LiteralPath $target -Raw -Encoding UTF8
+            if (!$html.Contains('src="/favicon.svg?v=600"')) {
+              throw "Esta pantalla no muestra la G dorada: $file"
+            }
+          }
+          $manifest = Get-Content -LiteralPath (Join-Path $root 'assets/mobile.webmanifest') -Raw -Encoding UTF8 | ConvertFrom-Json
+          if (@($manifest.icons | Where-Object { $_.src -eq '/favicon.svg' }).Count -lt 1) {
+            throw 'GREÑA Mobile no usa el ícono unificado.'
+          }
+          Write-Host 'OK: EXE y demás ventanas usan la G dorada; el Centro de mando conserva V4 exacto.'
+      - name: Verify Minecraft dynamics and shared room files in Windows package
+        shell: pwsh
+        run: |
+          node --check cloudflare/licenses/src/dynamics.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($path in @('dynamics.html','dynamics/questions.mjs','dynamics/shared-rooms.mjs','dynamics/bedrock-websocket.mjs')) {
+            if (!(Test-Path (Join-Path 'dist/win-unpacked/resources/app' $path))) {
+              throw "Missing Minecraft dynamics packaged file: $path"
+            }
+          }
+      - name: Verify Phasmophobia voting widget is packaged unchanged
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appRoot = 'dist/win-unpacked/resources/app'
+          foreach ($relative in @('votacion-chat.html','phasmo-vote-server.mjs','phasmo-vote-multichat.mjs')) {
+            $source = Join-Path (Get-Location) $relative
+            $target = Join-Path $appRoot $relative
+            if (!(Test-Path -LiteralPath $target)) { throw "Falta el widget de Phasmophobia en el instalador: $relative" }
+            if (!(Test-Path -LiteralPath $source)) { throw "Falta el archivo fuente: $relative" }
+            $sourceHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+            $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+            if ($sourceHash -ne $targetHash) { throw "El archivo empaquetado fue modificado: $relative" }
+          }
+          $appServer = Get-Content -LiteralPath (Join-Path $appRoot 'server.mjs') -Raw -Encoding UTF8
+          $panel = Get-Content -LiteralPath (Join-Path $appRoot 'index.html') -Raw -Encoding UTF8
+          if (!$appServer.Contains("startPhasmoVoteServer") -or !$panel.Contains('phasmoVotePanel') -or !$panel.Contains('/api/phasmo-vote/status')) {
+            throw 'La integración del panel o del servidor Phasmophobia no está presente en el instalador.'
+          }
+          node --check (Join-Path $appRoot 'phasmo-vote-server.mjs')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --check (Join-Path $appRoot 'phasmo-vote-multichat.mjs')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'OK: widget original, servidor local y puente multichat incluidos sin cambios en el instalador.'
+      - name: Verify Windows installer Authenticode and SHA256
+        shell: pwsh
+        env:
+          GRENA_SIGNING_EXPECTED: ${{ github.event_name == 'push' && secrets.GRENA_WINDOWS_CERT_BASE64 != '' && 'true' || 'false' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installers = @(Get-ChildItem dist -File -Filter '*.exe' | Where-Object { $_.Name -match 'Setup' })
+          if ($installers.Count -ne 1) { throw "Expected exactly one GREÑA Windows installer, found $($installers.Count)" }
+          $file = $installers[0]
+          $hash = Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256
+          $signature = Get-AuthenticodeSignature -LiteralPath $file.FullName
+          Write-Host "Installer SHA256: $($hash.Hash)"
+          Write-Host "Authenticode: $($signature.Status)"
+          if ($signature.Status -eq 'Valid') {
+            Write-Host "Verified signer: $($signature.SignerCertificate.Subject)"
+          } elseif ($env:GRENA_SIGNING_EXPECTED -eq 'true') {
+            throw 'A signing certificate was supplied but the installer is not validly signed.'
+          } else {
+            Write-Host '::warning title=Windows installer unsigned::Unsigned installers may be blocked by SmartScreen. A real code-signing certificate is still required for publisher reputation.'
+          }
+      - name: Assert updater dependencies exist in packaged Windows application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appRoot = 'dist/win-unpacked/resources/app'
+          if (!(Test-Path $appRoot)) { throw "Falta el directorio de la app desempaquetada: $appRoot" }
+          foreach ($module in @('universalify','fs-extra','electron-updater')) {
+            $modulePath = Join-Path $appRoot "node_modules/$module"
+            if (!(Test-Path $modulePath)) { throw "Dependencia ausente en instalador: $module" }
+          }
+          $env:GRENA_PACKAGED_APP = (Resolve-Path $appRoot).Path
+          node -e "const {createRequire}=require('node:module');const path=require('node:path');const req=createRequire(path.join(process.env.GRENA_PACKAGED_APP,'package.json'));for(const id of ['universalify','fs-extra','electron-updater']){console.log('packaged',id,req.resolve(id));req(id)}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify all transparent premium alerts are packaged in installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appRoot = 'dist/win-unpacked/resources/app'
+          foreach ($relative in @('afterglow-overlay.html', 'assets/grena-premium-catalog-obs.html', 'assets/grena-fullscreen-gift-obs.html', 'assets/grena-mascot-alerts.html', 'assets/grenito-original-alerts.html', 'superchat-pro-v3.html', 'alertas-horizontal-pro.html')) {
+            $target = Join-Path $appRoot $relative
+            if (!(Test-Path -LiteralPath $target)) { throw "Falta alerta en instalador: $relative" }
+            $html = Get-Content -LiteralPath $target -Raw -Encoding UTF8
+            if ($relative -eq 'alertas-horizontal-pro.html') {
+              if (!$html.Contains('html,body{margin:0;height:100%;background:transparent;overflow:hidden')) { throw "La alerta horizontal perdió su transparencia original: $relative" }
+            } elseif ($relative -eq 'superchat-pro-v3.html') {
+              if (!$html.Contains('html,body{height:100%;background:transparent;')) { throw "El Super Chat PRO perdió el fondo transparente original: $relative" }
+            } elseif (!$html.Contains('color-scheme:normal!important')) {
+              throw "Falta transparencia real en alerta empaquetada: $relative"
+            }
+          }
+          $overlayHtml = Get-Content -LiteralPath (Join-Path $appRoot 'afterglow-overlay.html') -Raw -Encoding UTF8
+          if (!$overlayHtml.Contains("scene.setAttribute('allowtransparency','true')")) { throw 'El instalador perdió la transparencia de los iframes.' }
+          Write-Host 'OK: alertas transparentes incluidas en EXE de GREÑA Live.'
+      - name: Verify YouTube streamList protocol and runtime are included in installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $root='dist/win-unpacked/resources/app'
+          foreach ($path in @('youtube-live-stream.proto','youtube-live-stream.mjs')) {
+            if (!(Test-Path -LiteralPath (Join-Path $root $path))) { throw "YouTube streaming no incluido en EXE: $path" }
+          }
+          $env:GRENA_PACKAGED_APP=(Resolve-Path $root).Path
+          node -e "const {createRequire}=require('node:module');const path=require('node:path');const req=createRequire(path.join(process.env.GRENA_PACKAGED_APP,'package.json'));for(const mod of ['@grpc/grpc-js','@grpc/proto-loader'])console.log(mod,req.resolve(mod));"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke test compiled Windows backend
+        shell: pwsh
+        run: ./desktop-build/smoke.ps1
+      - name: Verify installed upgrade from GREÑA 6.0.20 to 6.0.21 preserves user data
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: ./desktop-build/verify-upgrade-6020-to-6021.ps1
+      - name: Upload the Windows installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.21-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.21' }}
+          path: dist/*.exe
+          if-no-files-found: error
+ } | Sort-Object FullName
+          foreach ($file in $testFiles) {
+            Write-Host "::group::Isolated test file: $($file.Name)"
+            node --test --test-timeout=60000 --test-reporter=spec $file.FullName
+            $code = $LASTEXITCODE
+            Write-Host "::endgroup::"
+            if ($code -ne 0) {
+              $failed.Add($file.FullName)
+              Write-Host "::error file=$($file.FullName)::Test file failed or did not exit (exit $code)"
+            }
+          }
+          if ($failed.Count -gt 0) {
+            Write-Host 'Files with isolated failures:'
+            $failed | ForEach-Object { Write-Host $_ }
+            throw "$($failed.Count) test file(s) failed in isolation."
+          }
+          Write-Host "All $($testFiles.Count) test files passed individually."
       - name: Verify compact GREÑA Mobile layout and activity history
         run: node --test tests/mobile-one-screen.test.mjs
       - name: Verify voice HTTP fallback and mascot alpha source (pixel CI runs independently)
