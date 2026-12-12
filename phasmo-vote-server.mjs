@@ -35,6 +35,7 @@ export async function startPhasmoVoteServer({root, basePort=8765, host='127.0.0.
   if (!root) throw new Error('Falta la carpeta raíz de GREÑA Live.');
   const htmlPath=join(root,'votacion-chat.html');
   const html=await readFile(htmlPath);
+  const voteLogic=await readFile(join(root,'phasmo-vote-multichat.mjs'));
   let state='null';
   const avatarCache=new Map();
   const chatBridge=createPhasmoVoteBridge();
@@ -46,6 +47,9 @@ export async function startPhasmoVoteServer({root, basePort=8765, host='127.0.0.
 
     if(req.method==='GET' && url.pathname==='/') {
       return send(res,200,html,'text/html; charset=utf-8');
+    }
+    if(req.method==='GET' && url.pathname==='/phasmo-vote-multichat.mjs') {
+      return send(res,200,voteLogic,'text/javascript; charset=utf-8');
     }
     if(req.method==='GET' && url.pathname==='/estado') {
       return send(res,200,state,'application/json; charset=utf-8');
