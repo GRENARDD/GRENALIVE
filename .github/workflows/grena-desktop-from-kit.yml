@@ -110,6 +110,8 @@ on:
       - 'tests/multichat-timeline-premium.test.mjs'
       - 'tests/compact-total-viewers-available.test.mjs'
       - 'tests/phasmo-vote-server.test.mjs'
+      - 'tests/phasmo-vote-multichat.test.mjs'
+      - 'phasmo-vote-multichat.mjs'
       - 'tests/grena-v603-original-widget-separation.test.cjs'
       - 'tests/grena-v605-window-signal-live.test.cjs'
       - 'tests/superchat-pro-v3-integration.test.cjs'
@@ -475,7 +477,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $appRoot = 'dist/win-unpacked/resources/app'
-          foreach ($relative in @('votacion-chat.html','phasmo-vote-server.mjs')) {
+          foreach ($relative in @('votacion-chat.html','phasmo-vote-server.mjs','phasmo-vote-multichat.mjs')) {
             $source = Join-Path (Get-Location) $relative
             $target = Join-Path $appRoot $relative
             if (!(Test-Path -LiteralPath $target)) { throw "Falta el widget de Phasmophobia en el instalador: $relative" }
