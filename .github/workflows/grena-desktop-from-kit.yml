@@ -314,32 +314,14 @@ jobs:
           node -e "for (const id of ['universalify','fs-extra','electron-updater']) { console.log(id,require.resolve(id)); require(id); }"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify complete Node suite before building installer
+        id: node-suite
         timeout-minutes: 15
         run: npm test -- --test-timeout=60000 --test-reporter=spec
       - name: Isolate every Node test file after suite failure
-        if: failure()
-        timeout-minutes: 90
+        if: steps.node-suite.outcome == 'failure'
+        timeout-minutes: 180
         shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $failed = [System.Collections.Generic.List[string]]::new()
-          $testFiles = Get-ChildItem 'tests' -File | Where-Object { $_.Name -like '*.test.mjs' -or $_.Name -like '*.test.cjs' -or $_.Name -like '*.test.js' } | Sort-Object FullName
-          foreach ($file in $testFiles) {
-            Write-Host "::group::Isolated test file: $($file.Name)"
-            node --test --test-timeout=60000 --test-reporter=spec $file.FullName
-            $code = $LASTEXITCODE
-            Write-Host '::endgroup::'
-            if ($code -ne 0) {
-              $failed.Add($file.FullName)
-              Write-Host "::error file=$($file.FullName)::Test file failed or did not exit (exit $code)"
-            }
-          }
-          if ($failed.Count -gt 0) {
-            Write-Host 'Files with isolated failures:'
-            $failed | ForEach-Object { Write-Host $_ }
-            throw "$($failed.Count) test file(s) failed in isolation."
-          }
-          Write-Host "All $($testFiles.Count) test files passed individually."
+        run: ./desktop-build/run-node-tests-isolated.ps1
       - name: Verify compact GREÑA Mobile layout and activity history
         run: node --test tests/mobile-one-screen.test.mjs
       - name: Verify voice HTTP fallback and mascot alpha source (pixel CI runs independently)
@@ -873,3 +855,34 @@ jobs:
           name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.21-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.21' }}
           path: dist/*.exe
           if-no-files-found: error
+
+  main-baseline:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout main without the Phasmophobia widget
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: main
+      - name: Checkout diagnostic runner from test branch
+        uses: actions/checkout@v5
+        with:
+          ref: feature/phasmo-vote-multichat-bridge
+          path: ci-tools
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Install main dependencies
+        working-directory: main
+        run: npm ci
+      - name: Run main baseline suite (widget absent)
+        id: main-suite
+        working-directory: main
+        timeout-minutes: 15
+        run: npm test -- --test-timeout=60000 --test-reporter=spec
+      - name: Isolate main baseline tests after suite failure
+        if: steps.main-suite.outcome == 'failure'
+        working-directory: main
+        timeout-minutes: 180
+        shell: pwsh
+        run: ..\\ci-tools\\desktop-build\\run-node-tests-isolated.ps1 -RepoRoot (Get-Location).Path
