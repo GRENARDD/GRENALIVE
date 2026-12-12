@@ -1,0 +1,43 @@
+name: GREÑA baseline comparison before Phasmophobia widget
+on:
+  push:
+    branches:
+      - temp/phasmo-baseline-lock-sync-20261212
+permissions:
+  contents: read
+jobs:
+  windows-baseline:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: feature/phasmo-vote-multichat-bridge
+          path: diagnostic-runner
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Prepare exact per-file diagnostic script from Windows run
+        shell: pwsh
+        run: |
+          Copy-Item diagnostic-runner/desktop-build/run-node-tests-isolated.ps1 desktop-build/run-node-tests-isolated.ps1 -Force
+          if (!(Test-Path desktop-build/run-node-tests-isolated.ps1)) { throw 'Falta el script de aislamiento compartido.' }
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Repair and verify Electron updater runtime dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          npm install --save-prod --no-audit --no-fund universalify fs-extra
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node -e "for (const id of ['universalify','fs-extra','electron-updater']) { console.log(id,require.resolve(id)); require(id); }"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify complete Node suite before comparison
+        id: node-suite
+        timeout-minutes: 15
+        run: npm test -- --test-timeout=60000 --test-reporter=spec
+      - name: Isolate every Node test file after suite failure
+        if: steps.node-suite.outcome == 'success' || steps.node-suite.outcome == 'failure'
+        timeout-minutes: 180
+        shell: pwsh
+        run: ./desktop-build/run-node-tests-isolated.ps1
