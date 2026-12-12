@@ -469,6 +469,28 @@ jobs:
               throw "Missing Minecraft dynamics packaged file: $path"
             }
           }
+      - name: Verify Phasmophobia voting widget is packaged unchanged
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $appRoot = 'dist/win-unpacked/resources/app'
+          foreach ($relative in @('votacion-chat.html','phasmo-vote-server.mjs')) {
+            $source = Join-Path (Get-Location) $relative
+            $target = Join-Path $appRoot $relative
+            if (!(Test-Path -LiteralPath $target)) { throw "Falta el widget de Phasmophobia en el instalador: $relative" }
+            if (!(Test-Path -LiteralPath $source)) { throw "Falta el archivo fuente: $relative" }
+            $sourceHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
+            $targetHash = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+            if ($sourceHash -ne $targetHash) { throw "El archivo empaquetado fue modificado: $relative" }
+          }
+          $appServer = Get-Content -LiteralPath (Join-Path $appRoot 'server.mjs') -Raw -Encoding UTF8
+          $panel = Get-Content -LiteralPath (Join-Path $appRoot 'index.html') -Raw -Encoding UTF8
+          if (!$appServer.Contains("startPhasmoVoteServer") -or !$panel.Contains('phasmoVotePanel') -or !$panel.Contains('/api/phasmo-vote/status')) {
+            throw 'La integración del panel o del servidor Phasmophobia no está presente en el instalador.'
+          }
+          node --check (Join-Path $appRoot 'phasmo-vote-server.mjs')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'OK: widget original y servidor local incluidos sin cambios en el instalador.'
       - name: Verify Windows installer Authenticode and SHA256
         shell: pwsh
         env:
