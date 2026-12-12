@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votación del chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700;900&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff0ee;font-family:Nunito,system-ui,sans-serif;color-scheme:dark}
+main{position:fixed;left:50%;top:50%;width:1080px;height:480px;padding:16px 22px;display:flex;flex-direction:column;gap:12px;background:radial-gradient(ellipse at 20% 100%,#4a0509,#0b0102 70%)}
+header{display:flex;align-items:center;gap:8px}
+#estado{flex:1;margin:0;font:700 34px 'Grenze Gotisch',Georgia,serif}
+button,input{font:700 16px Nunito,system-ui,sans-serif;color:#fff0ee;background:#ffffff14;border:0;border-radius:8px;padding:8px 14px}
+button{cursor:pointer}button.p{background:#a30f1a}button:disabled{opacity:.3}
+#resultados{flex:1;min-height:0;display:flex;gap:22px}
+.vacio{margin:auto;font:700 46px 'Grenze Gotisch',Georgia,serif;color:#d98b8b;text-align:center}
+.lider{width:450px;display:flex;flex-direction:column;min-height:0}
+.nombre{font:900 100px 'Grenze Gotisch',Georgia,serif;line-height:1;color:#ff4a4a;text-shadow:0 0 28px #ff0f1f99;white-space:nowrap}
+.cuenta{font-size:28px;font-weight:900;margin:6px 0}
+.emf{display:flex;gap:6px}.emf i{flex:1;height:12px;border-radius:3px;background:#ffffff14}
+.emf i.on:nth-child(1){background:#8f1d1d}.emf i.on:nth-child(2){background:#b31b1b}.emf i.on:nth-child(3){background:#d61a1a}.emf i.on:nth-child(4){background:#f01e1e}.emf i.on:nth-child(5){background:#ff4d3d}
+.nombres{margin-top:12px;font-size:21px;line-height:1.45;color:#f3c9c9;overflow:hidden;overflow-wrap:anywhere}
+.otros{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.fil{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:4px 14px;border-radius:10px;background:#ffffff0d}
+.fil b{font:700 32px 'Grenze Gotisch',Georgia,serif}
+.fil strong{font-size:30px;grid-row:span 2;grid-column:2;grid-row-start:1}
+.fil small{font-size:15px;color:#c99595;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mas{font-size:15px;color:#c99595}
+.nuevo{animation:aparece .7s ease-out}@keyframes aparece{from{opacity:0;filter:blur(14px)}}
+.final .nombre{color:#ffd86b;text-shadow:0 0 28px #ffb300aa}
+dialog{background:#1c0507;color:#fff0ee;border:2px solid #7a1a20;border-radius:14px;width:min(92%,420px);max-height:92%;overflow:auto}
+dialog::backdrop{background:#000b}
+#menu button{width:100%;margin-top:8px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}input{flex:1;min-width:110px}
+.chip{background:#ffffff14;border-radius:8px;padding:3px 9px}.chip button{background:none;padding:0 0 0 8px}
+summary{cursor:pointer;margin-top:10px}
+.obs header button,.obs dialog{display:none}.obs #estado{text-align:center;font-size:40px}
+main{padding-bottom:44px}
+#aviso{position:absolute;left:22px;right:22px;bottom:10px;font-size:20px;text-align:center;color:#ff4a4a;white-space:nowrap;overflow:hidden}
+.niebla{position:absolute;right:30px;bottom:30px;font-size:150px;opacity:.07;pointer-events:none;animation:flota 6s ease-in-out infinite alternate}
+@keyframes flota{to{transform:translateY(-40px) rotate(8deg)}}
+main{isolation:isolate;overflow:hidden;box-shadow:inset 0 0 90px #000,inset 0 0 0 2px #ff4a4a33}
+main::before,main::after{content:'';position:absolute;inset:-40%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 30% 60%,#ff1f2d26,transparent 28%),radial-gradient(circle at 70% 40%,#8a001030,transparent 30%);animation:niebla 11s ease-in-out infinite alternate}
+main::after{animation-duration:17s;animation-direction:alternate-reverse}
+@keyframes niebla{to{transform:translate(14%,-9%) rotate(25deg)}}
+#estado{animation:luz 7s infinite;text-shadow:0 0 18px #ff0f1f66}@keyframes luz{0%,91%,95%,100%{opacity:1}93%{opacity:.45}}
+.lider{padding:10px 16px;border-radius:18px;background:linear-gradient(160deg,#ff4a4a1f,#00000055);border:2px solid #ff4a4a66}
+.golpe{animation:golpe .45s ease-out}@keyframes golpe{40%{transform:scale(1.05);filter:brightness(1.8)}}
+.nombres{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start}
+.voto{display:flex;align-items:center;gap:5px;padding:2px 9px 2px 3px;border-radius:99px;background:#0008;font-size:16px;animation:pop .5s cubic-bezier(.2,2,.4,1)}
+.voto i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:900 13px Nunito,sans-serif;color:#000}
+@keyframes pop{from{transform:scale(0)}}
+.otros{display:block;position:relative}
+.fil{position:absolute;left:0;right:0;height:62px;overflow:hidden;transition:top .6s cubic-bezier(.3,1.3,.5,1)}
+.fil u{position:absolute;left:0;bottom:0;height:5px;background:linear-gradient(90deg,#8a0010,#ff1f2d);box-shadow:0 0 12px #ff1f2d;transition:width .6s}
+.mas{position:absolute;bottom:0}
+#revela{position:absolute;left:0;right:0;top:80px;bottom:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(#4d060b,#070001 75%);animation:surge 1.2s ease-out}
+#revela span{font-size:26px;font-weight:900;color:#f3c9c9}
+#revela b{font:900 130px/1.15 'Grenze Gotisch',Georgia,serif;color:#ffd86b;text-shadow:0 0 45px #ffb300}
+@keyframes surge{from{opacity:0;transform:scale(1.4);filter:blur(30px)}}
+.obs #revela{top:90px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+header{flex:none;height:40px}
+#estado{font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:40px}
+.obs #estado{font-size:36px}
+.lider>*{flex:none}.lider>.nombres{flex:1;min-height:0;overflow:hidden}
+.lider .nombre{line-height:1.1}
+.voto{max-width:calc(50% - 3px);height:28px;white-space:nowrap}.voto i{flex:none}
+.voto span{overflow:hidden;text-overflow:ellipsis}
+.ver #resultados,.ver #aviso{visibility:hidden}
+#revela{top:70px}.obs #revela{top:70px}
+.voto{height:36px;font-size:16px}.voto i,.av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font:900 14px Nunito,sans-serif;font-style:normal;color:#000;box-shadow:0 0 0 2px #ff4a4a}
+.voto i img,.av img{width:100%;height:100%;object-fit:cover}
+.fil{height:74px;padding:2px 14px 0;grid-template-rows:36px 28px;align-content:start;column-gap:12px;border:1px solid #ff4a4a33;background:linear-gradient(90deg,#ffffff14,#ffffff05)}
+.fil b{line-height:36px}.fil strong{font-size:38px;align-self:center;color:#ff4a4a}
+.fil .quien{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.quien .av{width:24px;height:24px;font-size:11px;margin-right:-6px;box-shadow:0 0 0 2px #240709;animation:pop .5s}
+.quien span{margin-left:14px;font-size:15px;color:#f3c9c9;overflow:hidden;text-overflow:ellipsis}
+.fil u{bottom:0;left:0}
+#aviso{display:flex;justify-content:center;align-items:center;gap:8px;height:32px;bottom:7px}
+.vuela{position:absolute;pointer-events:none;font-size:30px;right:18px;bottom:8px;z-index:3}
+header button{padding:7px 10px;font-size:14px}body:not(.obs) #estado{font-size:21px}
+#votantes{width:min(96%,700px)}#votantes h3{margin:14px 0 6px;color:#ff4a4a;font:700 26px 'Grenze Gotisch',Georgia,serif}
+#votantes .voto{max-width:100%}
+.sangre{position:absolute;left:0;top:-2px;width:1080px;height:18px;z-index:6;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1080' height='18' fill='%238f0009'%3E%3Crect width='1080' height='5'/%3E%3Crect x='20' width='7' height='16' rx='3.5'/%3E%3Crect x='60' width='5' height='9' rx='2.5'/%3E%3Crect x='150' width='8' height='13' rx='4.0'/%3E%3Crect x='215' width='4' height='7' rx='2.0'/%3E%3Crect x='330' width='6' height='15' rx='3.0'/%3E%3Crect x='400' width='9' height='10' rx='4.5'/%3E%3Crect x='505' width='5' height='14' rx='2.5'/%3E%3Crect x='590' width='7' height='8' rx='3.5'/%3E%3Crect x='700' width='5' height='16' rx='2.5'/%3E%3Crect x='770' width='8' height='11' rx='4.0'/%3E%3Crect x='880' width='6' height='14' rx='3.0'/%3E%3Crect x='960' width='4' height='8' rx='2.0'/%3E%3Crect x='1030' width='7' height='15' rx='3.5'/%3E%3C/svg%3E")}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
+<style>
+main{background:radial-gradient(ellipse at 75% 30%,#3b0306,#090001 75%)}
+#escena{position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none}#escena svg{width:100%;height:100%;opacity:.85}
+.v{animation:vela 5s infinite}@keyframes vela{0%,40%,48%,100%{opacity:.9}44%,70%{opacity:.15}}
+.bat{position:absolute;left:-40px;font-style:normal;filter:brightness(0) drop-shadow(0 0 5px #ff2a2a);animation:bat linear infinite}
+@keyframes bat{25%{transform:translate(290px,40px) scaleX(.6)}50%{transform:translate(570px,-10px)}75%{transform:translate(850px,50px) scaleX(.6)}100%{transform:translate(1160px,0)}}
+.ojos{position:absolute;width:7px;height:7px;border-radius:50%;background:#ff2a2a;box-shadow:18px 0 #ff2a2a,0 0 10px #f00,18px 0 10px #f00;animation:ojos 8s infinite}
+@keyframes ojos{0%,55%,100%{opacity:0}60%,75%,79%{opacity:1}77%{opacity:0}}
+.gota{position:absolute;top:10px;width:7px;height:12px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#b0000c;z-index:4;pointer-events:none;animation:caer 4.5s cubic-bezier(.6,0,1,.6) infinite}
+@keyframes caer{0%{transform:scale(0)}35%{transform:scale(1)}70%,100%{transform:translateY(480px) scaleY(1.8);opacity:0}}
+.rayo{position:absolute;inset:0;background:#ffd9d9;opacity:0;pointer-events:none;z-index:4;animation:rayo 11s infinite}
+@keyframes rayo{0%,90%,92%,100%{opacity:0}91%{opacity:.22}93%{opacity:.12}}
+#estado,.fil b,.fil strong,.nombre,.cuenta,.vacio,#revela b,#revela span,#aviso,#votantes h3{font-family:Creepster,'Grenze Gotisch',Georgia,serif;font-weight:400;letter-spacing:.04em}
+#estado{color:#fff;text-shadow:0 0 8px #f00,0 3px 0 #6b0008}
+.lider{position:relative;background:linear-gradient(170deg,#2a0003e6,#000000d9);border:3px solid #a30f1a;border-radius:140px 140px 14px 14px;text-align:center;animation:latido 1.4s infinite}
+.lider::after{content:'💀';position:absolute;right:14px;bottom:4px;font-size:54px;opacity:.35}
+@keyframes latido{0%,30%,100%{box-shadow:0 0 12px #ff000055,inset 0 0 30px #000}10%,22%{box-shadow:0 0 34px #ff1010,inset 0 0 45px #7a0008}}
+.lider .nombre{color:#ff2b2b;text-shadow:0 0 22px #f00,0 4px 0 #4a0005;overflow:hidden;line-height:1.2}
+.nombres{justify-content:center}.voto{border:1px solid #a30f1a;text-align:left}
+.fil{background:linear-gradient(90deg,#000000d9,#2b0004b3);border:1px solid #8f1119;border-left:6px solid #d5101c;border-radius:4px 22px 4px 22px}
+.fil b{color:#fff;text-shadow:0 2px 0 #8a0008}.fil strong{color:#ff2b2b;font-size:44px;text-shadow:0 0 14px #f00}
+.vacio{color:#ff5a5a;text-shadow:0 0 20px #f00}
+#revela{background:radial-gradient(#5c0008f2,#050000 72%);animation:susto .7s ease-out}
+#revela b{width:100%;white-space:nowrap;overflow:hidden;color:#fff;text-shadow:0 0 20px #f00,0 0 60px #f00,0 8px 0 #7a0008;animation:tiembla .18s 14 alternate}
+#revela span{color:#ffb3b3;font-size:38px;font-weight:400}
+#revela::before,#revela::after{content:'💀';position:absolute;font-size:120px;left:60px;filter:drop-shadow(0 0 25px #f00)}#revela::after{left:auto;right:60px}
+@keyframes susto{from{transform:scale(2.2);opacity:0;filter:invert(1)}}@keyframes tiembla{from{transform:translate(-6px,2px) rotate(-1deg)}to{transform:translate(6px,-2px) rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p id="estado" aria-live="polite"></p>
+  <button class="p" id="iniciar">Iniciar</button>
+  <button id="pausar">Pausar</button>
+  <button id="reiniciar">Reiniciar</button>
+  <button id="prueba">Modo prueba</button>
+  <button id="ver">Ver votos</button>
+  <button id="abrir" aria-label="Ajustes">⚙</button>
+</header>
+<div id="resultados"></div>
+<div id="aviso" class=""></div><div id="revela"><span></span><b></b><span></span></div>
+<div class="sangre"></div><div id="escena"><svg viewBox="0 0 1080 480"><defs><radialGradient id="lu"><stop offset="0" stop-color="#ffb39a"/><stop offset=".45" stop-color="#d9261c"/><stop offset=".5" stop-color="#ff2a1a" stop-opacity=".35"/><stop offset="1" stop-color="#ff0000" stop-opacity="0"/></radialGradient></defs><circle cx="835" cy="165" r="170" fill="url(#lu)"/><path d="M640 480V350h30v-50l45-48 45 48V290h22v-55l-6-2 36-62 36 62-6 2v55h22v-20l52-50 52 50v60h25v150z" fill="#050001"/><g fill="#ff7a1a"><rect class="v" x="690" y="330" width="14" height="24" rx="7" style="animation-delay:-1s"/><rect class="v" x="725" y="330" width="14" height="24" rx="7" style="animation-delay:-3s"/><rect class="v" x="805" y="260" width="14" height="24" rx="7" style="animation-delay:-0s"/><rect class="v" x="805" y="320" width="14" height="24" rx="7" style="animation-delay:-2s"/><rect class="v" x="895" y="320" width="14" height="24" rx="7" style="animation-delay:-4s"/><rect class="v" x="925" y="320" width="14" height="24" rx="7" style="animation-delay:-1.5s"/><rect class="v" x="860" y="400" width="14" height="24" rx="7" style="animation-delay:-2.5s"/></g><g stroke="#030000" stroke-linecap="round" fill="none"><path d="M10 480L24 361" stroke-width="17.5"/><path d="M24 361L-12 280" stroke-width="11.2"/><path d="M-12 280L-67 243" stroke-width="6.3"/><path d="M-67 243L-116 241" stroke-width="2.8"/><path d="M-116 241L-147 259" stroke-width="0.7"/><path d="M-116 241L-146 225" stroke-width="0.7"/><path d="M-67 243L-90 204" stroke-width="2.8"/><path d="M-90 204L-120 188" stroke-width="0.7"/><path d="M-90 204L-93 172" stroke-width="0.7"/><path d="M-12 280L-11 218" stroke-width="6.3"/><path d="M-11 218L-34 178" stroke-width="2.8"/><path d="M-34 178L-64 162" stroke-width="0.7"/><path d="M-34 178L-37 146" stroke-width="0.7"/><path d="M-11 218L9 179" stroke-width="2.8"/><path d="M9 179L6 147" stroke-width="0.7"/><path d="M9 179L33 161" stroke-width="0.7"/><path d="M24 361L70 290" stroke-width="11.2"/><path d="M70 290L71 228" stroke-width="6.3"/><path d="M71 228L48 188" stroke-width="2.8"/><path d="M48 188L18 172" stroke-width="0.7"/><path d="M48 188L45 156" stroke-width="0.7"/><path d="M71 228L91 189" stroke-width="2.8"/><path d="M91 189L88 157" stroke-width="0.7"/><path d="M91 189L115 171" stroke-width="0.7"/><path d="M70 290L120 259" stroke-width="6.3"/><path d="M120 259L140 221" stroke-width="2.8"/><path d="M140 221L137 189" stroke-width="0.7"/><path d="M140 221L164 202" stroke-width="0.7"/><path d="M120 259L161 255" stroke-width="2.8"/><path d="M161 255L185 237" stroke-width="0.7"/><path d="M161 255L188 265" stroke-width="0.7"/><path d="M1075 480L1057 382" stroke-width="17.5"/><path d="M1057 382L1008 326" stroke-width="11.2"/><path d="M1008 326L955 311" stroke-width="6.3"/><path d="M955 311L916 321" stroke-width="2.8"/><path d="M916 321L896 343" stroke-width="0.7"/><path d="M916 321L888 316" stroke-width="0.7"/><path d="M955 311L927 285" stroke-width="2.8"/><path d="M927 285L899 279" stroke-width="0.7"/><path d="M927 285L917 260" stroke-width="0.7"/><path d="M1008 326L994 277" stroke-width="6.3"/><path d="M994 277L965 251" stroke-width="2.8"/><path d="M965 251L937 245" stroke-width="0.7"/><path d="M965 251L955 226" stroke-width="0.7"/><path d="M994 277L1000 241" stroke-width="2.8"/><path d="M1000 241L990 216" stroke-width="0.7"/><path d="M1000 241L1015 220" stroke-width="0.7"/><path d="M1057 382L1076 314" stroke-width="11.2"/><path d="M1076 314L1062 264" stroke-width="6.3"/><path d="M1062 264L1033 238" stroke-width="2.8"/><path d="M1033 238L1006 233" stroke-width="0.7"/><path d="M1033 238L1023 214" stroke-width="0.7"/><path d="M1062 264L1068 229" stroke-width="2.8"/><path d="M1068 229L1058 204" stroke-width="0.7"/><path d="M1068 229L1083 208" stroke-width="0.7"/><path d="M1076 314L1108 277" stroke-width="6.3"/><path d="M1108 277L1114 242" stroke-width="2.8"/><path d="M1114 242L1104 217" stroke-width="0.7"/><path d="M1114 242L1129 221" stroke-width="0.7"/><path d="M1108 277L1140 264" stroke-width="2.8"/><path d="M1140 264L1155 243" stroke-width="0.7"/><path d="M1140 264L1164 265" stroke-width="0.7"/></g></svg><i class="bat" style="top:30px;animation-duration:13s;animation-delay:-2s;font-size:26px">🦇</i><i class="bat" style="top:90px;animation-duration:19s;animation-delay:-11s;font-size:18px">🦇</i><i class="bat" style="top:55px;animation-duration:16s;animation-delay:-7s;font-size:22px">🦇</i><i class="bat" style="top:200px;animation-duration:23s;animation-delay:-15s;font-size:15px">🦇</i><i class="ojos" style="left:480px;top:200px;animation-delay:-1s"></i><i class="ojos" style="left:40px;top:455px;animation-delay:-4s"></i><i class="ojos" style="left:1015px;top:440px;animation-delay:-6s"></i></div><i class="gota" style="left:22px;animation-delay:-0s"></i><i class="gota" style="left:153px;animation-delay:-1.7s"></i><i class="gota" style="left:333px;animation-delay:-3.1s"></i><i class="gota" style="left:508px;animation-delay:-0.9s"></i><i class="gota" style="left:773px;animation-delay:-2.4s"></i><i class="gota" style="left:1034px;animation-delay:-4s"></i><div class="rayo"></div>
+</main>
+<dialog id="votantes"><form method="dialog"><button>Cerrar</button></form><div id="detalle"></div></dialog>
+<dialog id="ajustes">
+<form method="dialog"><button>Cerrar</button></form>
+<details id="config" open>
+  <summary>Fantasmas que cuentan</summary>
+  <div class="fila" id="chips"></div>
+  <div class="fila"><input id="nueva" placeholder="Escribe una palabra"><button id="agregar">Agregar</button></div>
+</details>
+<details>
+  <summary>Conectar chat de Twitch</summary>
+  <div class="fila"><input id="canal" placeholder="Nombre del canal"><button id="conectar">Conectar</button></div>
+  <p class="nombres" id="conexion">Sin conectar.</p>
+</details>
+<details>
+  <summary>Probar sin chat</summary>
+  <div class="fila"><input id="usuario" placeholder="Usuario"><input id="mensaje" placeholder="Mensaje"><button id="enviar">Enviar</button></div>
+</details>
+</dialog>
+
+<dialog id="menu">
+  <strong>¿Con qué palabras empezamos?</strong>
+  <button class="p" data-m="seguir">Seguir con las últimas</button>
+  <button data-m="nuevas">Poner palabras nuevas</button>
+  <button data-m="restablecer">Restablecer los 30 fantasmas</button>
+  <button data-m="cancelar">Cancelar</button>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const EJEMPLO = 'Espíritu,Espectro,Ente,Poltergeist,Banshee,Jinn,Pesadilla,Revenant,Sombra,Demonio,Yurei,Oni,Yokai,Hantu,Goryo,Myling,Onryo,Gemelos,Raiju,Obake,Mímico,Moroi,Deogen,Thaye,Dayan,Gallu,Obambo,Aswang,Kormos,Deildegast'.split(',');
+const ALIAS = {'Espíritu':'spirit','Espectro':'wraith','Ente':'phantom','Pesadilla':'mare','Sombra':'shade','Demonio':'demon','Gemelos':'twins','Mímico':'mimic'};
+const vistos = new Set();
+let palabras = [...EJEMPLO];
+try { const g = JSON.parse(localStorage.getItem('fantasmas')); if (Array.isArray(g)) palabras = g; } catch {}
+let votos = new Map();          // usuario -> {nombre, palabra}
+let estado = 'listo';           // listo | activo | final
+
+const limpiar = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+
+function crear(tag, clase, texto){
+  const e = document.createElement(tag);
+  e.className = clase; if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+
+// Punto de entrada de todos los mensajes del chat
+function votar(usuario, mensaje){
+  if (estado !== 'activo' || !usuario) return;
+  const texto = ' ' + limpiar(mensaje) + ' ';
+  let elegida = null, pos = -1;
+  for (const p of palabras){     // si escribe varias, cuenta la última
+    for (const forma of [p, ALIAS[p]].filter(Boolean)){
+      const i = texto.lastIndexOf(' ' + limpiar(forma) + ' ');
+      if (i > pos) { pos = i; elegida = p; }
+    }
+  }
+  if (!elegida) return;
+  const id = usuario.toLowerCase();
+  if (votos.get(id)?.palabra === elegida) return;
+  votos.delete(id);   // así los nombres quedan en orden de voto
+  votos.set(id, {nombre: usuario, palabra: elegida});
+  pintar();
+}
+
+const filas = new Map(), chips = new Map();
+let lider, otros, mas;
+function golpe(el){ el.classList.remove('golpe'); void el.offsetWidth; el.classList.add('golpe'); }
+function avatar(nombre, clase){
+  const bot = nombre.startsWith('🤖'), limpio = nombre.replace('🤖','');
+  const n = [...limpio].reduce((t,l) => t + l.charCodeAt(0) * 37, 0);
+  const caras = ['😱','🧙','🕵️','🧛','🤠','😎','🧟','👽','🥷','🐺'];
+  const i = crear('i', clase || '', bot ? caras[n % caras.length] : limpio[0].toUpperCase());
+  i.style.background = `hsl(${n % 360} 85% 68%)`;
+  if (!bot && location.protocol.startsWith('http')) {
+    const img = new Image(); img.alt = '';
+    img.onload = () => i.replaceChildren(img);
+    img.src = '/avatar?u=' + encodeURIComponent(limpio.toLowerCase());
+  }
+  return i;
+}
+function chip(nombre){
+  let c = chips.get(nombre);
+  if (!c) { c = crear('span','voto'); c.append(avatar(nombre), crear('span','',nombre)); chips.set(nombre, c); }
+  return c;
+}
+function volar(){
+  const f = crear('div','vuela','👻'); document.querySelector('main').append(f);
+  f.animate([{transform:'none',opacity:1},{transform:`translate(${-Math.random()*220}px,-330px) scale(1.7) rotate(${Math.random()*60-30}deg)`,opacity:0}],
+    {duration:1800, easing:'ease-out'}).onfinish = () => f.remove();
+}
+function dibujar(con){
+  const caja = $('resultados');
+  if (!con.length) {
+    lider = null; filas.clear(); chips.clear();
+    caja.replaceChildren(crear('div','vacio','👻 Escribe en el chat qué fantasma crees que es'));
+    return;
+  }
+  if (!lider) {
+    lider = crear('div','lider'); otros = crear('div','otros'); mas = crear('div','mas');
+    lider.append(crear('div','nombre'), crear('div','cuenta'), crear('div','emf'), crear('div','nombres'));
+    for (let i = 0; i < 5; i++) lider.children[2].append(crear('i',''));
+    caja.replaceChildren(lider, otros);
+  }
+  const {p,n} = con[0], [titulo, cuenta, emf, nombres] = lider.children;
+  const firma = p + n.length;
+  if (lider.dataset.f !== firma) { lider.dataset.f = firma; golpe(lider); }
+  titulo.textContent = p; ajustarTexto(titulo, 100);
+  cuenta.textContent = n.length + (n.length === 1 ? ' voto · ' : ' votos · ') + Math.round(n.length / votos.size * 100) + '%';
+  [...emf.children].forEach((i,k) => i.className = k < Math.ceil(n.length / votos.size * 5) ? 'on' : '');
+  const visibles = n.slice(-(n.length > 6 ? 5 : 6)).map(chip);
+  if (n.length > 6) visibles.push(crear('span','voto','+' + (n.length - 5) + ' más'));
+  nombres.replaceChildren(...visibles);
+  const resto = con.slice(1,5);
+  for (const [q,f] of filas) if (!resto.some(x => x.p === q)) { f.remove(); filas.delete(q); }
+  resto.forEach(({p,n},k) => {
+    let f = filas.get(p);
+    if (!f) {
+      f = crear('div','fil'); f.append(crear('b','',p), crear('strong',''), crear('div','quien'), crear('u',''));
+      f.style.top = k * 80 + 'px'; filas.set(p, f); otros.append(f); golpe(f);
+    } else if (f.children[1].textContent != n.length) golpe(f);
+    f.style.top = k * 80 + 'px';
+    f.children[1].textContent = n.length;
+    const q = f.children[2], ult = n.slice(-5);
+    if (q.dataset.f !== n.join()) {
+      q.dataset.f = n.join();
+      q.replaceChildren(...ult.map(x => avatar(x,'av')), crear('span','',n.slice(-3).reverse().join(', ')));
+    }
+    f.children[3].style.width = n.length / votos.size * 100 + '%';
+  });
+  mas.textContent = con.length > 5 ? 'y ' + (con.length - 5) + (con.length === 6 ? ' fantasma más' : ' fantasmas más') : '';
+  otros.append(mas);
+}
+function ajustarTexto(el, t){
+  do { el.style.fontSize = t + 'px'; t -= 4; }
+  while (t > 28 && el.scrollWidth > el.clientWidth + 1);
+}
+function revelar(con){
+  const r = $('revela'), [antes, nombre, despues] = r.children;
+  const ver = estado === 'final' && con.length;
+  r.style.display = ver ? 'flex' : 'none';
+  document.body.classList.toggle('ver', !!ver);
+  if (!ver) return;
+  const top = con.filter(x => x.n.length === con[0].n.length);
+  antes.textContent = top.length > 1 ? 'El chat quedó empatado' : 'El chat dice que es';
+  nombre.textContent = top.map(x => x.p).join(' / ');
+  ajustarTexto(nombre, 140);
+  despues.textContent = con[0].n.length + ' de ' + votos.size + ' votos';
+}
+
+function pintar(){
+  const lista = palabras.map(p => ({p, n: [...votos.values()].filter(v => v.palabra === p).map(v => v.nombre)}))
+    .sort((a,b) => b.n.length - a.n.length);
+  const max = lista[0] ? lista[0].n.length : 0;
+  const con = lista.filter(x => x.n.length);
+  revelar(con);
+  dibujar(con);
+  const ganan = lista.filter(x => max && x.n.length === max).map(x => x.p);
+  $('estado').textContent =
+    estado === 'activo' ? 'Caza de fantasmas: escribe en el chat cuál crees que es' :
+    estado === 'final' ? (ganan.length > 1 ? 'Resultado final: empate entre ' + ganan.join(' y ') : ganan.length ? 'Resultado final: gana ' + ganan[0] : 'Resultado final: nadie votó.') :
+    'Caza de fantasmas: escribe en el chat cuál crees que es';
+  $('pausar').disabled = estado !== 'activo';
+  $('chips').replaceChildren(...palabras.map(p => {
+    const c = crear('span','chip',p), x = crear('button','','×');
+    x.setAttribute('aria-label','Quitar ' + p);
+    x.onclick = () => {
+      palabras = palabras.filter(q => q !== p);
+      for (const [u,v] of votos) if (v.palabra === p) votos.delete(u);
+      guardar(); pintar();
+    };
+    x.disabled = estado === 'final';
+    c.append(x); return c;
+  }));
+  $('agregar').disabled = estado === 'final';
+}
+
+function guardar(){ try { localStorage.setItem('fantasmas', JSON.stringify(palabras)); } catch {} }
+
+function agregar(){
+  if (estado === 'final') return;
+  for (const t of $('nueva').value.split(',')){   // permite varias separadas por coma
+    const p = t.trim();
+    if (limpiar(p) && !palabras.some(q => limpiar(q) === limpiar(p))) palabras.push(p);
+  }
+  $('nueva').value = ''; guardar(); pintar();
+}
+
+function empezar(){
+  if (!palabras.length) { estado = 'listo'; pintar(); $('ajustes').showModal(); $('config').open = true; $('nueva').focus(); return; }
+  votos.clear(); estado = 'activo'; $('config').open = false; pintar();
+}
+
+$('iniciar').onclick = () => $('menu').showModal();
+$('menu').onclick = e => {
+  const m = e.target.dataset.m;
+  if (!m) return;
+  $('menu').close();
+  if (m === 'cancelar') return;
+  if (m === 'restablecer') palabras = [...EJEMPLO];
+  if (m === 'nuevas') { palabras = []; votos.clear(); }
+  if (m !== 'nuevas') guardar();   // las anteriores se conservan hasta agregar otras
+  empezar();
+  if (m === 'nuevas') $('estado').textContent = 'Agrega tus palabras y vuelve a Iniciar (Seguir con las últimas).';
+};
+function verVotos(){
+  $('detalle').replaceChildren(...palabras.map(p => [p, [...votos.values()].filter(v => v.palabra === p)])
+    .filter(x => x[1].length).sort((a,b) => b[1].length - a[1].length).flatMap(([p,l]) => {
+      const g = crear('div','fila');
+      g.append(...l.map(v => { const c = crear('span','voto'); c.append(avatar(v.nombre), v.nombre); return c; }));
+      return [crear('h3','',p + ': ' + l.length + (l.length === 1 ? ' voto' : ' votos')), g];
+    }));
+  if (!votos.size) $('detalle').textContent = 'Nadie votó en esta ronda.';
+  $('votantes').showModal();
+}
+$('ver').onclick = verVotos;
+$('pausar').onclick = () => { estado = 'final'; pintar(); verVotos(); };
+$('reiniciar').onclick = () => { votos.clear(); if (estado === 'final') estado = 'listo'; pintar(); };
+$('agregar').onclick = agregar;
+$('nueva').onkeydown = e => { if (e.key === 'Enter') agregar(); };
+$('enviar').onclick = () => { votar($('usuario').value.trim(), $('mensaje').value); $('mensaje').value = ''; };
+$('mensaje').onkeydown = e => { if (e.key === 'Enter') $('enviar').onclick(); };
+
+let ws, reintento;
+function conectar(){
+  const canal = $('canal').value.trim().replace('#','').toLowerCase();
+  if (!canal) return;
+  clearTimeout(reintento);
+  if (ws) { ws.onclose = null; ws.close(); }
+  $('conexion').textContent = 'Conectando…';
+  ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+  ws.onopen = () => {
+    ws.send('NICK justinfan' + Math.floor(Math.random()*90000+10000));
+    ws.send('JOIN #' + canal);
+    $('conexion').textContent = 'Conectado al chat de ' + canal + '.';
+  };
+  ws.onmessage = e => {
+    for (const linea of e.data.split('\r\n')){
+      if (linea.startsWith('PING')) ws.send('PONG :tmi.twitch.tv');
+      const m = linea.match(/:(\w+)!\S+ PRIVMSG #\w+ :(.*)/);
+      if (m) votar(m[1], m[2]);
+    }
+  };
+  ws.onclose = () => {
+    $('conexion').textContent = 'Se perdió la conexión. Reintentando…';
+    reintento = setTimeout(conectar, 3000);
+  };
+}
+$('conectar').onclick = conectar;
+$('abrir').onclick = () => $('ajustes').showModal();
+function ajustar(){
+  const k = Math.min(innerWidth/1080, innerHeight/480);
+  document.querySelector('main').style.transform = 'translate(-50%,-50%) scale(' + k + ')';
+}
+addEventListener('resize', ajustar); ajustar();
+let simulando = null;
+const falsos = ['Luna','Pedro','Yuli','Kelvin','Mari','Junior','Ana','Wander','Sofi','Randy','Carla','Joel','Nani','Elvis'].map(n => '🤖' + n);
+const azar = a => a[Math.floor(Math.random() * a.length)];
+$('prueba').onclick = () => {
+  if (simulando) {
+    clearInterval(simulando); simulando = null;
+    falsos.forEach(n => votos.delete(n.toLowerCase()));
+    $('prueba').textContent = 'Modo prueba';
+    pintar(); return;
+  }
+  if (!palabras.length) return $('ajustes').showModal();
+  if (estado !== 'activo') empezar();
+  const posibles = [...palabras].sort(() => Math.random() - .5).slice(0, 5);
+  $('prueba').textContent = 'Detener prueba';
+  simulando = setInterval(() => votar(azar(falsos), azar(posibles)), 700);
+};
+
+let previos = new Map(), audio;
+function sonar(){
+  try {
+    audio ||= new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(900, t + .5);
+    g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + .7);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .7);
+  } catch {}
+}
+function avisar(){
+  const fantasmas = new Set([...previos.values()].map(v => v.palabra));
+  let nuevoFantasma = false;
+  for (const [u,v] of votos){
+    const antes = previos.get(u);
+    if (antes?.palabra === v.palabra) continue;
+    $('aviso').replaceChildren(avatar(v.nombre,'av'), v.nombre + (antes ? ' cambió su voto a ' : ' votó por ') + v.palabra);
+    $('aviso').animate([{transform:'translateY(30px)',opacity:0},{transform:'none',opacity:1}], 350);
+    volar();
+    if (!fantasmas.has(v.palabra)) nuevoFantasma = true;
+  }
+  if (!votos.size) $('aviso').textContent = '';
+  $('ver').style.display = !OBS && estado === 'final' ? '' : 'none';
+  if (nuevoFantasma && OBS) sonar();
+  previos = new Map(votos);
+}
+const base = pintar;
+pintar = () => { base(); avisar(); };
+try { $('canal').value = localStorage.getItem('canal') || ''; } catch {}
+$('conectar').onclick = () => { try { localStorage.setItem('canal', $('canal').value); } catch {} conectar(); };
+if ($('canal').value && !new URLSearchParams(location.search).has('obs')) conectar();
+
+document.fonts?.ready.then(() => pintar());
+const OBS = new URLSearchParams(location.search).has('obs');
+function enviar(){
+  fetch('/estado', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({palabras, estado, votos:[...votos]})}).catch(() => {});
+}
+if (OBS) {
+  document.body.classList.add('obs');
+  let antes = '';
+  setInterval(async () => {
+    try {
+      const t = await (await fetch('/estado')).text();
+      if (t === antes || t === 'null') return;
+      const d = JSON.parse(t); antes = t;
+      palabras = d.palabras; estado = d.estado; votos = new Map(d.votos);
+      pintar();
+    } catch {}
+  }, 400);
+  pintar();
+} else {
+  const local = pintar;
+  pintar = () => { local(); enviar(); };
+  pintar();
+  setInterval(enviar, 2000);
+}
+</script>
+</body>
+</html>
