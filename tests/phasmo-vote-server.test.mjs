@@ -1,33 +1,64 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import net from 'node:net';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {startPhasmoVoteServer} from '../phasmo-vote-server.mjs';
 
-test('Phasmophobia vote server preserves the source HTML and state contract',async()=>{
+const ROOT=join(dirname(fileURLToPath(import.meta.url)),'..');
+
+test('Phasmophobia vote server serves the original page and keeps the state contract',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'grena-phasmo-'));
+ const html='<!doctype html><title>source-preserved</title>';
+ await writeFile(join(dir,'votacion-chat.html'),html);
+ const app=await startPhasmoVoteServer({root:dir,basePort:0});
  try {
-  const html='<!doctype html><title>source-preserved</title>';
-  await writeFile(join(dir,'votacion-chat.html'),html);
-  const app=await startPhasmoVoteServer({root:dir,basePort:0});
-  try {
-   const page=await fetch(app.panelUrl);
-   assert.equal(page.status,200);
-   assert.equal(await page.text(),html);
-   assert.equal(page.headers.get('content-type'),'text/html; charset=utf-8');
+  const page=await fetch(app.panelUrl);
+  assert.equal(page.status,200);
+  assert.equal(await page.text(),html);
+  assert.equal(page.headers.get('content-type'),'text/html; charset=utf-8');
+  assert.equal(await (await fetch(app.baseUrl+'/estado')).text(),'null');
 
-   const initial=await fetch(app.baseUrl+'/estado');
-   assert.equal(await initial.text(),'null');
+  const payload={palabras:['Espíritu','Demonio'],estado:'activo',votos:[['viewer1',{nombre:'Viewer1',palabra:'Espíritu'}]]};
+  const posted=await fetch(app.baseUrl+'/estado',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+  assert.equal(posted.status,200);
+  assert.deepEqual(await (await fetch(app.baseUrl+'/estado')).json(),payload);
+  assert.equal(await (await fetch(app.obsUrl)).text(),html);
 
-   const payload={palabras:['Espíritu','Demonio'],estado:'activo',votos:[['viewer1',{nombre:'Viewer1',palabra:'Espíritu'}]]};
-   const posted=await fetch(app.baseUrl+'/estado',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
-   assert.equal(posted.status,200);
-   assert.deepEqual(await (await fetch(app.baseUrl+'/estado')).json(),payload);
+  const invalid=await fetch(app.baseUrl+'/avatar?u=usuario-con-guion');
+  assert.equal(invalid.status,404);
+  const badState=await fetch(app.baseUrl+'/estado',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({palabras:[],estado:'pausado',votos:[]})});
+  assert.equal(badState.status,400);
+  assert.deepEqual(await (await fetch(app.baseUrl+'/estado')).json(),payload);
+ } finally { await app.close(); await rm(dir,{recursive:true,force:true}); }
+});
 
-   const obs=await fetch(app.obsUrl);
-   assert.equal(await obs.text(),html);
-   assert.equal((await fetch(app.baseUrl+'/avatar?u=usuario-con-guion')).status,404);
-  } finally { await app.close(); }
- } finally { await rm(dir,{recursive:true,force:true}); }
+test('Phasmophobia vote server moves to the next loopback port when 8765 is occupied',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'grena-phasmo-port-'));
+ await writeFile(join(dir,'votacion-chat.html'),'<!doctype html>');
+ const blocker=net.createServer();
+ await new Promise((resolve,reject)=>{blocker.once('error',reject);blocker.listen(0,'127.0.0.1',resolve)});
+ const occupied=blocker.address().port;
+ const app=await startPhasmoVoteServer({root:dir,basePort:occupied});
+ try {
+  assert.ok(app.port>occupied);
+  assert.equal(new URL(app.obsUrl).hostname,'127.0.0.1');
+  assert.equal(new URL(app.obsUrl).port,String(app.port));
+ } finally {
+  await app.close();
+  await new Promise(resolve=>blocker.close(resolve));
+  await rm(dir,{recursive:true,force:true});
+ }
+});
+
+test('GREÑA keeps the Phasmophobia panel iframe alive inside the Games page',async()=>{
+ const index=await (await import('node:fs/promises')).readFile(join(ROOT,'index.html'),'utf8');
+ const server=await (await import('node:fs/promises')).readFile(join(ROOT,'server.mjs'),'utf8');
+ assert.match(index,/id="phasmoVotePanel"/);
+ assert.match(index,/frame.dataset.loaded!=="1"/);
+ assert.match(index,//api/phasmo-vote/status/);
+ assert.match(server,/startPhasmoVoteServer/);
+ assert.match(server,/phasmoVoteServer?.close/);
 });
