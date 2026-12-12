@@ -22,6 +22,7 @@ import { makeLicensing } from './grena-licensing.mjs';
 import { oauthCallbackBelongsToProfile } from './oauth-callback-ownership.mjs';
 import ownerFishVault from './fish-owner-vault.cjs';
 import { loadSpanishWordEngine } from './contexto-spanish-engine.mjs';
+import { startPhasmoVoteServer } from './phasmo-vote-server.mjs';
 const {readOwnerFishKeys,storeOwnerFishKey}=ownerFishVault;
 
 // GREÑA 3.1.7: evita los fallbacks premium de EulerStream para resolver Room ID / estado LIVE.
@@ -37,6 +38,8 @@ const MOBILE_HOSTS=new Set(LAN_IPV4.flatMap(ip=>[ip+':'+Number(process.env.PORT|
 const MOBILE_ORIGINS=new Set(LAN_IPV4.flatMap(ip=>['http://'+ip+':'+Number(process.env.PORT||8787),'http://'+ip+':'+(Number(process.env.PORT||8787)+2)]));
 
 const HOST=process.env.HOST||(CLOUD_MODE||MOBILE_LAN_ENABLED?'0.0.0.0':'127.0.0.1'), PORT=Number(process.env.PORT||8787), APP_ROOT=dirname(fileURLToPath(import.meta.url)), ROOT=APP_ROOT;
+let phasmoVoteServer=null;
+if(!CLOUD_MODE)try{phasmoVoteServer=await startPhasmoVoteServer({root:APP_ROOT});}catch(e){console.warn('[Phasmophobia Votación] No se pudo iniciar:',e?.message||e)}
 const PUBLIC_URL=String(process.env.GRENA_PUBLIC_URL||(process.env.RAILWAY_PUBLIC_DOMAIN?`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`:'')).trim().replace(/\/$/,'');
 const BASE=PUBLIC_URL||`http://${HOST}:${PORT}`;
 // Stable across Railway containers of the same release; used only to refresh OBS browser pages.
@@ -131,7 +134,7 @@ if(!chatManagedByLauncher){
   await ensureChatServer();
   chatEnsureTimer=setInterval(()=>ensureChatServer().catch(()=>{}),3000);
 }
-function stopOwnedChat(){if(chatEnsureTimer)clearInterval(chatEnsureTimer);try{chatChild?.kill()}catch{}}
+function stopOwnedChat(){if(chatEnsureTimer)clearInterval(chatEnsureTimer);try{chatChild?.kill()}catch{};try{phasmoVoteServer?.close()}catch{}}
 function stopCamTunnelProcess(){try{camTunnelProcess?.kill()}catch{}}
 // No anulamos la terminación normal del proceso: limpiamos hijos y dejamos terminar Node.
 process.once('SIGINT',()=>{stopOwnedChat();stopCamTunnelProcess();process.exit(0)});
@@ -2371,6 +2374,7 @@ async function licenseGate(req,res,pathname){
 
 const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!safeReqPath(req.url))throw 0;url=new URL(req.url,'http://127.0.0.1');pathname=url.pathname}catch{res.writeHead(400,{'content-type':'text/plain; charset=utf-8'});return res.end('Solicitud no válida')}try{
  if(await licenseGate(req,res,pathname))return;
+ if(pathname==='/api/phasmo-vote/status'&&req.method==='GET')return json(res,200,{ok:!!phasmoVoteServer,port:phasmoVoteServer?.port||null,panelUrl:phasmoVoteServer?.panelUrl||'',obsUrl:phasmoVoteServer?.obsUrl||''});
  if(pathname==='/chat'||pathname.startsWith('/chat/')){
     const chatOverlay=pathname==='/chat/multichat-overlay.html';
     const chatApi=pathname==='/chat/api/multichat-settings'||pathname==='/chat/api/multichat-history';
