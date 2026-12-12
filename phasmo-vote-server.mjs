@@ -19,13 +19,13 @@ function send(res, status, body, type='application/json; charset=utf-8', extra={
 
 function readRequestBody(req, limit=MAX_STATE_BYTES) {
   return new Promise((resolve,reject)=>{
-    const chunks=[]; let size=0;
+    const chunks=[]; let size=0,tooLarge=false;
     req.on('data',chunk=>{
       size+=chunk.length;
-      if(size>limit){ reject(Object.assign(new Error('Estado demasiado grande'),{statusCode:413})); req.destroy(); return; }
-      chunks.push(chunk);
+      if(size>limit){ tooLarge=true; chunks.length=0; return; }
+      if(!tooLarge) chunks.push(chunk);
     });
-    req.on('end',()=>resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('end',()=>tooLarge?reject(Object.assign(new Error('Estado demasiado grande'),{statusCode:413})):resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error',reject);
   });
 }
@@ -104,7 +104,7 @@ export async function startPhasmoVoteServer({root, basePort=8765, host='127.0.0.
       attempt.close();
     }
   }
-  if(!server) throw new Error('No hay puertos libres para el widget de votación (8765–8806).');
+  if(!server) throw new Error(`No hay puertos libres para el widget de votación (${basePort}–${basePort+31}).`);
 
   const address=server.address();
   const actualPort=typeof address==='object'&&address?address.port:port;
