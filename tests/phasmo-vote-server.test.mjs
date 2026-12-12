@@ -58,7 +58,7 @@ test('GREÑA keeps the Phasmophobia panel iframe alive inside the Games page',as
  const server=await (await import('node:fs/promises')).readFile(join(ROOT,'server.mjs'),'utf8');
  assert.match(index,/id="phasmoVotePanel"/);
  assert.match(index,/frame.dataset.loaded!=="1"/);
- assert.match(index,//api/phasmo-vote/status/);
+ assert.match(index,/\\/api\\/phasmo-vote\\/status/);
  assert.match(server,/startPhasmoVoteServer/);
- assert.match(server,/phasmoVoteServer?.close/);
+ assert.match(server,/phasmoVoteServer\\?\\.close/);
 });
