@@ -120,6 +120,7 @@ on:
   push:
     branches:
       - main
+      - feature/phasmo-vote-multichat-bridge
     paths:
       - 'package.json'
       - 'package-lock.json'
@@ -599,7 +600,7 @@ jobs:
           node-version: '24'
       - name: Install main dependencies
         working-directory: main
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Run main baseline suite (widget absent)
         id: main-suite
         working-directory: main
