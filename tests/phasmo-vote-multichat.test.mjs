@@ -12,6 +12,9 @@ test('un voto por plataforma + ID de usuario; la misma persona en otra plataform
  assert.equal(votes.size,2);
  assert.ok(votes.has('tiktok:user-1'));
  assert.ok(votes.has('twitch:user-1'));
+ assert.equal(applyPhasmoVote(votes,words,'activo',msg({text:'Spirit',messageId:'m-3'})).changed,true);
+ assert.equal(votes.size,2);
+ assert.equal(votes.get('tiktok:user-1').palabra,'Spirit');
 });
 
 test('el mismo usuario puede cambiar su voto y sigue contando como un voto',()=>{
@@ -48,4 +51,14 @@ test('normaliza plataforma, identidad, texto y foto; requiere ID de usuario',()=
  assert.equal(normalized.avatar,'https://cdn.example/avatar.jpg');
  assert.equal(normalizePhasmoChatMessage(msg({userId:''})),null);
  assert.equal(voteIdentityKey(normalized),'tiktok:user-1');
+});
+
+test('acepta los cuatro identificadores de plataforma y conserva foto opcional',()=>{
+ for(const platform of ['tiktok','twitch','kick','youtube']){
+  const normalized=normalizePhasmoChatMessage(msg({platform,messageId:platform+'-1'}));
+  assert.equal(normalized.platform,platform);
+  assert.equal(normalized.userId,'user-1');
+  assert.equal(normalized.avatar,'https://cdn.example/avatar.jpg');
+ }
+ assert.equal(normalizePhasmoChatMessage(msg({avatar:'',messageId:'no-photo'})).avatar,'');
 });
