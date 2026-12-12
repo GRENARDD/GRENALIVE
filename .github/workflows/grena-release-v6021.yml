@@ -131,6 +131,11 @@ jobs:
           cat > release-notes.md <<'EOF'
           GREÑA Live Desktop v6.0.21 — ESTABLE
 
+          CAMBIOS DE ESTA VERSIÓN:
+          - Corrige la recepción del chat de TikTok cuando el conector entrega comentarios dentro de payloads anidados o estructuras WebcastChatMessage.
+          - Mejora la extracción de texto, usuario e identificador de mensaje en varias capas del evento.
+          - Evita interpretar datos de perfil como comentarios y añade pruebas de regresión para mensajes anidados y estructuras sin texto.
+
           NOVEDADES Y CORRECCIONES:
           - Interpretación local de abreviaturas frecuentes del chat dominicano para TTS; el mensaje original en pantalla no se modifica.
           - Modo adaptativo de voz: cambia a TTS rápido cuando se acumula la cola y vuelve automáticamente a interpretación al bajar.
