@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createPhasmoVoteBridge } from './phasmo-vote-multichat.mjs';
 
 const MAX_STATE_BYTES = 1024 * 1024;
 const USER_RE = /^[a-z0-9_]{1,25}$/i;
@@ -36,6 +37,7 @@ export async function startPhasmoVoteServer({root, basePort=8765, host='127.0.0.
   const html=await readFile(htmlPath);
   let state='null';
   const avatarCache=new Map();
+  const chatBridge=createPhasmoVoteBridge();
   let server=null, port=basePort;
   const handler=async(req,res)=>{
     let url;
@@ -47,6 +49,10 @@ export async function startPhasmoVoteServer({root, basePort=8765, host='127.0.0.
     }
     if(req.method==='GET' && url.pathname==='/estado') {
       return send(res,200,state,'application/json; charset=utf-8');
+    }
+    if(req.method==='GET' && url.pathname==='/mensajes') {
+      const after=Math.max(0,Math.trunc(Number(url.searchParams.get('after'))||0));
+      return send(res,200,JSON.stringify(chatBridge.read(after)),'application/json; charset=utf-8');
     }
     if(req.method==='POST' && url.pathname==='/estado') {
       const contentType=String(req.headers['content-type']||'').toLowerCase();
@@ -115,6 +121,7 @@ export async function startPhasmoVoteServer({root, basePort=8765, host='127.0.0.
     host,port:actualPort,baseUrl,
     panelUrl:baseUrl+'/',
     obsUrl:baseUrl+'/?obs',
+    pushChatMessage:message=>chatBridge.push(message),
     close:()=>new Promise(resolve=>{
       if(!server?.listening) return resolve();
       server.close(()=>resolve());
