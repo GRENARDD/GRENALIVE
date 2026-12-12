@@ -158,7 +158,8 @@ main{background:radial-gradient(ellipse at 75% 30%,#3b0306,#090001 75%)}
   <button data-m="cancelar">Cancelar</button>
 </dialog>
 
-<script>
+<script type="module">
+import { applyPhasmoVote, voteIdentityKey } from './phasmo-vote-multichat.mjs';
 const $ = id => document.getElementById(id);
 const EJEMPLO = 'Espíritu,Espectro,Ente,Poltergeist,Banshee,Jinn,Pesadilla,Revenant,Sombra,Demonio,Yurei,Oni,Yokai,Hantu,Goryo,Myling,Onryo,Gemelos,Raiju,Obake,Mímico,Moroi,Deogen,Thaye,Dayan,Gallu,Obambo,Aswang,Kormos,Deildegast'.split(',');
 const ALIAS = {'Espíritu':'spirit','Espectro':'wraith','Ente':'phantom','Pesadilla':'mare','Sombra':'shade','Demonio':'demon','Gemelos':'twins','Mímico':'mimic'};
@@ -177,44 +178,33 @@ function crear(tag, clase, texto){
   return e;
 }
 
-// Punto de entrada de todos los mensajes del chat
-function votar(usuario, mensaje){
-  if (estado !== 'activo' || !usuario) return;
-  const texto = ' ' + limpiar(mensaje) + ' ';
-  let elegida = null, pos = -1;
-  for (const p of palabras){     // si escribe varias, cuenta la última
-    for (const forma of [p, ALIAS[p]].filter(Boolean)){
-      const i = texto.lastIndexOf(' ' + limpiar(forma) + ' ');
-      if (i > pos) { pos = i; elegida = p; }
-    }
-  }
-  if (!elegida) return;
-  const id = usuario.toLowerCase();
-  if (votos.get(id)?.palabra === elegida) return;
-  votos.delete(id);   // así los nombres quedan en orden de voto
-  votos.set(id, {nombre: usuario, palabra: elegida});
-  pintar();
+// Punto de entrada único: mensajes recibidos desde el multichat de GREÑA.
+function votar(mensaje){
+  const result=applyPhasmoVote(votos,palabras,estado,mensaje,ALIAS);
+  if(result.changed)pintar();
 }
 
 const filas = new Map(), chips = new Map();
 let lider, otros, mas;
 function golpe(el){ el.classList.remove('golpe'); void el.offsetWidth; el.classList.add('golpe'); }
-function avatar(nombre, clase){
+function avatar(nombre, clase, foto=''){
   const bot = nombre.startsWith('🤖'), limpio = nombre.replace('🤖','');
   const n = [...limpio].reduce((t,l) => t + l.charCodeAt(0) * 37, 0);
   const caras = ['😱','🧙','🕵️','🧛','🤠','😎','🧟','👽','🥷','🐺'];
   const i = crear('i', clase || '', bot ? caras[n % caras.length] : limpio[0].toUpperCase());
   i.style.background = `hsl(${n % 360} 85% 68%)`;
-  if (!bot && location.protocol.startsWith('http')) {
-    const img = new Image(); img.alt = '';
+  if (!bot && /^https:\/\//i.test(String(foto||''))) {
+    const img = new Image(); img.alt = ''; img.referrerPolicy='no-referrer';
+    img.onerror=()=>img.remove();
     img.onload = () => i.replaceChildren(img);
-    img.src = '/avatar?u=' + encodeURIComponent(limpio.toLowerCase());
+    img.src = foto;
   }
   return i;
 }
-function chip(nombre){
-  let c = chips.get(nombre);
-  if (!c) { c = crear('span','voto'); c.append(avatar(nombre), crear('span','',nombre)); chips.set(nombre, c); }
+function chip(v){
+  const key=voteIdentityKey(v);
+  let c = chips.get(key);
+  if (!c) { c = crear('span','voto'); c.append(avatar(v.nombre,'',v.avatar), crear('span','',v.nombre)); chips.set(key, c); }
   return c;
 }
 function volar(){
@@ -257,7 +247,7 @@ function dibujar(con){
     const q = f.children[2], ult = n.slice(-5);
     if (q.dataset.f !== n.join()) {
       q.dataset.f = n.join();
-      q.replaceChildren(...ult.map(x => avatar(x,'av')), crear('span','',n.slice(-3).reverse().join(', ')));
+      q.replaceChildren(...ult.map(x => avatar(x.nombre,'av',x.avatar)), crear('span','',n.slice(-3).map(x=>x.nombre).reverse().join(', ')));
     }
     f.children[3].style.width = n.length / votos.size * 100 + '%';
   });
@@ -340,7 +330,7 @@ function verVotos(){
   $('detalle').replaceChildren(...palabras.map(p => [p, [...votos.values()].filter(v => v.palabra === p)])
     .filter(x => x[1].length).sort((a,b) => b[1].length - a[1].length).flatMap(([p,l]) => {
       const g = crear('div','fila');
-      g.append(...l.map(v => { const c = crear('span','voto'); c.append(avatar(v.nombre), v.nombre); return c; }));
+      g.append(...l.map(v => { const c = crear('span','voto'); c.append(avatar(v.nombre,'',v.avatar), v.nombre); return c; }));
       return [crear('h3','',p + ': ' + l.length + (l.length === 1 ? ' voto' : ' votos')), g];
     }));
   if (!votos.size) $('detalle').textContent = 'Nadie votó en esta ronda.';
@@ -351,36 +341,32 @@ $('pausar').onclick = () => { estado = 'final'; pintar(); verVotos(); };
 $('reiniciar').onclick = () => { votos.clear(); if (estado === 'final') estado = 'listo'; pintar(); };
 $('agregar').onclick = agregar;
 $('nueva').onkeydown = e => { if (e.key === 'Enter') agregar(); };
-$('enviar').onclick = () => { votar($('usuario').value.trim(), $('mensaje').value); $('mensaje').value = ''; };
+$('enviar').onclick = () => { const name=$('usuario').value.trim(); votar({platform:'twitch',userId:'manual:'+name.toLowerCase(),name,text:$('mensaje').value}); $('mensaje').value = ''; };
 $('mensaje').onkeydown = e => { if (e.key === 'Enter') $('enviar').onclick(); };
 
-let ws, reintento;
-function conectar(){
-  const canal = $('canal').value.trim().replace('#','').toLowerCase();
-  if (!canal) return;
-  clearTimeout(reintento);
-  if (ws) { ws.onclose = null; ws.close(); }
-  $('conexion').textContent = 'Conectando…';
-  ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
-  ws.onopen = () => {
-    ws.send('NICK justinfan' + Math.floor(Math.random()*90000+10000));
-    ws.send('JOIN #' + canal);
-    $('conexion').textContent = 'Conectado al chat de ' + canal + '.';
-  };
-  ws.onmessage = e => {
-    for (const linea of e.data.split('\r\n')){
-      if (linea.startsWith('PING')) ws.send('PONG :tmi.twitch.tv');
-      const m = linea.match(/:(\w+)!\S+ PRIVMSG #\w+ :(.*)/);
-      if (m) votar(m[1], m[2]);
-    }
-  };
-  ws.onclose = () => {
-    $('conexion').textContent = 'Se perdió la conexión. Reintentando…';
-    reintento = setTimeout(conectar, 3000);
-  };
+// La conexión directa a Twitch IRC queda desactivada: GREÑA Multichat es la única fuente.
+let multichatCursor=0, multichatTimer=null, multichatBusy=false;
+$('canal').disabled=true;
+$('conectar').disabled=true;
+$('conexion').textContent='Fuente única: multichat de GREÑA Live';
+async function recibirMultichat(){
+  if(multichatBusy)return;
+  multichatBusy=true;
+  try{
+    const response=await fetch('/mensajes?after='+multichatCursor,{cache:'no-store'});
+    if(!response.ok)throw new Error('Multichat no disponible');
+    const data=await response.json();
+    for(const message of Array.isArray(data.messages)?data.messages:[])votar(message);
+    multichatCursor=Math.max(multichatCursor,Number(data.cursor)||0);
+  }catch{}
+  finally{multichatBusy=false}
 }
-$('conectar').onclick = conectar;
-$('abrir').onclick = () => $('ajustes').showModal();
+function conectarMultichat(){
+  if(multichatTimer)clearInterval(multichatTimer);
+  recibirMultichat();
+  multichatTimer=setInterval(recibirMultichat,350);
+}
+conectarMultichat();
 function ajustar(){
   const k = Math.min(innerWidth/1080, innerHeight/480);
   document.querySelector('main').style.transform = 'translate(-50%,-50%) scale(' + k + ')';
@@ -400,7 +386,7 @@ $('prueba').onclick = () => {
   if (estado !== 'activo') empezar();
   const posibles = [...palabras].sort(() => Math.random() - .5).slice(0, 5);
   $('prueba').textContent = 'Detener prueba';
-  simulando = setInterval(() => votar(azar(falsos), azar(posibles)), 700);
+  simulando = setInterval(() => { const name=azar(falsos); votar({platform:'test',userId:name.toLowerCase(),name,text:azar(posibles)}); }, 700);
 };
 
 let previos = new Map(), audio;
@@ -431,9 +417,7 @@ function avisar(){
 }
 const base = pintar;
 pintar = () => { base(); avisar(); };
-try { $('canal').value = localStorage.getItem('canal') || ''; } catch {}
-$('conectar').onclick = () => { try { localStorage.setItem('canal', $('canal').value); } catch {} conectar(); };
-if ($('canal').value && !new URLSearchParams(location.search).has('obs')) conectar();
+$('conexion').textContent='Fuente única: multichat de GREÑA Live';
 
 document.fonts?.ready.then(() => pintar());
 const OBS = new URLSearchParams(location.search).has('obs');
