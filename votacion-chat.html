@@ -193,6 +193,7 @@ function avatar(nombre, clase, foto=''){
   const caras = ['😱','🧙','🕵️','🧛','🤠','😎','🧟','👽','🥷','🐺'];
   const i = crear('i', clase || '', bot ? caras[n % caras.length] : limpio[0].toUpperCase());
   i.style.background = `hsl(${n % 360} 85% 68%)`;
+  i.dataset.avatar=String(foto||'');
   if (!bot && /^https:\/\//i.test(String(foto||''))) {
     const img = new Image(); img.alt = ''; img.referrerPolicy='no-referrer';
     img.onerror=()=>img.remove();
@@ -205,6 +206,7 @@ function chip(v){
   const key=voteIdentityKey(v);
   let c = chips.get(key);
   if (!c) { c = crear('span','voto'); c.append(avatar(v.nombre,'',v.avatar), crear('span','',v.nombre)); chips.set(key, c); }
+  else if(v.avatar&&c.firstElementChild?.dataset.avatar!==v.avatar){c.replaceChildren(avatar(v.nombre,'',v.avatar),crear('span','',v.nombre));}
   return c;
 }
 function volar(){
@@ -378,7 +380,7 @@ const azar = a => a[Math.floor(Math.random() * a.length)];
 $('prueba').onclick = () => {
   if (simulando) {
     clearInterval(simulando); simulando = null;
-    falsos.forEach(n => votos.delete(n.toLowerCase()));
+    falsos.forEach(n => votos.delete('test:'+n.toLowerCase()));
     $('prueba').textContent = 'Modo prueba';
     pintar(); return;
   }
