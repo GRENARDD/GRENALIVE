@@ -9,9 +9,9 @@ export function normalizePhasmoChatMessage(input={}) {
   if(!ALLOWED_PLATFORMS.has(platform)||!userId||!name||!text)return null;
   const safeAvatar=/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(avatar)?avatar:'';
   const messageId=String(input.messageId||input.message_id||input._historyId||input._historyCursor||'').trim();
-  const receivedAt=Number(input.receivedAt)||0;
+  const receivedAt=Number(input.receivedAt)||Date.now();
   const eventId=messageId||`${platform}:${userId}:${text}:${receivedAt}`;
-  return {platform,userId,name,text,avatar:safeAvatar,messageId:eventId};
+  return {platform,userId,name,text,avatar:safeAvatar,messageId:eventId,receivedAt};
 }
 
 export function voteIdentityKey(message={}) {
@@ -63,7 +63,7 @@ export function createPhasmoVoteBridge({queueLimit=1000,dedupeLimit=5000}={}) {
   }
   function read(after=0) {
     const n=Math.max(0,Math.trunc(Number(after)||0));
-    return {messages:queue.filter(item=>item.cursor>n),cursor};
+    return {messages:queue.filter(item=>item.cursor>n&&Date.now()-item.receivedAt<=10000),cursor};
   }
   return {push,read};
 }
