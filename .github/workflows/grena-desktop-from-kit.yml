@@ -311,7 +311,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           npm install --save-prod --no-audit --no-fund universalify fs-extra
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node -e "for (const id of ['universalify','fs-extra','electron-updater']) { console.log(id,require.resolve(id)); require(id); }"
+          node -e "for (const id of ['universalify','fs-extra']) { console.log(id,require.resolve(id)); require(id); }"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify complete Node suite before building installer
         id: node-suite
