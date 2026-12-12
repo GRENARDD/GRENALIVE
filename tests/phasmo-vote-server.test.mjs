@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
-import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -48,7 +48,7 @@ test('Phasmophobia vote server serves the original page and keeps the state cont
   const badState=await fetch(app.baseUrl+'/estado',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({palabras:[],estado:'pausado',votos:[]})});
   assert.equal(badState.status,400);
   assert.deepEqual(await (await fetch(app.baseUrl+'/estado')).json(),payload);
- } finally { await app.close(); await rm(dir,{recursive:true,force:true}); }
+ } finally { if(app) await app.close(); await rm(dir,{recursive:true,force:true}); }
 });
 
 test('Phasmophobia vote server moves to the next loopback port when 8765 is occupied',async()=>{
