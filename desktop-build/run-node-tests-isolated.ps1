@@ -2,20 +2,26 @@ param([string]$RepoRoot = (Join-Path $PSScriptRoot '..'))
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path $RepoRoot).Path
 $excluded = @('node_modules', '.git', 'dist', '.kit', 'coverage')
-$allFiles = Get-ChildItem -LiteralPath $repoRoot -Recurse -File |
-  Where-Object {
-    $relative = $_.FullName.Substring($repoRoot.Length).TrimStart('\','/')
-    $parts = $relative -split '[\\/]'
-    $isExcluded = @($parts | Where-Object { $excluded -contains $_ }).Count -gt 0
-    $isTest = $_.Name -match '^(test|test[-.].*|.*\.test)\.(mjs|cjs|js)$'
-    !$isExcluded -and $isTest
-  } | Sort-Object FullName
+$testPattern = '^(?:test(?:[-.].*)?|.*\.test)\.(mjs|cjs|js)$'
 
+function Get-NodeTestFiles([string]$Directory) {
+  foreach ($item in Get-ChildItem -LiteralPath $Directory -Force) {
+    if ($item.PSIsContainer) {
+      if ($excluded -notcontains $item.Name) {
+        Get-NodeTestFiles $item.FullName
+      }
+    } elseif ($item.Name -match $testPattern) {
+      $item
+    }
+  }
+}
+
+$allFiles = @(Get-NodeTestFiles $repoRoot | Sort-Object FullName)
 if ($allFiles.Count -eq 0) { throw 'No se encontraron archivos de prueba Node para aislar.' }
 
 $failed = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $allFiles) {
-  $relative = $file.FullName.Substring($repoRoot.Length).TrimStart('\','/')
+  $relative = $file.FullName.Substring($repoRoot.Length).TrimStart([char[]]@(92,47))
   Write-Host "===== START TEST FILE: $relative ====="
   $psi = [System.Diagnostics.ProcessStartInfo]::new()
   $psi.FileName = (Get-Command node -ErrorAction Stop).Source
@@ -35,8 +41,10 @@ foreach ($file in $allFiles) {
     if (!$process.WaitForExit(90000)) {
       $process.Kill($true)
       $process.WaitForExit()
-      $null = $stdoutTask.GetAwaiter().GetResult()
-      $null = $stderrTask.GetAwaiter().GetResult()
+      $stdout = $stdoutTask.GetAwaiter().GetResult()
+      $stderr = $stderrTask.GetAwaiter().GetResult()
+      if ($stdout) { Write-Host $stdout }
+      if ($stderr) { Write-Host $stderr }
       Write-Host "===== EXTERNAL TIMEOUT (90s): $relative ====="
       $failed.Add("$relative [external timeout 90s]")
     } else {
