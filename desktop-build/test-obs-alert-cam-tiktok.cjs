@@ -98,23 +98,29 @@ test('Cam Room verifica el gateway HTTPS y rechaza enlaces viejos o de otro serv
   assert.match(cam,/tunnelError/);
 });
 test('TikTok reconoce textos anidados y cuenta posibles descartes sin mostrar datos privados',()=>{
-  // Windows git checkout usa CRLF en algunos archivos; normalizamos antes del corte.
-  const normalizedChat=chat.replace(/\r\n/g,'\n');
-  const start=normalizedChat.indexOf('function extractTikTokChat(data) {'),end=normalizedChat.indexOf('\n}\n',start)+2;
-  assert.ok(start>0&&end>start);
-  const code=normalizedChat.slice(start,end);
-  assert.match(code,/data\?\.data\?\.comment\?\.text/);
+  // Cargar los auxiliares reales junto con el extractor: la implementación nueva
+  // busca usuarios y texto recorriendo envoltorios del conector.
+  const normalizedChat=chat.replace(/\\r\\n/g,'\\n');
+  const start=normalizedChat.indexOf('function tiktokChatRecords(data){');
+  const end=normalizedChat.indexOf('// OBTENER USUARIO TIKTOK DESDE URL',start);
+  assert.ok(start>=0&&end>start,'Faltan los auxiliares de extracción de TikTok');
   const ctx=vm.createContext({
-    firstString:(...xs)=>xs.find(x=>typeof x==='string'&&x.trim())||'',
+    firstString:(...xs)=>xs.find(x=>(typeof x==='string'&&x.trim())||typeof x==='number')??'',
     findUrl:()=>'',getTikTokFollowerStatus:()=>false,getTikTokSubscriberStatus:()=>false
   });
-  vm.runInContext(code,ctx);
-  const d=ctx.extractTikTokChat({data:{user:{uniqueId:'otro_usuario',nickname:'Persona'},comment:{text:'Mensaje con estructura nueva'}}});
+  vm.runInContext(normalizedChat.slice(start,end)+';this.extract=extractTikTokChat',ctx);
+  const d=ctx.extract({data:{data:{msgId:'m-1',user:{uniqueId:'otro_usuario',nickname:'Persona'},comment:{text:'Mensaje con estructura nueva'}}}});
   assert.equal(d.user,'otro_usuario');
   assert.equal(d.text,'Mensaje con estructura nueva');
-  assert.match(chat,/const tiktokChatStats=\{/);
-  assert.match(chat,/tiktokChatStats\.muted\+\+/);
-  assert.match(chat,/tiktokChatStats\.forwarded\+\+/);
-  assert.match(chat,/comments:\{\.\.\.tiktokChatStats(?:,|\})/);
-  assert.doesNotMatch(chat,/'\[TIKTOK CHAT\]'\s*,\s*chat\.user/);
+  assert.equal(d.messageId,'m-1');
+  const nested=ctx.extract({payload:{data:{data:{content:{text:'Mensaje profundamente anidado'},user:{uniqueId:'viewer_2'}}}}});
+  assert.equal(nested.user,'viewer_2');
+  assert.equal(nested.text,'Mensaje profundamente anidado');
+  const profileOnly=ctx.extract({data:{user:{nickname:'No debe leerse como comentario'}}});
+  assert.equal(profileOnly.text,'');
+  assert.match(chat,/const tiktokChatStats=\\{/);
+  assert.match(chat,/tiktokChatStats\\.muted\\+\\+/);
+  assert.match(chat,/tiktokChatStats\\.forwarded\\+\\+/);
+  assert.match(chat,/comments:\\{\\.\\.\\.tiktokChatStats(?:,|\\})/);
+  assert.doesNotMatch(chat,/'\\[TIKTOK CHAT\\]'\\s*,\\s*chat\\.user/);
 });
