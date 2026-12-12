@@ -1,5 +1,5 @@
 name: GREÑA LIVE Desktop (kit de integración)
-# Stable release candidate: 6.0.20; publish only through the guarded v6020 workflow.
+# Stable release candidate: 6.0.21; publish only through the guarded v6020 workflow.
 on:
   workflow_dispatch:
   pull_request:
@@ -98,12 +98,13 @@ on:
       - '.github/workflows/grena-release-v6014.yml'
       - '.github/workflows/grena-release-v6015.yml'
       - '.github/workflows/grena-release-v6018.yml'
-      - 'desktop-build/verify-upgrade-6019-to-6020.ps1'
+      - 'desktop-build/verify-upgrade-6020-to-6021.ps1'
+      - 'desktop-build/test-obs-alert-cam-tiktok.cjs'
       - 'tests/release-v6018-final-gate.test.cjs'
       - 'alertas-tarjeta.html'
       - 'viewer-top5-overlay.html'
-      - 'desktop-build/verify-upgrade-6019-to-6020.ps1'
-      - '.github/workflows/grena-release-v6020.yml'
+      - 'desktop-build/verify-upgrade-6020-to-6021.ps1'
+      - '.github/workflows/grena-release-v6021.yml'
       - 'alertas-tarjeta.html'
       - 'viewer-top5-overlay.html'
       - 'tests/multichat-timeline-premium.test.mjs'
@@ -111,8 +112,8 @@ on:
       - 'tests/grena-v603-original-widget-separation.test.cjs'
       - 'tests/grena-v605-window-signal-live.test.cjs'
       - 'tests/superchat-pro-v3-integration.test.cjs'
-      - 'desktop-build/verify-upgrade-6019-to-6020.ps1'
-      - '.github/workflows/grena-release-v6020.yml'
+      - 'desktop-build/verify-upgrade-6020-to-6021.ps1'
+      - '.github/workflows/grena-release-v6021.yml'
   push:
     branches:
       - main
@@ -122,7 +123,7 @@ on:
       - 'grena-v4-live.js'
       - 'youtube-live.mjs'
       - 'tests/youtube-chat-viewers-recovery.test.mjs'
-      - 'desktop-build/verify-upgrade-6019-to-6020.ps1'
+      - 'desktop-build/verify-upgrade-6020-to-6021.ps1'
       - '.github/workflows/grena-release-v6018.yml'
       - 'tests/release-v6018-final-gate.test.cjs'
       - '.github/workflows/grena-release-v6012.yml'
@@ -194,7 +195,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $script = Join-Path (Get-Location) 'desktop-build/verify-upgrade-6019-to-6020.ps1'
+          $script = Join-Path (Get-Location) 'desktop-build/verify-upgrade-6020-to-6021.ps1'
           $tokens = $null
           $errors = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$errors)
@@ -202,7 +203,7 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             throw 'El script de actualización contiene errores de sintaxis PowerShell. No compilar instalador.'
           }
-          Write-Host 'OK: script de upgrade v6.0.19 -> v6.0.20 sin errores de sintaxis.'
+          Write-Host 'OK: script de upgrade v6.0.19 -> v6.0.21 sin errores de sintaxis.'
       - name: Verify and apply GREÑA Desktop integration
         shell: pwsh
         run: |
@@ -291,14 +292,14 @@ jobs:
             node --check $path
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Set distinct 6.0.20 release-candidate version for preview installer
+      - name: Set distinct 6.0.21 release-candidate version for preview installer
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          $pkg.version = "6.0.20-rc.1"
+          $pkg.version = "6.0.21-rc.1"
           $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
-          Write-Host "Instalador de prueba: 6.0.20-rc.1, no publicar en GitHub Releases"
+          Write-Host "Instalador de prueba: 6.0.21-rc.1, no publicar en GitHub Releases"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Repair and verify Electron updater runtime dependencies
@@ -318,14 +319,14 @@ jobs:
         run: |
           node --test tests/voice-http-fallback.test.mjs tests/obs-mascot-alpha-hardening.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify official GREÑA Live 6.0.20 version on main (never on pull requests)
+      - name: Verify official GREÑA Live 6.0.21 version on main (never on pull requests)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          if ($pkg.version -ne "6.0.20") { throw "Versión base inesperada; se cancela publicación estable." }
-          Write-Host "Versión oficial verificada: 6.0.20"
+          if ($pkg.version -ne "6.0.21") { throw "Versión base inesperada; se cancela publicación estable." }
+          Write-Host "Versión oficial verificada: 6.0.21"
       - name: Generate and verify GOLD GREÑA G icon for Windows
         shell: pwsh
         run: |
@@ -535,13 +536,13 @@ jobs:
       - name: Smoke test compiled Windows backend
         shell: pwsh
         run: ./desktop-build/smoke.ps1
-      - name: Verify installed upgrade from GREÑA 6.0.19 to 6.0.20 preserves user data
+      - name: Verify installed upgrade from GREÑA 6.0.19 to 6.0.21 preserves user data
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
-        run: ./desktop-build/verify-upgrade-6019-to-6020.ps1
+        run: ./desktop-build/verify-upgrade-6020-to-6021.ps1
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.20-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.20' }}
+          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.21-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.21' }}
           path: dist/*.exe
           if-no-files-found: error
