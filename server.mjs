@@ -39,7 +39,7 @@ const MOBILE_ORIGINS=new Set(LAN_IPV4.flatMap(ip=>['http://'+ip+':'+Number(proce
 
 const HOST=process.env.HOST||(CLOUD_MODE||MOBILE_LAN_ENABLED?'0.0.0.0':'127.0.0.1'), PORT=Number(process.env.PORT||8787), APP_ROOT=dirname(fileURLToPath(import.meta.url)), ROOT=APP_ROOT;
 let phasmoVoteServer=null;
-try{phasmoVoteServer=await startPhasmoVoteServer({root:APP_ROOT});}catch(e){console.warn('[Phasmophobia Votación] No se pudo iniciar:',e?.message||e)}
+if(!CLOUD_MODE)try{phasmoVoteServer=await startPhasmoVoteServer({root:APP_ROOT});}catch(e){console.warn('[Phasmophobia Votación] No se pudo iniciar:',e?.message||e)}
 const PUBLIC_URL=String(process.env.GRENA_PUBLIC_URL||(process.env.RAILWAY_PUBLIC_DOMAIN?`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`:'')).trim().replace(/\/$/,'');
 const BASE=PUBLIC_URL||`http://${HOST}:${PORT}`;
 // Stable across Railway containers of the same release; used only to refresh OBS browser pages.
