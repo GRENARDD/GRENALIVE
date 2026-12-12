@@ -405,7 +405,7 @@ function avisar(){
   for (const [u,v] of votos){
     const antes = previos.get(u);
     if (antes?.palabra === v.palabra) continue;
-    $('aviso').replaceChildren(avatar(v.nombre,'av'), v.nombre + (antes ? ' cambió su voto a ' : ' votó por ') + v.palabra);
+    $('aviso').replaceChildren(avatar(v.nombre,'av',v.avatar), v.nombre + (antes ? ' cambió su voto a ' : ' votó por ') + v.palabra);
     $('aviso').animate([{transform:'translateY(30px)',opacity:0},{transform:'none',opacity:1}], 350);
     volar();
     if (!fantasmas.has(v.palabra)) nuevoFantasma = true;
