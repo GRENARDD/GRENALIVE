@@ -13,8 +13,10 @@ test('Phasmophobia vote server serves the original page and keeps the state cont
  const dir=await mkdtemp(join(tmpdir(),'grena-phasmo-'));
  const html='<!doctype html><title>source-preserved</title>';
  await writeFile(join(dir,'votacion-chat.html'),html);
- const app=await startPhasmoVoteServer({root:dir,basePort:0});
+ await writeFile(join(dir,'phasmo-vote-multichat.mjs'),await readFile(join(ROOT,'phasmo-vote-multichat.mjs')));
+ let app;
  try {
+  app=await startPhasmoVoteServer({root:dir,basePort:0});
   const page=await fetch(app.panelUrl);
   assert.equal(page.status,200);
   assert.equal(await page.text(),html);
@@ -52,16 +54,18 @@ test('Phasmophobia vote server serves the original page and keeps the state cont
 test('Phasmophobia vote server moves to the next loopback port when 8765 is occupied',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'grena-phasmo-port-'));
  await writeFile(join(dir,'votacion-chat.html'),'<!doctype html>');
+ await writeFile(join(dir,'phasmo-vote-multichat.mjs'),await readFile(join(ROOT,'phasmo-vote-multichat.mjs')));
  const blocker=net.createServer();
  await new Promise((resolve,reject)=>{blocker.once('error',reject);blocker.listen(0,'127.0.0.1',resolve)});
  const occupied=blocker.address().port;
- const app=await startPhasmoVoteServer({root:dir,basePort:occupied});
+ let app;
  try {
+  app=await startPhasmoVoteServer({root:dir,basePort:occupied});
   assert.ok(app.port>occupied);
   assert.equal(new URL(app.obsUrl).hostname,'127.0.0.1');
   assert.equal(new URL(app.obsUrl).port,String(app.port));
  } finally {
-  await app.close();
+  if(app) await app.close();
   await new Promise(resolve=>blocker.close(resolve));
   await rm(dir,{recursive:true,force:true});
  }
