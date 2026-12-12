@@ -9,7 +9,8 @@ export function normalizePhasmoChatMessage(input={}) {
   if(!ALLOWED_PLATFORMS.has(platform)||!userId||!name||!text)return null;
   const safeAvatar=/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/i.test(avatar)?avatar:'';
   const messageId=String(input.messageId||input.message_id||input._historyId||input._historyCursor||'').trim();
-  const receivedAt=Number(input.receivedAt)||Date.now();
+  const sourceTimestamp=Number(input.receivedAt)||0;
+  const receivedAt=sourceTimestamp>1e12?sourceTimestamp:Date.now();
   const eventId=messageId||`${platform}:${userId}:${text}:${receivedAt}`;
   return {platform,userId,name,text,avatar:safeAvatar,messageId:eventId,receivedAt};
 }
