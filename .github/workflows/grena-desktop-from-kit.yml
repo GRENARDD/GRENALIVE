@@ -109,6 +109,7 @@ on:
       - 'viewer-top5-overlay.html'
       - 'tests/multichat-timeline-premium.test.mjs'
       - 'tests/compact-total-viewers-available.test.mjs'
+      - 'tests/phasmo-vote-server.test.mjs'
       - 'tests/grena-v603-original-widget-separation.test.cjs'
       - 'tests/grena-v605-window-signal-live.test.cjs'
       - 'tests/superchat-pro-v3-integration.test.cjs'
