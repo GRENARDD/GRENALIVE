@@ -556,6 +556,18 @@ pg(5,"Widgets para OBS","Cada gadget conserva siempre el mismo enlace de OBS: el
 
 /* 6 · Juegos */
 pg(6,"🎮 Juegos","Dinámicas conectadas al chat real de TikTok, Twitch, Kick y YouTube.",`
+<div class="card" id="phasmoVoteCard">
+ <div class="row" style="align-items:center;justify-content:space-between">
+  <div><div class="eb">PHASMOPHOBIA · VOTACIÓN POR CHAT</div><h3 style="font-size:19px;margin:4px 0">Votación de fantasmas</h3><small>Panel original integrado. Mantén GREÑA Live abierto mientras transmites.</small></div>
+  <span class="tag" id="phasmoVoteStatus">Comprobando servidor…</span>
+ </div>
+ <div class="row" style="margin:10px 0;align-items:center;flex-wrap:wrap">
+  <div class="code" id="phasmoObsUrl" style="flex:1;min-width:240px">Esperando dirección local…</div>
+  <button class="btn go" id="phasmoVoteCopy" disabled>Copiar URL OBS</button>
+  <small>OBS · Fuente de navegador · 1080 × 480</small>
+ </div>
+ <iframe id="phasmoVotePanel" title="Panel de votación Phasmophobia" src="about:blank" loading="eager" style="display:block;width:100%;height:610px;border:0;border-radius:12px;background:#000" referrerpolicy="no-referrer"></iframe>
+</div>
 <div class="g2">
  <div class="card" style="border-color:color-mix(in srgb,var(--g2) 55%,var(--line))">
   <div class="row" style="align-items:center"><div class="pi" style="font-size:22px;color:var(--g1)">🔤</div><div style="flex:1"><div class="eb">JUEGO PARA EL CHAT</div><h3 style="font-size:19px">CHAT EN CONTEXTO</h3><small>El público propone palabras en el directo y gana quien descubra la palabra secreta.</small></div><span class="tag">NUEVO</span></div>
@@ -569,6 +581,26 @@ pg(6,"🎮 Juegos","Dinámicas conectadas al chat real de TikTok, Twitch, Kick y
 <div class="card"><h3>Conectar Minecraft Bedrock PC</h3><small>Abre el chat de Minecraft con permisos de operador y pega el comando una vez por sesión.</small><div class="code" style="margin:10px 0">/connect ws://127.0.0.1:19135</div><button class="btn go" data-copy-near="1">Copiar comando</button><p class="m" style="font-size:12.5px">Puente listo · todavía no conectado.</p></div></div>
 <div class="g2"><div class="card"><h3>Jugar con amigos</h3><small>Sala GREÑA ID central: sin sala creada</small><label class="fld" style="margin:10px 0">Tu gamertag de Minecraft<input placeholder="Ejemplo: Sr Omi1524"></label><button class="btn go" data-v4-action="minecraft-save-gamertag">Guardar jugador</button><label class="fld" style="margin:10px 0">GREÑA ID de tu amigo<input placeholder="Usuario GREÑA ID"></label><button class="btn" data-v4-action="minecraft-invite">Enviar invitación</button></div>
 <div class="card"><h3>Votación activa</h3><p class="m">No hay votación activa.</p><div style="height:10px;border-radius:9px;background:var(--s2);margin:8px 0 18px"></div><h3>Resultados recientes</h3><p class="m">—</p></div></div>`);
+async function initPhasmoVoteWidget(){
+ const status=$("#phasmoVoteStatus"),urlBox=$("#phasmoObsUrl"),frame=$("#phasmoVotePanel"),copy=$("#phasmoVoteCopy");
+ try{
+  const response=await fetch("/api/phasmo-vote/status",{cache:"no-store"});
+  if(!response.ok)throw new Error("GREÑA no devolvió el estado del servidor");
+  const data=await response.json();
+  if(!data.ok||!data.panelUrl||!data.obsUrl)throw new Error("Servidor local no disponible");
+  urlBox.textContent=data.obsUrl;copy.disabled=false;
+  status.textContent="● SERVIDOR LOCAL ACTIVO";
+  status.style.color="var(--ok)";
+  if(frame.dataset.loaded!=="1"){frame.src=data.panelUrl;frame.dataset.loaded="1"}
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(data.obsUrl);toast("URL de OBS copiada.")}catch{urlBox.textContent=data.obsUrl;toast("No se pudo copiar automáticamente. Selecciona la URL.")}};
+ }catch(e){
+  status.textContent="Servidor no disponible";
+  status.style.color="var(--bad)";
+  urlBox.textContent="No se pudo iniciar el servidor local de votación.";
+  copy.disabled=true;
+ }
+}
+initPhasmoVoteWidget();
 $("#launchContextGame")?.addEventListener("click",()=>{
  const gameUrl=location.protocol==="http:"||location.protocol==="https:"
   ?new URL("/chat-en-contexto.html",location.href).href
