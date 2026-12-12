@@ -56,9 +56,9 @@ test('Phasmophobia vote server moves to the next loopback port when 8765 is occu
 test('GREÑA keeps the Phasmophobia panel iframe alive inside the Games page',async()=>{
  const index=await (await import('node:fs/promises')).readFile(join(ROOT,'index.html'),'utf8');
  const server=await (await import('node:fs/promises')).readFile(join(ROOT,'server.mjs'),'utf8');
- assert.match(index,/id="phasmoVotePanel"/);
- assert.match(index,/frame.dataset.loaded!=="1"/);
- assert.match(index,/\\/api\\/phasmo-vote\\/status/);
- assert.match(server,/startPhasmoVoteServer/);
- assert.match(server,/phasmoVoteServer\\?\\.close/);
+ assert.ok(index.includes('id="phasmoVotePanel"'));
+ assert.ok(index.includes('frame.dataset.loaded!=="1"'));
+ assert.ok(index.includes('/api/phasmo-vote/status'));
+ assert.ok(server.includes('startPhasmoVoteServer'));
+ assert.ok(server.includes('phasmoVoteServer?.close()'));
 });
