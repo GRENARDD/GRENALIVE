@@ -100,7 +100,7 @@ test('Cam Room verifica el gateway HTTPS y rechaza enlaces viejos o de otro serv
 test('TikTok reconoce textos anidados y cuenta posibles descartes sin mostrar datos privados',()=>{
   // Cargar los auxiliares reales junto con el extractor: la implementación nueva
   // busca usuarios y texto recorriendo envoltorios del conector.
-  const normalizedChat=chat.replace(/\\r\\n/g,'\\n');
+  const normalizedChat=chat.replace(/\r\n/g,'\n');
   const start=normalizedChat.indexOf('function tiktokChatRecords(data){');
   const end=normalizedChat.indexOf('// OBTENER USUARIO TIKTOK DESDE URL',start);
   assert.ok(start>=0&&end>start,'Faltan los auxiliares de extracción de TikTok');
@@ -118,9 +118,9 @@ test('TikTok reconoce textos anidados y cuenta posibles descartes sin mostrar da
   assert.equal(nested.text,'Mensaje profundamente anidado');
   const profileOnly=ctx.extract({data:{user:{nickname:'No debe leerse como comentario'}}});
   assert.equal(profileOnly.text,'');
-  assert.match(chat,/const tiktokChatStats=\\{/);
-  assert.match(chat,/tiktokChatStats\\.muted\\+\\+/);
-  assert.match(chat,/tiktokChatStats\\.forwarded\\+\\+/);
-  assert.match(chat,/comments:\\{\\.\\.\\.tiktokChatStats(?:,|\\})/);
-  assert.doesNotMatch(chat,/'\\[TIKTOK CHAT\\]'\\s*,\\s*chat\\.user/);
+  assert.match(chat,/const tiktokChatStats=\{/);
+  assert.match(chat,/tiktokChatStats\.muted\+\+/);
+  assert.match(chat,/tiktokChatStats\.forwarded\+\+/);
+  assert.match(chat,/comments:\{\.\.\.tiktokChatStats(?:,|\})/);
+  assert.doesNotMatch(chat,/'\[TIKTOK CHAT\]'\s*,\s*chat\.user/);
 });
