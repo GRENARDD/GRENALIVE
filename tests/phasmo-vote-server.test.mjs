@@ -19,7 +19,21 @@ test('Phasmophobia vote server serves the original page and keeps the state cont
   assert.equal(page.status,200);
   assert.equal(await page.text(),html);
   assert.equal(page.headers.get('content-type'),'text/html; charset=utf-8');
+  const logic=await fetch(app.baseUrl+'/phasmo-vote-multichat.mjs');
+  assert.equal(logic.status,200);
+  assert.match(logic.headers.get('content-type'),/javascript/);
+  assert.match(await logic.text(),/applyPhasmoVote/);
   assert.equal(await (await fetch(app.baseUrl+'/estado')).text(),'null');
+  const message={platform:'tiktok',userId:'viewer-1',nickname:'Viewer',text:'Jinn',avatar:'https://cdn.example/avatar.jpg',messageId:'tiktok-msg-1'};
+  assert.ok(app.pushChatMessage(message));
+  assert.equal(app.pushChatMessage(message),null);
+  const batch=await (await fetch(app.baseUrl+'/mensajes?after=0')).json();
+  assert.equal(batch.messages.length,1);
+  assert.equal(batch.messages[0].platform,'tiktok');
+  assert.equal(batch.messages[0].userId,'viewer-1');
+  assert.equal(batch.messages[0].name,'Viewer');
+  assert.equal(batch.messages[0].text,'Jinn');
+  assert.equal(batch.messages[0].avatar,'https://cdn.example/avatar.jpg');
 
   const payload={palabras:['Espíritu','Demonio'],estado:'activo',votos:[['viewer1',{nombre:'Viewer1',palabra:'Espíritu'}]]};
   const posted=await fetch(app.baseUrl+'/estado',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
