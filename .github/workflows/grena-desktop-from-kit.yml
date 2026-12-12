@@ -323,7 +323,24 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $failed = [System.Collections.Generic.List[string]]::new()
-          $testFiles = Get-ChildItem 'tests' -File | Where-Object { $_.Name -match '\\.test\\.(mjs|cjs|js)      - name: Verify compact GREÑA Mobile layout and activity history
+          $testFiles = Get-ChildItem 'tests' -File | Where-Object { $_.Name -like '*.test.mjs' -or $_.Name -like '*.test.cjs' -or $_.Name -like '*.test.js' } | Sort-Object FullName
+          foreach ($file in $testFiles) {
+            Write-Host "::group::Isolated test file: $($file.Name)"
+            node --test --test-timeout=60000 --test-reporter=spec $file.FullName
+            $code = $LASTEXITCODE
+            Write-Host '::endgroup::'
+            if ($code -ne 0) {
+              $failed.Add($file.FullName)
+              Write-Host "::error file=$($file.FullName)::Test file failed or did not exit (exit $code)"
+            }
+          }
+          if ($failed.Count -gt 0) {
+            Write-Host 'Files with isolated failures:'
+            $failed | ForEach-Object { Write-Host $_ }
+            throw "$($failed.Count) test file(s) failed in isolation."
+          }
+          Write-Host "All $($testFiles.Count) test files passed individually."
+      - name: Verify compact GREÑA Mobile layout and activity history
         run: node --test tests/mobile-one-screen.test.mjs
       - name: Verify voice HTTP fallback and mascot alpha source (pixel CI runs independently)
         shell: pwsh
