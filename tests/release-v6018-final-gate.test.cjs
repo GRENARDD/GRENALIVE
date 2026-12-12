@@ -21,7 +21,7 @@ test('6.0.19 remains the previous stable release and 6.0.20 is the next guarded 
   assert.ok(build.includes('GRENA-LIVE-RC-6.0.21-Windows'));
   assert.ok(release.includes("VERSION: '6.0.20'"));
   assert.ok(release.includes('gh release create'));
-  assert.ok(release.includes('GRENA-LIVE-Installer-Windows-v6.0.21'));
+  assert.ok(release.includes('GRENA-LIVE-Installer-Windows-v6.0.20'));
   assert.ok(upgrade.includes("$oldVersion='6.0.19'"));
   assert.ok(upgrade.includes("$newVersion='6.0.20'"));
   assert.ok(upgrade.includes('6.0.19 -> 6.0.20'));
