@@ -1,5 +1,6 @@
+param([string]$RepoRoot = (Join-Path $PSScriptRoot '..'))
 $ErrorActionPreference = 'Stop'
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$repoRoot = (Resolve-Path $RepoRoot).Path
 $excluded = @('node_modules', '.git', 'dist', '.kit', 'coverage')
 $allFiles = Get-ChildItem -LiteralPath $repoRoot -Recurse -File |
   Where-Object {
@@ -16,8 +17,6 @@ $failed = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $allFiles) {
   $relative = $file.FullName.Substring($repoRoot.Length).TrimStart('\','/')
   Write-Host "===== START TEST FILE: $relative ====="
-  $stdoutPath = [System.IO.Path]::GetTempFileName()
-  $stderrPath = [System.IO.Path]::GetTempFileName()
   $psi = [System.Diagnostics.ProcessStartInfo]::new()
   $psi.FileName = (Get-Command node -ErrorAction Stop).Source
   $psi.WorkingDirectory = $repoRoot
@@ -54,7 +53,6 @@ foreach ($file in $allFiles) {
     }
   } finally {
     $process.Dispose()
-    Remove-Item -LiteralPath $stdoutPath,$stderrPath -Force -ErrorAction SilentlyContinue
   }
 }
 if ($failed.Count -gt 0) {
