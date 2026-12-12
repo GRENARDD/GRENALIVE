@@ -247,8 +247,9 @@ function dibujar(con){
     f.style.top = k * 80 + 'px';
     f.children[1].textContent = n.length;
     const q = f.children[2], ult = n.slice(-5);
-    if (q.dataset.f !== n.join()) {
-      q.dataset.f = n.join();
+    const voteSignature=JSON.stringify(n.map(v=>[v.nombre,v.avatar]));
+    if (q.dataset.f !== voteSignature) {
+      q.dataset.f = voteSignature;
       q.replaceChildren(...ult.map(x => avatar(x.nombre,'av',x.avatar)), crear('span','',n.slice(-3).map(x=>x.nombre).reverse().join(', ')));
     }
     f.children[3].style.width = n.length / votos.size * 100 + '%';
@@ -274,7 +275,7 @@ function revelar(con){
 }
 
 function pintar(){
-  const lista = palabras.map(p => ({p, n: [...votos.values()].filter(v => v.palabra === p).map(v => v.nombre)}))
+  const lista = palabras.map(p => ({p, n: [...votos.values()].filter(v => v.palabra === p)}))
     .sort((a,b) => b.n.length - a.n.length);
   const max = lista[0] ? lista[0].n.length : 0;
   const con = lista.filter(x => x.n.length);
