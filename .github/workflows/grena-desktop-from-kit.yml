@@ -1,5 +1,5 @@
 name: GREÑA LIVE Desktop (kit de integración)
-# Stable release candidate: 6.0.21; publish only through the guarded v6020 workflow.
+# Stable release candidate: 6.0.21; publish only through the guarded v6021 workflow.
 on:
   workflow_dispatch:
   pull_request:
@@ -203,7 +203,7 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             throw 'El script de actualización contiene errores de sintaxis PowerShell. No compilar instalador.'
           }
-          Write-Host 'OK: script de upgrade v6.0.19 -> v6.0.21 sin errores de sintaxis.'
+          Write-Host 'OK: script de upgrade v6.0.20 -> v6.0.21 sin errores de sintaxis.'
       - name: Verify and apply GREÑA Desktop integration
         shell: pwsh
         run: |
@@ -536,7 +536,7 @@ jobs:
       - name: Smoke test compiled Windows backend
         shell: pwsh
         run: ./desktop-build/smoke.ps1
-      - name: Verify installed upgrade from GREÑA 6.0.19 to 6.0.21 preserves user data
+      - name: Verify installed upgrade from GREÑA 6.0.20 to 6.0.21 preserves user data
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: ./desktop-build/verify-upgrade-6020-to-6021.ps1
