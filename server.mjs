@@ -134,7 +134,6 @@ if(!chatManagedByLauncher){
   await ensureChatServer();
   chatEnsureTimer=setInterval(()=>ensureChatServer().catch(()=>{}),3000);
 }
-connectPhasmoMultichat();
 let phasmoChatSocket=null,phasmoChatRetryTimer=null,phasmoChatStopped=false;
 function connectPhasmoMultichat(){
   if(CLOUD_MODE||!phasmoVoteServer||phasmoChatStopped||phasmoChatSocket&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(phasmoChatSocket.readyState))return;
@@ -150,6 +149,7 @@ function connectPhasmoMultichat(){
   const retry=()=>{if(phasmoChatSocket===socket)phasmoChatSocket=null;if(!phasmoChatStopped&&!phasmoChatRetryTimer){phasmoChatRetryTimer=setTimeout(()=>{phasmoChatRetryTimer=null;connectPhasmoMultichat()},2500);phasmoChatRetryTimer.unref?.()}};
   socket.on('close',retry);socket.on('error',retry);
 }
+connectPhasmoMultichat();
 function stopOwnedChat(){phasmoChatStopped=true;if(phasmoChatRetryTimer)clearTimeout(phasmoChatRetryTimer);try{phasmoChatSocket?.close()}catch{};if(chatEnsureTimer)clearInterval(chatEnsureTimer);try{chatChild?.kill()}catch{};try{phasmoVoteServer?.close()}catch{}}
 function stopCamTunnelProcess(){try{camTunnelProcess?.kill()}catch{}}
 // No anulamos la terminación normal del proceso: limpiamos hijos y dejamos terminar Node.
