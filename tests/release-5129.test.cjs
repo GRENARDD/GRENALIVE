@@ -31,7 +31,7 @@ test('6.0.20 to 6.0.21 stable gate requires verified Windows build and preserves
  assert.match(upgrade,/\$oldVersion='6\.0\.20'/);
  assert.match(upgrade,/\$newVersion='6\.0\.21'/);
  assert.match(upgrade,/Assert-ProfilePreserved '6.0.20'/);
- assert.match(upgrade,/Assert-ProfilePreserved '6.0.20'/);
+ assert.match(upgrade,/Assert-ProfilePreserved '6.0.21'/);
  assert.match(release,/VERSION: '6\.0\.21'/);
  assert.match(release,/\$TESTED_SHA/);
  assert.match(release,/gh run download/);
