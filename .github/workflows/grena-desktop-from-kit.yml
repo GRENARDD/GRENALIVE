@@ -318,7 +318,7 @@ jobs:
         timeout-minutes: 15
         run: npm test -- --test-timeout=60000 --test-reporter=spec
       - name: Isolate every Node test file after suite failure
-        if: steps.node-suite.outcome == 'failure'
+        if: steps.node-suite.outcome == 'success' || steps.node-suite.outcome == 'failure'
         timeout-minutes: 180
         shell: pwsh
         run: ./desktop-build/run-node-tests-isolated.ps1
@@ -864,7 +864,7 @@ jobs:
         timeout-minutes: 15
         run: npm test -- --test-timeout=60000 --test-reporter=spec
       - name: Isolate main baseline tests after suite failure
-        if: steps.main-suite.outcome == 'failure'
+        if: steps.main-suite.outcome == 'success' || steps.main-suite.outcome == 'failure'
         working-directory: main
         timeout-minutes: 180
         shell: pwsh
