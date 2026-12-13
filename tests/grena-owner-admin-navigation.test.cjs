@@ -35,6 +35,6 @@ test('license status refreshes verified owner role from Cloudflare before return
 test('license page exposes one-time owner claim only when Cloudflare reports no configured owner',()=>{
  const page=file('license.html');
  assert.match(page,/api\('\/api\/license\/owner\/status'\)/);
- assert.match(page,/if\(owner\.configured===false\)el\('owner-setup'\)\.hidden=false/);
+ assert.match(page,/if\(owner\.configured===false&&owner\.registered===true\)el\('owner-setup'\)\.hidden=false/);
  assert.match(page,/el\('owner-claim'\)\.onclick=async/);
 });
