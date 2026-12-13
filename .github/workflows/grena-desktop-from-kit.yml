@@ -579,7 +579,7 @@ jobs:
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.22-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.21' }}
+          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.22-Windows' || (github.ref == 'refs/heads/main' && 'GRENA-LIVE-Installer-Windows-v6.0.21' || 'GRENA-LIVE-Installer-Windows-v6.0.22') }}
           path: dist/*.exe
           if-no-files-found: error
 
