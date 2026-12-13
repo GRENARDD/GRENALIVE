@@ -10,6 +10,8 @@ const ONLINE_MS=135000;
 const sha=value=>createHash('sha256').update(String(value)).digest('hex');
 const token=()=>randomBytes(32).toString('base64url');
 const normalizeUser=v=>String(v||'').trim().toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^a-z0-9_.-]/g,'').slice(0,32);
+const legacyNormalizeUser=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,32);
+const sameUsername=(a,b)=>normalizeUser(a)===normalizeUser(b)||legacyNormalizeUser(a)===legacyNormalizeUser(b);
 const normalizeEmail=v=>String(v||'').trim().toLowerCase().slice(0,254);
 const pwHash=(password,salt)=>new Promise((resolve,reject)=>scrypt(String(password),String(salt),64,(err,result)=>err?reject(err):resolve(result.toString('hex'))));
 const same=(a,b)=>{const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length>0&&x.length===y.length&&timingSafeEqual(x,y)};
@@ -126,7 +128,7 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
  async function loginCentralIdentity(username,password){
    if(!centralConfigured())throw Object.assign(Error('Cloudflare no está configurado.'),{status:503});
    const result=await callCloud('/api/license/identity/login',{username:normalizeUser(username),password,deviceId:installId});
-   if(!result?.token||normalizeUser(result?.user?.username)!==normalizeUser(username)){
+   if(!result?.token||!sameUsername(result?.user?.username,username)){
      throw Object.assign(Error('Cloudflare devolvió una identidad distinta o incompleta.'),{status:502});
    }
    return result;
@@ -137,13 +139,13 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
      username:normalizeUser(user.username),email:normalizeEmail(user.email),
      displayName:String(user.displayName||user.username||'').trim().slice(0,40),password,deviceId:installId
    });
-   if(!result?.token||normalizeUser(result?.user?.username)!==normalizeUser(user.username)){
+   if(!result?.token||!sameUsername(result?.user?.username,user.username)){
      throw Object.assign(Error('No se confirmó el registro de GREÑA ID en Cloudflare.'),{status:502});
    }
    return result;
  }
  async function attachCentralSession(localUserId,result,username){
-   if(!result?.token||normalizeUser(result?.user?.username)!==normalizeUser(username)){
+   if(!result?.token||!sameUsername(result?.user?.username,username)){
      throw Object.assign(Error('La identidad central no coincide con este perfil.'),{status:409});
    }
    const old=await getCached(localUserId);
