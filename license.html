@@ -70,7 +70,7 @@ el('owner-claim').onclick=async()=>{
 };
 api('/api/license/owner/status').then(async owner=>{
   // Show the one-time claim only while D1 has no owner. Never expose it once an owner exists.
-  if(owner.configured===false)el('owner-setup').hidden=false;
+  if(owner.configured===false&&owner.registered===true)el('owner-setup').hidden=false;
   await refresh();
 }).catch(()=>api('/api/license/status').then(paint).catch(e=>message(e.message)));
 if(location.hash==='#propietario')el('owner-setup').hidden=false;
