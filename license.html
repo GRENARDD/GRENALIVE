@@ -57,18 +57,21 @@ el('sync-form').onsubmit=async e=>{
 };
 el('refresh').onclick=refresh;
 el('logout').onclick=async()=>{await fetch('/api/account/logout',{method:'POST'}).catch(()=>{});location.replace('/login.html')};
-api('/api/license/status').then(paint).catch(e=>message(e.message));
-if(location.hash==='#propietario'){
-  el('owner-setup').hidden=false;
-  el('owner-claim').onclick=async()=>{
-    const key=el('ownerKey').value;el('owner-claim').disabled=true;
-    try{
-      const r=await api('/api/license/owner/claim',{adminKey:key});
-      el('ownerKey').value='';el('owner-msg').textContent=r.message||'Tu cuenta quedó vinculada.';
-      location.hash='';
-      setTimeout(()=>location.assign('/mode.html'),1100);
-    }catch(e){el('owner-msg').textContent=e.message}
-    finally{el('owner-claim').disabled=false}
-  };
-}
+el('owner-claim').onclick=async()=>{
+  const key=el('ownerKey').value;el('owner-claim').disabled=true;
+  try{
+    const r=await api('/api/license/owner/claim',{adminKey:key});
+    el('ownerKey').value='';el('owner-msg').textContent=r.message||'Tu cuenta quedó vinculada.';
+    location.hash='';
+    await refresh();
+    setTimeout(()=>location.assign('/mode.html'),1100);
+  }catch(e){el('owner-msg').textContent=e.message}
+  finally{el('owner-claim').disabled=false}
+};
+api('/api/license/owner/status').then(async owner=>{
+  // Show the one-time claim only while D1 has no owner. Never expose it once an owner exists.
+  if(owner.configured===false)el('owner-setup').hidden=false;
+  await refresh();
+}).catch(()=>api('/api/license/status').then(paint).catch(e=>message(e.message)));
+if(location.hash==='#propietario')el('owner-setup').hidden=false;
 </script></body></html>
