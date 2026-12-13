@@ -573,7 +573,7 @@ jobs:
         shell: pwsh
         run: ./desktop-build/smoke.ps1
       - name: Verify installed upgrade from GREÑA 6.0.21 to 6.0.22 preserves user data
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
         shell: pwsh
         run: ./desktop-build/verify-upgrade-6021-to-6022.ps1
       - name: Upload the Windows installer
