@@ -22,15 +22,15 @@ test('6.0.14 ships a real transparent 256px GREÑA G mark instead of default Ele
  assert.ok(ci.indexOf('Generate and verify GOLD GREÑA G icon')<ci.indexOf('Build Windows installer safely'));
 });
 
-test('6.0.21 to 6.0.22 upgrade gate requires verified Windows build and preserves profiles during upgrade',()=>{
+test('6.0.20 to 6.0.22 upgrade gate requires verified Windows build and preserves profiles during upgrade',()=>{
  const ci=source('.github/workflows/grena-desktop-from-kit.yml');
  const release=source('.github/workflows/grena-release-v6021.yml');
- const upgrade=source('desktop-build/verify-upgrade-6021-to-6022.ps1');
+ const upgrade=source('desktop-build/verify-upgrade-6020-to-6022.ps1');
  assert.match(ci,/Verify official GREÑA Live 6\.0\.21 version on main/);
  assert.match(ci,/GRENA-LIVE-Installer-Windows-v6\.0\.21/);
- assert.match(upgrade,/\$oldVersion='6\.0\.21'/);
+ assert.match(upgrade,/\$oldVersion='6\.0\.20'/);
  assert.match(upgrade,/\$newVersion='6\.0\.22'/);
- assert.match(upgrade,/Assert-ProfilePreserved '6.0.21'/);
+ assert.match(upgrade,/Assert-ProfilePreserved '6.0.20'/);
  assert.match(upgrade,/Assert-ProfilePreserved '6.0.22'/);
  assert.match(release,/VERSION: '6\.0\.21'/);
  assert.match(release,/\$TESTED_SHA/);
