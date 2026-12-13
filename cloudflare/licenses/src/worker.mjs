@@ -49,7 +49,9 @@ async function fishRead(env,userId){
 }
 function validFishApi(value){return typeof value==='string'&&value.length>=20&&value.length<=512&&/^[\x21-\x7e]+$/.test(value)}
 
-const cleanUser=x=>String(x||'').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,32);
+const normalizeIdentity=x=>String(x||'').trim().toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'');
+const cleanUser=x=>normalizeIdentity(x).replace(/[^a-z0-9_.-]/g,'').slice(0,32);
+const legacyCleanUser=x=>String(x||'').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,32);
 const cleanEmail=x=>String(x||'').trim().toLowerCase().slice(0,254);
 const githubActionsTestUser=u=>{
  const id=[u?.username,u?.display_name,u?.email].map(x=>String(x||'')).join(' ').toLowerCase();
@@ -355,7 +357,8 @@ async function handle(req,env){
  if(path==='/api/license/identity/login'){
    if(await limiter(env,req,'login',20))return fail('Demasiados intentos de acceso.',429);
    const b=await body(req),username=cleanUser(b.username),password=String(b.password||'');
-   const u=await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(username).first();
+   const legacyUsername=legacyCleanUser(b.username);
+   const u=await env.DB.prepare('SELECT * FROM users WHERE username=? OR username=? LIMIT 1').bind(username,legacyUsername).first();
    // Same KDF cost even for a non-existent account, to limit account enumeration.
    const derived=await passHash(password,u?.salt||'not-a-registered-user');
    if(!u)return fail('Usuario central no registrado.',404);
