@@ -296,14 +296,14 @@ jobs:
             node --check $path
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Set distinct 6.0.21 release-candidate version for preview installer
+      - name: Set distinct 6.0.22 release-candidate version for preview installer
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          $pkg.version = "6.0.21-rc.1"
+          $pkg.version = "6.0.22-rc.1"
           $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
-          Write-Host "Instalador de prueba: 6.0.21-rc.1, no publicar en GitHub Releases"
+          Write-Host "Instalador de prueba: 6.0.22-rc.1, no publicar en GitHub Releases"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Repair and verify Electron updater runtime dependencies
@@ -578,7 +578,7 @@ jobs:
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.21-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.21' }}
+          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.22-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.21' }}
           path: dist/*.exe
           if-no-files-found: error
 
