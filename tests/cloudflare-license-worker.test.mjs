@@ -32,6 +32,21 @@ async function request(env,path,body=null,{admin='',token='',method}={}){
  const result=await worker.fetch(new Request('https://license.test'+path,{method:method||(body?'POST':'GET'),headers,body:body?JSON.stringify(body):undefined}),env);
  return {status:result.status,data:await result.json()};
 }
+test('GREÑA ID: los nombres con ñ se normalizan igual que su variante ASCII al registrar e iniciar sesión',async()=>{
+ const {DB,close}=mockD1(),env={DB,ADMIN_KEY:ADMIN};
+ try{
+   const created=await request(env,'/api/license/identity/register',{username:'greña_rd',email:'owner-unicode@example.test',password:'safe-owner-password'});
+   assert.equal(created.status,201);
+   assert.equal(created.data.user.username,'grena_rd');
+   const login=await request(env,'/api/license/identity/login',{username:'greña_rd',password:'safe-owner-password'});
+   assert.equal(login.status,200);
+   assert.equal(login.data.user.id,created.data.user.id);
+   const asciiLogin=await request(env,'/api/license/identity/login',{username:'grena_rd',password:'safe-owner-password'});
+   assert.equal(asciiLogin.status,200);
+   assert.equal(asciiLogin.data.user.id,created.data.user.id);
+ }finally{close()}
+});
+
 test('Workerd producción: el costo PBKDF2 no supera el límite de 100.000 iteraciones',()=>{
  assert.equal(PBKDF2_ITERATIONS,100000);
 });
