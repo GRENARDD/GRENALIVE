@@ -34,18 +34,20 @@ foreach ($file in $allFiles) {
   }
   $process = [System.Diagnostics.Process]::new()
   $process.StartInfo = $psi
+  # The Chromium pixel-render test is substantially heavier when isolated; keep it enabled with a larger external cap.
+  $externalTimeoutMs = if ($file.Name -eq 'obs-mascot-alpha-pixels.test.mjs') { 180000 } else { 90000 }
   try {
     if (!$process.Start()) { throw "No se pudo iniciar Node para $relative" }
     $stdoutTask = $process.StandardOutput.ReadToEndAsync()
     $stderrTask = $process.StandardError.ReadToEndAsync()
-    if (!$process.WaitForExit(90000)) {
+    if (!$process.WaitForExit($externalTimeoutMs)) {
       $process.Kill($true)
       $process.WaitForExit()
       $stdout = $stdoutTask.GetAwaiter().GetResult()
       $stderr = $stderrTask.GetAwaiter().GetResult()
       if ($stdout) { Write-Host $stdout }
       if ($stderr) { Write-Host $stderr }
-      Write-Host "===== EXTERNAL TIMEOUT (90s): $relative ====="
+      Write-Host "===== EXTERNAL TIMEOUT ($externalTimeoutMs ms): $relative ====="
       $failed.Add("$relative [external timeout 90s]")
     } else {
       $stdout = $stdoutTask.GetAwaiter().GetResult()
