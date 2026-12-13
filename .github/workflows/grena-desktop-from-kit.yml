@@ -122,6 +122,7 @@ on:
       - main
       - feature/phasmo-vote-multichat-bridge
       - feature/6.0.22-owner-license-sync
+      - feature/6.0.22-final-installer
     paths:
       - 'package.json'
       - 'package-lock.json'
