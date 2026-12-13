@@ -9,7 +9,7 @@ const DAY=24*60*60*1000;
 const ONLINE_MS=135000;
 const sha=value=>createHash('sha256').update(String(value)).digest('hex');
 const token=()=>randomBytes(32).toString('base64url');
-const normalizeUser=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,32);
+const normalizeUser=v=>String(v||'').trim().toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9_.-]/g,'').slice(0,32);
 const normalizeEmail=v=>String(v||'').trim().toLowerCase().slice(0,254);
 const pwHash=(password,salt)=>new Promise((resolve,reject)=>scrypt(String(password),String(salt),64,(err,result)=>err?reject(err):resolve(result.toString('hex'))));
 const same=(a,b)=>{const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length>0&&x.length===y.length&&timingSafeEqual(x,y)};
