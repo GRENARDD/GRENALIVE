@@ -464,11 +464,14 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
        return reply(res,200,{ok:true,configured:false,source:'none'}),true;
      }
      if(pathname==='/api/license/status'&&req.method==='GET'){
+       // Refresh administrator ownership from Cloudflare before presenting a cached license badge.
+       // This repairs stale local status after the owner was linked centrally or the session changed.
+       await ownerStatus(u.id);
        const c=await getCached(u.id);
        return reply(res,200,{ok:true,registered:!!c?.token,connected:!!c?.connected,license:c?.license||null,allowed:localAllowed(c),permanentAccess:c?.permanentAccess===true,isAdmin:c?.administratorAccess===true,syncError:remoteUrl?(c?.syncError||''):'Cloudflare aún no está configurado por el administrador.',lastValidatedAt:c?.lastValidatedAt||null}),true;
      }
      if(pathname==='/api/license/refresh'&&req.method==='POST'){
-       await heartbeat(u.id);const c=await getCached(u.id);
+       await heartbeat(u.id);await ownerStatus(u.id);const c=await getCached(u.id);
        return reply(res,200,{ok:true,registered:!!c?.token,connected:!!c?.connected,license:c?.license||null,allowed:localAllowed(c),permanentAccess:c?.permanentAccess===true,isAdmin:c?.administratorAccess===true,syncError:remoteUrl?(c?.syncError||''):'Cloudflare aún no está configurado por el administrador.'}),true;
      }
      if(pathname==='/api/license/redeem'&&req.method==='POST'){
