@@ -121,6 +121,7 @@ on:
     branches:
       - main
       - feature/phasmo-vote-multichat-bridge
+      - feature/6.0.22-owner-license-sync
     paths:
       - 'package.json'
       - 'package-lock.json'
