@@ -5,7 +5,7 @@ const src=file=>readFileSync(join(__dirname,'..',file),'utf8');
 test('5.1.29 uses a unique artifact and does not silently publish a tag build',()=>{
  const flow=src('.github/workflows/grena-desktop-from-kit.yml');
  assert.match(flow,/Verify official GREÑA Live 6\.0\.21 version on main/);
- assert.match(flow,/GRENA-LIVE-Installer-Windows-v6\.0\.21/);
+ assert.match(flow,/GRENA-LIVE-Installer-Windows-v6\.0\.22/);
  assert.match(flow,/electron-builder --win nsis --x64 --publish never/);
  assert.doesNotMatch(flow,/electron-builder --win nsis --x64 --publish always/);
  assert.match(flow,/verify-upgrade-6020-to-6021\.ps1/);
@@ -37,7 +37,7 @@ test('release 5.1.19 requires successful build at current commit and owner still
  assert.match(flow,/gh run download/);
  assert.match(flow,/sha512/);
  assert.match(flow,/gh release create/);
- assert.match(up,/tag\[1:\] if tag else '6\.0\.21'/);
+ assert.match(up,/tag\[1:\] if tag else '6\.0\.22'/);
  assert.match(up,/const releaseBase='https:\/\/grena-live-licenses/);
  assert.match(up,/autoUpdater\.autoDownload=false/);
  assert.match(up,/autoUpdater\.checkForUpdates\(\)/);
