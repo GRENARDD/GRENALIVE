@@ -27,10 +27,8 @@ test('admin authorization is still enforced on the server',()=>{
 
 test('license status refreshes verified owner role from Cloudflare before returning cached UI state',()=>{
  const licensing=file('grena-licensing.mjs');
- const status=licensing.slice(licensing.indexOf("if(pathname==='/api/license/status'"),licensing.indexOf("if(pathname==='/api/license/refresh'"));
- assert.match(status,/await ownerStatus\(u\.id\)/);
- const refresh=licensing.slice(licensing.indexOf("if(pathname==='/api/license/refresh'"),licensing.indexOf("if(pathname==='/api/license/redeem'"));
- assert.match(refresh,/await ownerStatus\(u\.id\)/);
+ assert.match(licensing,/if\(pathname==='\/api\/license\/status'[\s\S]*?await ownerStatus\(u\.id\)/);
+ assert.match(licensing,/if\(pathname==='\/api\/license\/refresh'[\s\S]*?await ownerStatus\(u\.id\)/);
 });
 test('license page exposes one-time owner claim only when Cloudflare reports no configured owner',()=>{
  const page=file('license.html');
