@@ -49,7 +49,7 @@ async function fishRead(env,userId){
 }
 function validFishApi(value){return typeof value==='string'&&value.length>=20&&value.length<=512&&/^[\x21-\x7e]+$/.test(value)}
 
-const normalizeIdentity=x=>String(x||'').trim().toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'');
+const normalizeIdentity=x=>String(x||'').trim().toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'');
 const cleanUser=x=>normalizeIdentity(x).replace(/[^a-z0-9_.-]/g,'').slice(0,32);
 const legacyCleanUser=x=>String(x||'').trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,32);
 const cleanEmail=x=>String(x||'').trim().toLowerCase().slice(0,254);
