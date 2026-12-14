@@ -195,10 +195,10 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
    const local=await getCached(userId);if(!local?.token)return;
    try{
      const r=await callCloud('/api/license/heartbeat',{deviceId:installId},local.token);
-     const owner=r.permanentAccess===true;
+     const owner=r.permanentAccess===true,validatedAt=Date.now();
      await updateCached(userId,{connected:true,license:r.license,permanentAccess:owner,administratorAccess:owner,
-       ownerStatusCheckedAt:Date.now(),lastValidatedAt:Date.now(),syncError:''});
-   }catch(e){await updateCached(userId,{connected:false,syncError:String(e.message||e).slice(0,180)}).catch(()=>{})}
+       ownerStatusCheckedAt:validatedAt,lastSyncAttemptAt:validatedAt,lastValidatedAt:validatedAt,syncError:''});
+   }catch(e){await updateCached(userId,{connected:false,lastSyncAttemptAt:Date.now(),syncError:String(e.message||e).slice(0,180)}).catch(()=>{})}
  }
  function localAllowed(local){
    // Verified D1 ownership has no expiry and requires no timed license or code.
@@ -484,10 +484,14 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
      if(pathname==='/api/license/status'&&req.method==='GET'){
        let c=await getCached(u.id);
        // Refresh stale central ownership/license state when the creator opens Mi licencia.
-       if(c?.token&&remoteUrl&&(c.connected!==true||Date.now()-Number(c.lastValidatedAt||0)>45000)){
+       const lastAttempt=Number(c?.lastSyncAttemptAt||c?.lastValidatedAt||0);
+       if(c?.token&&remoteUrl&&Date.now()-lastAttempt>45000){
          await heartbeat(u.id).catch(()=>{});
          c=await getCached(u.id);
        }
+       // Keep the owner/admin badge in step with the central owner record as well.
+       if(c?.token)await ownerStatus(u.id).catch(()=>{});
+       c=await getCached(u.id);
        return reply(res,200,{ok:true,registered:!!c?.token,connected:!!c?.connected,license:c?.license||null,allowed:localAllowed(c),permanentAccess:c?.permanentAccess===true,isAdmin:c?.administratorAccess===true,syncError:remoteUrl?(c?.syncError||''):'Cloudflare aún no está configurado por el administrador.',lastValidatedAt:c?.lastValidatedAt||null}),true;
      }
      if(pathname==='/api/license/refresh'&&req.method==='POST'){
