@@ -34,7 +34,7 @@ test('official v6.0.22 release gate is separate from PR previews and preserves t
  const previousRelease=file('.github/workflows/grena-release-v6014.yml');
  assert.ok(workflow.includes('Verify official GREÑA Live 6.0.22 version on main'));
  assert.ok(workflow.includes('GRENA-LIVE-Installer-Windows-v6.0.22'));
- assert.ok(workflow.includes('verify-upgrade-6020-to-6021.ps1'));
+ assert.ok(workflow.includes('verify-upgrade-6020-to-6022.ps1'));
  assert.ok(release.includes('Publish official v6.0.22 release'));
  assert.ok(release.includes('Verify production GREÑA ID Worker has secure shared rooms'));
  assert.ok(upgrade.includes("$oldVersion='6.0.20'"));
