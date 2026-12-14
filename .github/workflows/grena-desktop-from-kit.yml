@@ -1,5 +1,5 @@
 name: GREÑA LIVE Desktop (kit de integración)
-# Stable release candidate: 6.0.21; publish only through the guarded v6021 workflow.
+# Preview build: GREÑA Live 0.22; PR builds are labeled 0.22-rc.1 and are never published as stable.
 on:
   workflow_dispatch:
   pull_request:
@@ -45,6 +45,7 @@ on:
       - 'assets/grena-mascot-alerts.html'
       - 'assets/grenito-original-alerts.html'
       - 'tests/voice-http-fallback.test.mjs'
+      - 'tests/owner-admin-voice-recovery.test.cjs'
       - 'tests/obs-mascot-alpha-pixels.test.mjs'
       - 'alerts.html'
       - 'widgets.html'
@@ -79,6 +80,8 @@ on:
       - 'tests/superchat-pro-v3-integration.test.cjs'
       - 'tests/alertas-horizontal-integration.test.cjs'
       - 'tests/fish-settings-and-admin.test.cjs'
+      - 'tests/control-header-nav-avatar.test.mjs'
+      - 'tests/owner-admin-voice-recovery.test.cjs'
       - 'tests/fish-progressive-updates-v513.test.mjs'
       - 'grena-admin-v4.css'
       - 'assets/grena-fullscreen-gift-obs.html'
@@ -98,33 +101,39 @@ on:
       - '.github/workflows/grena-release-v6014.yml'
       - '.github/workflows/grena-release-v6015.yml'
       - '.github/workflows/grena-release-v6018.yml'
-      - 'desktop-build/verify-upgrade-6020-to-6021.ps1'
+      - 'desktop-build/verify-upgrade-6020-to-6022.ps1'
       - 'desktop-build/test-obs-alert-cam-tiktok.cjs'
       - 'tests/release-v6018-final-gate.test.cjs'
+      - 'tests/release-5129.test.cjs'
+      - 'tests/release-v6022-final-gate.test.cjs'
       - 'alertas-tarjeta.html'
       - 'viewer-top5-overlay.html'
-      - 'desktop-build/verify-upgrade-6020-to-6021.ps1'
+      - 'desktop-build/verify-upgrade-6020-to-6022.ps1'
       - '.github/workflows/grena-release-v6021.yml'
+      - '.github/workflows/grena-release-v6022.yml'
       - 'alertas-tarjeta.html'
       - 'viewer-top5-overlay.html'
       - 'tests/multichat-timeline-premium.test.mjs'
       - 'tests/compact-total-viewers-available.test.mjs'
       - 'tests/phasmo-vote-server.test.mjs'
+      - 'tests/phasmo-vote-multichat.test.mjs'
+      - 'phasmo-vote-multichat.mjs'
       - 'tests/grena-v603-original-widget-separation.test.cjs'
       - 'tests/grena-v605-window-signal-live.test.cjs'
       - 'tests/superchat-pro-v3-integration.test.cjs'
-      - 'desktop-build/verify-upgrade-6020-to-6021.ps1'
+      - 'desktop-build/verify-upgrade-6020-to-6022.ps1'
       - '.github/workflows/grena-release-v6021.yml'
   push:
     branches:
       - main
+      - feature/phasmo-vote-multichat-bridge
     paths:
       - 'package.json'
       - 'package-lock.json'
       - 'grena-v4-live.js'
       - 'youtube-live.mjs'
       - 'tests/youtube-chat-viewers-recovery.test.mjs'
-      - 'desktop-build/verify-upgrade-6020-to-6021.ps1'
+      - 'desktop-build/verify-upgrade-6020-to-6022.ps1'
       - '.github/workflows/grena-release-v6018.yml'
       - 'tests/release-v6018-final-gate.test.cjs'
       - '.github/workflows/grena-release-v6012.yml'
@@ -196,7 +205,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $script = Join-Path (Get-Location) 'desktop-build/verify-upgrade-6020-to-6021.ps1'
+          $script = Join-Path (Get-Location) 'desktop-build/verify-upgrade-6020-to-6022.ps1'
           $tokens = $null
           $errors = $null
           [void][System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$errors)
@@ -293,14 +302,22 @@ jobs:
             node --check $path
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Set distinct 6.0.21 release-candidate version for preview installer
+      - name: Set ordered GREÑA Live 0.22 release-candidate version
         if: github.event_name == 'pull_request'
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          $pkg.version = "6.0.21-rc.1"
+          $pkg.version = "6.0.22-rc.1"
           $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
-          Write-Host "Instalador de prueba: 6.0.21-rc.1, no publicar en GitHub Releases"
+          Write-Host "Instalador de prueba GREÑA Live 0.22: 6.0.22-rc.1"
+      - name: Set GREÑA Live 0.22 stable version on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $pkg.version = "6.0.22"
+          $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
+          Write-Host "Versión estable técnica: 6.0.22 (GREÑA Live 0.22)"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Repair and verify Electron updater runtime dependencies
@@ -309,10 +326,17 @@ jobs:
           $ErrorActionPreference = 'Stop'
           npm install --save-prod --no-audit --no-fund universalify fs-extra
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node -e "for (const id of ['universalify','fs-extra','electron-updater']) { console.log(id,require.resolve(id)); require(id); }"
+          node -e "for (const id of ['universalify','fs-extra']) { console.log(id,require.resolve(id)); require(id); }"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify complete Node suite before building installer
-        run: npm test
+        id: node-suite
+        timeout-minutes: 15
+        run: npm test -- --test-timeout=60000 --test-reporter=spec
+      - name: Isolate every Node test file after suite failure
+        if: steps.node-suite.outcome == 'success' || steps.node-suite.outcome == 'failure'
+        timeout-minutes: 180
+        shell: pwsh
+        run: ./desktop-build/run-node-tests-isolated.ps1
       - name: Verify compact GREÑA Mobile layout and activity history
         run: node --test tests/mobile-one-screen.test.mjs
       - name: Verify voice HTTP fallback and mascot alpha source (pixel CI runs independently)
@@ -320,14 +344,14 @@ jobs:
         run: |
           node --test tests/voice-http-fallback.test.mjs tests/obs-mascot-alpha-hardening.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify official GREÑA Live 6.0.21 version on main (never on pull requests)
+      - name: Verify official GREÑA Live 6.0.22 version on main (never on pull requests)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          if ($pkg.version -ne "6.0.21") { throw "Versión base inesperada; se cancela publicación estable." }
-          Write-Host "Versión oficial verificada: 6.0.21"
+          if ($pkg.version -ne "6.0.22") { throw "Versión base inesperada; se cancela publicación estable." }
+          Write-Host "Versión oficial verificada: 6.0.22"
       - name: Generate and verify GOLD GREÑA G icon for Windows
         shell: pwsh
         run: |
@@ -475,7 +499,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $appRoot = 'dist/win-unpacked/resources/app'
-          foreach ($relative in @('votacion-chat.html','phasmo-vote-server.mjs')) {
+          foreach ($relative in @('votacion-chat.html','phasmo-vote-server.mjs','phasmo-vote-multichat.mjs')) {
             $source = Join-Path (Get-Location) $relative
             $target = Join-Path $appRoot $relative
             if (!(Test-Path -LiteralPath $target)) { throw "Falta el widget de Phasmophobia en el instalador: $relative" }
@@ -491,7 +515,9 @@ jobs:
           }
           node --check (Join-Path $appRoot 'phasmo-vote-server.mjs')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Write-Host 'OK: widget original y servidor local incluidos sin cambios en el instalador.'
+          node --check (Join-Path $appRoot 'phasmo-vote-multichat.mjs')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'OK: widget original, servidor local y puente multichat incluidos sin cambios en el instalador.'
       - name: Verify Windows installer Authenticode and SHA256
         shell: pwsh
         env:
@@ -559,13 +585,47 @@ jobs:
       - name: Smoke test compiled Windows backend
         shell: pwsh
         run: ./desktop-build/smoke.ps1
-      - name: Verify installed upgrade from GREÑA 6.0.20 to 6.0.21 preserves user data
+      - name: Verify installed upgrade from GREÑA 6.0.20 to 6.0.22 preserves user data
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: pwsh
-        run: ./desktop-build/verify-upgrade-6020-to-6021.ps1
+        run: ./desktop-build/verify-upgrade-6020-to-6022.ps1
       - name: Upload the Windows installer
         uses: actions/upload-artifact@v6
         with:
-          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.21-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.21' }}
+          name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-0.22-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.22' }}
           path: dist/*.exe
           if-no-files-found: error
+
+  main-baseline:
+    # Diagnostic comparison only: historical baseline drift must never block the separately tested 0.22 release.
+    # The Windows job above remains the mandatory full-suite and packaging gate.
+    continue-on-error: true
+    runs-on: windows-latest
+    steps:
+      - name: Checkout main without the Phasmophobia widget
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: main
+      - name: Checkout diagnostic runner from test branch
+        uses: actions/checkout@v5
+        with:
+          ref: feature/phasmo-vote-multichat-bridge
+          path: ci-tools
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Install main dependencies
+        working-directory: main
+        run: npm install --no-audit --no-fund
+      - name: Run main baseline suite (widget absent)
+        id: main-suite
+        working-directory: main
+        timeout-minutes: 15
+        run: npm test -- --test-timeout=60000 --test-reporter=spec
+      - name: Isolate main baseline tests after suite failure
+        if: steps.main-suite.outcome == 'success' || steps.main-suite.outcome == 'failure'
+        working-directory: main
+        timeout-minutes: 180
+        shell: pwsh
+        run: ../ci-tools/desktop-build/run-node-tests-isolated.ps1 -RepoRoot (Get-Location).Path

@@ -134,7 +134,23 @@ if(!chatManagedByLauncher){
   await ensureChatServer();
   chatEnsureTimer=setInterval(()=>ensureChatServer().catch(()=>{}),3000);
 }
-function stopOwnedChat(){if(chatEnsureTimer)clearInterval(chatEnsureTimer);try{chatChild?.kill()}catch{};try{phasmoVoteServer?.close()}catch{}}
+let phasmoChatSocket=null,phasmoChatRetryTimer=null,phasmoChatStopped=false;
+function connectPhasmoMultichat(){
+  if(CLOUD_MODE||!phasmoVoteServer||phasmoChatStopped||phasmoChatSocket&&[WebSocket.OPEN,WebSocket.CONNECTING].includes(phasmoChatSocket.readyState))return;
+  const socket=new WebSocket('ws://127.0.0.1:8788/ws',{headers:{Origin:`http://127.0.0.1:${PORT}`,Host:'127.0.0.1:8788','x-grena-internal':BRIDGE_TOKEN}});
+  phasmoChatSocket=socket;
+  socket.on('open',()=>console.log('[Phasmophobia Votación] Multichat GREÑA conectado.'));
+  socket.on('message',raw=>{
+    let event;try{event=JSON.parse(String(raw))}catch{return}
+    if(event?.type!=='chat')return;
+    const accepted=phasmoVoteServer?.pushChatMessage?.(event);
+    if(accepted)console.log('[Phasmophobia Votación] Mensaje recibido desde multichat:',String(event.platform||'').toLowerCase());
+  });
+  const retry=()=>{if(phasmoChatSocket===socket)phasmoChatSocket=null;if(!phasmoChatStopped&&!phasmoChatRetryTimer){phasmoChatRetryTimer=setTimeout(()=>{phasmoChatRetryTimer=null;connectPhasmoMultichat()},2500);phasmoChatRetryTimer.unref?.()}};
+  socket.on('close',retry);socket.on('error',retry);
+}
+connectPhasmoMultichat();
+function stopOwnedChat(){phasmoChatStopped=true;if(phasmoChatRetryTimer)clearTimeout(phasmoChatRetryTimer);try{phasmoChatSocket?.close()}catch{};if(chatEnsureTimer)clearInterval(chatEnsureTimer);try{chatChild?.kill()}catch{};try{phasmoVoteServer?.close()}catch{}}
 function stopCamTunnelProcess(){try{camTunnelProcess?.kill()}catch{}}
 // No anulamos la terminación normal del proceso: limpiamos hijos y dejamos terminar Node.
 process.once('SIGINT',()=>{stopOwnedChat();stopCamTunnelProcess();process.exit(0)});
@@ -2500,8 +2516,11 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    if(!internalBridgeAllowed(req))return json(res,403,{ok:false,error:'Acceso interno no autorizado.'});
    const wanted=String(url.searchParams.get('profileId')||'');
    if(!activeUserId||!wanted||wanted!==activeUserId)return json(res,409,{ok:false,error:'Perfil de voz no coincide con la sesión GREÑA.'});
+   // Refresh the authenticated owner's role before deciding whether the local DPAPI Fish vault is available.
+   const owner=await licensing.ownerStatus(activeUserId);
    const fish=await licensing.getFishCredential(activeUserId);
-   return json(res,200,{ok:true,apiKey:fish.apiKey||null,permanentAccess:fish.permanentAccess===true,unavailable:fish.unavailable===true,ownerKeys:fish.permanentAccess===true?ownerFishKeys:[]});
+   const permanentAccess=fish.permanentAccess===true||owner.isOwner===true;
+   return json(res,200,{ok:true,apiKey:fish.apiKey||null,permanentAccess,unavailable:fish.unavailable===true,ownerKeys:permanentAccess?ownerFishKeys:[]});
  }
 
  // La página de administración está protegida por servidor, no solo oculta en el menú.
