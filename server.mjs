@@ -2516,8 +2516,11 @@ const server=http.createServer(async(req,res)=>{let url,pathname='/';try{if(!saf
    if(!internalBridgeAllowed(req))return json(res,403,{ok:false,error:'Acceso interno no autorizado.'});
    const wanted=String(url.searchParams.get('profileId')||'');
    if(!activeUserId||!wanted||wanted!==activeUserId)return json(res,409,{ok:false,error:'Perfil de voz no coincide con la sesión GREÑA.'});
+   // Refresh the authenticated owner's role before deciding whether the local DPAPI Fish vault is available.
+   const owner=await licensing.ownerStatus(activeUserId);
    const fish=await licensing.getFishCredential(activeUserId);
-   return json(res,200,{ok:true,apiKey:fish.apiKey||null,permanentAccess:fish.permanentAccess===true,unavailable:fish.unavailable===true,ownerKeys:fish.permanentAccess===true?ownerFishKeys:[]});
+   const permanentAccess=fish.permanentAccess===true||owner.isOwner===true;
+   return json(res,200,{ok:true,apiKey:fish.apiKey||null,permanentAccess,unavailable:fish.unavailable===true,ownerKeys:permanentAccess?ownerFishKeys:[]});
  }
 
  // La página de administración está protegida por servidor, no solo oculta en el menú.
