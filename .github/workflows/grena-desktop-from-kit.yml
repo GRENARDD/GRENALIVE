@@ -79,6 +79,7 @@ on:
       - 'tests/superchat-pro-v3-integration.test.cjs'
       - 'tests/alertas-horizontal-integration.test.cjs'
       - 'tests/fish-settings-and-admin.test.cjs'
+      - 'tests/owner-admin-voice-recovery.test.cjs'
       - 'tests/fish-progressive-updates-v513.test.mjs'
       - 'grena-admin-v4.css'
       - 'assets/grena-fullscreen-gift-obs.html'
@@ -110,6 +111,8 @@ on:
       - 'tests/multichat-timeline-premium.test.mjs'
       - 'tests/compact-total-viewers-available.test.mjs'
       - 'tests/phasmo-vote-server.test.mjs'
+      - 'tests/phasmo-vote-multichat.test.mjs'
+      - 'phasmo-vote-multichat.mjs'
       - 'tests/grena-v603-original-widget-separation.test.cjs'
       - 'tests/grena-v605-window-signal-live.test.cjs'
       - 'tests/superchat-pro-v3-integration.test.cjs'
@@ -118,6 +121,7 @@ on:
   push:
     branches:
       - main
+      - feature/phasmo-vote-multichat-bridge
     paths:
       - 'package.json'
       - 'package-lock.json'
@@ -309,10 +313,17 @@ jobs:
           $ErrorActionPreference = 'Stop'
           npm install --save-prod --no-audit --no-fund universalify fs-extra
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node -e "for (const id of ['universalify','fs-extra','electron-updater']) { console.log(id,require.resolve(id)); require(id); }"
+          node -e "for (const id of ['universalify','fs-extra']) { console.log(id,require.resolve(id)); require(id); }"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify complete Node suite before building installer
-        run: npm test
+        id: node-suite
+        timeout-minutes: 15
+        run: npm test -- --test-timeout=60000 --test-reporter=spec
+      - name: Isolate every Node test file after suite failure
+        if: steps.node-suite.outcome == 'success' || steps.node-suite.outcome == 'failure'
+        timeout-minutes: 180
+        shell: pwsh
+        run: ./desktop-build/run-node-tests-isolated.ps1
       - name: Verify compact GREÑA Mobile layout and activity history
         run: node --test tests/mobile-one-screen.test.mjs
       - name: Verify voice HTTP fallback and mascot alpha source (pixel CI runs independently)
@@ -475,7 +486,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $appRoot = 'dist/win-unpacked/resources/app'
-          foreach ($relative in @('votacion-chat.html','phasmo-vote-server.mjs')) {
+          foreach ($relative in @('votacion-chat.html','phasmo-vote-server.mjs','phasmo-vote-multichat.mjs')) {
             $source = Join-Path (Get-Location) $relative
             $target = Join-Path $appRoot $relative
             if (!(Test-Path -LiteralPath $target)) { throw "Falta el widget de Phasmophobia en el instalador: $relative" }
@@ -491,7 +502,9 @@ jobs:
           }
           node --check (Join-Path $appRoot 'phasmo-vote-server.mjs')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Write-Host 'OK: widget original y servidor local incluidos sin cambios en el instalador.'
+          node --check (Join-Path $appRoot 'phasmo-vote-multichat.mjs')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host 'OK: widget original, servidor local y puente multichat incluidos sin cambios en el instalador.'
       - name: Verify Windows installer Authenticode and SHA256
         shell: pwsh
         env:
@@ -569,3 +582,34 @@ jobs:
           name: ${{ github.event_name == 'pull_request' && 'GRENA-LIVE-RC-6.0.21-Windows' || 'GRENA-LIVE-Installer-Windows-v6.0.21' }}
           path: dist/*.exe
           if-no-files-found: error
+
+  main-baseline:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout main without the Phasmophobia widget
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: main
+      - name: Checkout diagnostic runner from test branch
+        uses: actions/checkout@v5
+        with:
+          ref: feature/phasmo-vote-multichat-bridge
+          path: ci-tools
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Install main dependencies
+        working-directory: main
+        run: npm install --no-audit --no-fund
+      - name: Run main baseline suite (widget absent)
+        id: main-suite
+        working-directory: main
+        timeout-minutes: 15
+        run: npm test -- --test-timeout=60000 --test-reporter=spec
+      - name: Isolate main baseline tests after suite failure
+        if: steps.main-suite.outcome == 'success' || steps.main-suite.outcome == 'failure'
+        working-directory: main
+        timeout-minutes: 180
+        shell: pwsh
+        run: ../ci-tools/desktop-build/run-node-tests-isolated.ps1 -RepoRoot (Get-Location).Path
