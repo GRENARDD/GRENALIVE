@@ -53,9 +53,9 @@ test('chat recovery is part of the 6.0.18 stable Windows build',()=>{
  assert.match(server,/WebcastEvent\.FOLLOW/);
 });
 
-test('6.0.20 PR preview does not run the official-only in-place Windows upgrade gate',()=>{
+test('0.22 PR preview does not run the official-only in-place Windows upgrade gate',()=>{
  const workflow=source('.github/workflows/grena-desktop-from-kit.yml');
  assert.match(workflow,/Verify installed upgrade from GREÑA 6\.0\.20 to 6\.0\.21 preserves user data\s*\n\s*if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
- assert.match(workflow,/Set distinct 6\.0\.21 release-candidate version for preview installer/);
+ assert.match(workflow,/Set distinct GREÑA Live 0\.22 release-candidate version for preview installer/);
  assert.match(workflow,/Verify official GREÑA Live 6\.0\.21 version on main/);
 });
