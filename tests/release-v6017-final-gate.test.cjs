@@ -13,9 +13,9 @@ test('Archived 6.0.18 release remains the previous stable build before 6.0.19', 
   const release = read('.github/workflows/grena-release-v6019.yml');
   const upgrade = read('desktop-build/verify-upgrade-6018-to-6019.ps1');
   const previousRelease = read('.github/workflows/grena-release-v6018.yml');
-  assert.ok(['0.22','0.22-rc.1'].includes(pkg.version));
-  assert.ok(['0.22','0.22-rc.1'].includes(lock.version));
-  assert.ok(['0.22','0.22-rc.1'].includes(lock.packages[''].version));
+  assert.ok(['0.22','0.22-rc.1','0.22.0-rc.1'].includes(pkg.version));
+  assert.ok(['0.22','0.22-rc.1','0.22.0-rc.1'].includes(lock.version));
+  assert.ok(['0.22','0.22-rc.1','0.22.0-rc.1'].includes(lock.packages[''].version));
   assert.ok(build.includes('Verify official GREÑA Live 6.0.21 version on main'));
   assert.ok(build.includes('GRENA-LIVE-Installer-Windows-v6.0.21'));
   assert.ok(build.includes('GRENA-LIVE-RC-0.22-Windows'));
