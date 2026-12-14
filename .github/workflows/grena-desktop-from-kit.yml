@@ -303,9 +303,9 @@ jobs:
         shell: pwsh
         run: |
           $pkg = Get-Content package.json -Raw -Encoding UTF8 | ConvertFrom-Json
-          $pkg.version = "0.22-rc.1"
+          $pkg.version = "0.22.0-rc.1"
           $pkg | ConvertTo-Json -Depth 80 | Set-Content package.json -Encoding utf8
-          Write-Host "Instalador de prueba: 0.22-rc.1, no publicar en GitHub Releases"
+          Write-Host "Instalador de prueba: 0.22.0-rc.1, no publicar en GitHub Releases"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Repair and verify Electron updater runtime dependencies
