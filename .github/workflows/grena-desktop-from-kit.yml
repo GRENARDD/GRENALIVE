@@ -103,6 +103,8 @@ on:
       - 'desktop-build/verify-upgrade-6020-to-6022.ps1'
       - 'desktop-build/test-obs-alert-cam-tiktok.cjs'
       - 'tests/release-v6018-final-gate.test.cjs'
+      - 'tests/release-5129.test.cjs'
+      - 'tests/release-v6022-final-gate.test.cjs'
       - 'alertas-tarjeta.html'
       - 'viewer-top5-overlay.html'
       - 'desktop-build/verify-upgrade-6020-to-6022.ps1'
