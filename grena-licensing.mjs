@@ -106,16 +106,30 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
      return result;
    }finally{clearTimeout(timer)}
  }
+ const OWNER_STATUS_CACHE_MS=30000;
  async function ownerStatus(userId){
-   if(cloud||!remoteUrl)return {isOwner:false,configured:false,registered:false};
-   const c=await getCached(userId);if(!c?.token)return {isOwner:false,configured:false,registered:false};
+   if(cloud)return {isOwner:false,isAdmin:false,configured:false,registered:false};
+   const c=await getCached(userId);
+   if(!c?.token)return {isOwner:false,isAdmin:false,configured:false,registered:false};
+   const cachedOwner=c.permanentAccess===true;
+   const cachedAdmin=c.administratorAccess===true||cachedOwner;
+   const cached={isOwner:cachedOwner,isAdmin:cachedAdmin,permanentAccess:cachedOwner,
+     configured:cachedOwner||cachedAdmin,registered:true,cached:true};
+   // Keep the last Cloudflare-verified owner role available during a short outage.
+   // Admin mutations still pass through Cloudflare's own authorization checks.
+   if(!remoteUrl)return cached;
+   const checkedAt=Number(c.ownerStatusCheckedAt||0);
+   if(checkedAt>0&&Date.now()-checkedAt<OWNER_STATUS_CACHE_MS)return cached;
    try{
      const result=await fetchCentral('/api/license/owner/status','GET',undefined,c.token);
      // Only the authenticated Cloudflare service may assign administrator access.
      const isAdmin=result.isOwner===true||result.isAdmin===true||result.role==='admin'||result.role==='administrator';
-     await updateCached(userId,{permanentAccess:result.isOwner===true,administratorAccess:isAdmin});
+     await updateCached(userId,{permanentAccess:result.isOwner===true,administratorAccess:isAdmin,ownerStatusCheckedAt:Date.now()});
      return {...result,isAdmin,registered:true};
-   }catch{return {isOwner:false,isAdmin:false,configured:false,registered:!!c.token}}
+   }catch{
+     await updateCached(userId,{ownerStatusCheckedAt:Date.now()}).catch(()=>{});
+     return {...cached,cached:true,offline:true};
+   }
  }
  async function isOwner(userId){return (await ownerStatus(userId)).isOwner===true}
  async function isAdministrator(userId){return (await ownerStatus(userId)).isAdmin===true}
@@ -153,6 +167,7 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
    await updateCached(localUserId,{
      connected:true,token:result.token,centralUserId:String(result.user.id||old?.centralUserId||''),
      license:result.license||null,permanentAccess:result.permanentAccess===true,
+     administratorAccess:result.permanentAccess===true,ownerStatusCheckedAt:Date.now(),
      lastValidatedAt:Date.now(),syncError:''
    });
  }
@@ -180,7 +195,9 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
    const local=await getCached(userId);if(!local?.token)return;
    try{
      const r=await callCloud('/api/license/heartbeat',{deviceId:installId},local.token);
-     await updateCached(userId,{connected:true,license:r.license,permanentAccess:r.permanentAccess===true,lastValidatedAt:Date.now(),syncError:''});
+     const owner=r.permanentAccess===true;
+     await updateCached(userId,{connected:true,license:r.license,permanentAccess:owner,administratorAccess:owner,
+       ownerStatusCheckedAt:Date.now(),lastValidatedAt:Date.now(),syncError:''});
    }catch(e){await updateCached(userId,{connected:false,syncError:String(e.message||e).slice(0,180)}).catch(()=>{})}
  }
  function localAllowed(local){
@@ -222,9 +239,10 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
    return true;
  }
  async function getFishCredential(userId){
-   if(cloud||!remoteUrl||!userId)return {configured:false,apiKey:null,permanentAccess:false};
+   if(cloud||!userId)return {configured:false,apiKey:null,permanentAccess:false};
    const c=await getCached(userId),owner=c?.permanentAccess===true&&!!c?.token;
-   if(!c?.token)return {configured:false,apiKey:null,permanentAccess:owner};
+   if(!c?.token)return {configured:false,apiKey:null,permanentAccess:false};
+   if(!remoteUrl)return {configured:false,apiKey:null,permanentAccess:owner,unavailable:true};
    const backup=owner?null:await ownFishBackup(userId,c);
    try{
      const remoteKey=await fishCloudRead(c);
@@ -464,7 +482,12 @@ export async function makeLicensing({cloud,dataDir,profileFile,activeUser,readBo
        return reply(res,200,{ok:true,configured:false,source:'none'}),true;
      }
      if(pathname==='/api/license/status'&&req.method==='GET'){
-       const c=await getCached(u.id);
+       let c=await getCached(u.id);
+       // Refresh stale central ownership/license state when the creator opens Mi licencia.
+       if(c?.token&&remoteUrl&&(c.connected!==true||Date.now()-Number(c.lastValidatedAt||0)>45000)){
+         await heartbeat(u.id).catch(()=>{});
+         c=await getCached(u.id);
+       }
        return reply(res,200,{ok:true,registered:!!c?.token,connected:!!c?.connected,license:c?.license||null,allowed:localAllowed(c),permanentAccess:c?.permanentAccess===true,isAdmin:c?.administratorAccess===true,syncError:remoteUrl?(c?.syncError||''):'Cloudflare aún no está configurado por el administrador.',lastValidatedAt:c?.lastValidatedAt||null}),true;
      }
      if(pathname==='/api/license/refresh'&&req.method==='POST'){
