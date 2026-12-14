@@ -4,11 +4,11 @@ const {readFileSync}=require('node:fs'),{join}=require('node:path');
 const src=file=>readFileSync(join(__dirname,'..',file),'utf8');
 test('5.1.29 uses a unique artifact and does not silently publish a tag build',()=>{
  const flow=src('.github/workflows/grena-desktop-from-kit.yml');
- assert.match(flow,/Verify official GREÑA Live 6\.0\.21 version on main/);
- assert.match(flow,/GRENA-LIVE-Installer-Windows-v6\.0\.21/);
+ assert.match(flow,/Verify official GREÑA Live 6\.0\.22 version on main/);
+ assert.match(flow,/GRENA-LIVE-Installer-Windows-v6\.0\.22/);
  assert.match(flow,/electron-builder --win nsis --x64 --publish never/);
  assert.doesNotMatch(flow,/electron-builder --win nsis --x64 --publish always/);
- assert.match(flow,/verify-upgrade-6020-to-6021\.ps1/);
+ assert.match(flow,/verify-upgrade-6020-to-6022\.ps1/);
  assert.match(flow,/Language\.Parser\]::ParseFile/);
  assert.match(src('desktop-build/verify-upgrade-5112-to-5113.ps1'),/OK \$\{stage\}: perfil/);
 });
@@ -46,7 +46,6 @@ test('release 5.1.19 requires successful build at current commit and owner still
  assert.match(worker,/api\/updates\/latest\.yml/);
  assert.match(worker,/published_version=draft_version/);
 });
-
 test('v5.1.15 gate upgrades 5.1.14 without losing private account and Fish data',()=>{
  const flow=src('.github/workflows/grena-desktop-from-kit.yml');
  const script=src('desktop-build/verify-upgrade-5114-to-5115.ps1');
@@ -60,7 +59,6 @@ test('v5.1.15 gate upgrades 5.1.14 without losing private account and Fish data'
  assert.match(flow,/assets\/grena-mascot-alerts\.html/);
  assert.match(flow,/assets\/grenito-original-alerts\.html/);
 });
-
 test('v5.1.16 historical upgrade gate installed over v5.1.15 and preserved account and Fish data',()=>{
  const script=src('desktop-build/verify-upgrade-5115-to-5116.ps1');
  const historicalRelease=src('.github/workflows/grena-release-v5116.yml');
@@ -72,7 +70,6 @@ test('v5.1.16 historical upgrade gate installed over v5.1.15 and preserved accou
  assert.match(historicalRelease,/VERSION: '5\.1\.16'/);
  assert.match(historicalRelease,/git rev-parse HEAD/);
 });
-
 test('v5.1.17 upgrade gate installs over v5.1.16 without losing account, Fish or connection data',()=>{
  const script=src('desktop-build/verify-upgrade-5116-to-5117.ps1');
  const flow=src('.github/workflows/grena-desktop-from-kit.yml');
@@ -81,11 +78,9 @@ test('v5.1.17 upgrade gate installs over v5.1.16 without losing account, Fish or
  assert.match(script,/Get-FileHash -Algorithm SHA256/);
  assert.match(script,/Assert-ProfilePreserved '5\.1\.16'/);
  assert.match(script,/Assert-ProfilePreserved '5\.1\.17'/);
- assert.match(flow,/verify-upgrade-6020-to-6021\.ps1/);
- assert.match(flow,/Verify official GREÑA Live 6\.0\.21 version on main/);
+ assert.match(flow,/verify-upgrade-6020-to-6022\.ps1/);
+ assert.match(flow,/Verify official GREÑA Live 6\.0\.22 version on main/);
 });
-
-
 test('v5.1.23 installs over official v5.1.17 while preserving profiles, Fish and connections',()=>{
  const flow=src('.github/workflows/grena-desktop-from-kit.yml');
  const script=src('desktop-build/verify-upgrade-5117-to-5123.ps1');
@@ -95,8 +90,8 @@ test('v5.1.23 installs over official v5.1.17 while preserving profiles, Fish and
  assert.match(script,/Assert-ProfilePreserved '5\.1\.17'/);
  assert.match(script,/Assert-ProfilePreserved '5\.1\.23'/);
  assert.match(script,/Get-FileHash -Algorithm SHA256/);
- assert.match(flow,/verify-upgrade-6020-to-6021\.ps1/);
- assert.match(flow,/Verify official GREÑA Live 6\.0\.21 version on main/);
+ assert.match(flow,/verify-upgrade-6020-to-6022\.ps1/);
+ assert.match(flow,/Verify official GREÑA Live 6\.0\.22 version on main/);
  assert.match(release,/VERSION: '5\.1\.23'/);
  assert.match(release,/git rev-parse HEAD/);
  assert.match(release,/gh release create/);
