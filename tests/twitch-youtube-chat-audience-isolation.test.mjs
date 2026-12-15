@@ -29,3 +29,12 @@ test('Unavailable YouTube API reads eventually expire rather than pinning a stal
  assert.match(bridge,/youtubeViewerReadAt\.delete\(videoId\)/);
  assert.match(bridge,/youtubeViewerReadAt\.clear\(\)/);
 });
+test('Twitch viewer counter falls back to an app access token when IRC chat has no user OAuth session',()=>{
+ assert.match(server,/async function getTwitchAppAccessToken\(\)/);
+ assert.match(server,/grant_type:'client_credentials'/);
+ const counter=server.split('async function refreshCounterTwitch')[1]?.split('async function connectCounterTwitch')[0];
+ assert.ok(counter,'dedicated Twitch counter exists');
+ assert.match(counter,/let usingAppToken=!token/);
+ assert.match(counter,/getTwitchAppAccessToken\(\)/);
+ assert.match(counter,/twitchAppAccess='';twitchAppAccessExpiresAt=0/);
+});
