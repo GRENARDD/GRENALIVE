@@ -1517,6 +1517,28 @@ async function connectCounterTikTok(input){
  return {username,initial:viewers.tiktok,shared:true,pending:!bridgeRuntime.tiktok};
 }
 let twitchCounterLastError='';
+let twitchAppAccess='',twitchAppAccessExpiresAt=0,twitchAppAccessPending=null;
+async function getTwitchAppAccessToken(){
+ if(twitchAppAccess&&Date.now()<twitchAppAccessExpiresAt-60000)return twitchAppAccess;
+ if(twitchAppAccessPending)return twitchAppAccessPending;
+ twitchAppAccessPending=(async()=>{
+  if(!oauthConfig.twitch?.clientId&&AUTH_SERVICE_URL)await loadAuthServiceConfig();
+  const clientId=String(oauthConfig.twitch?.clientId||'').trim();
+  const clientSecret=String(oauthConfig.twitch?.clientSecret||'').trim();
+  if(!clientId||!clientSecret)throw Error('El contador de Twitch necesita el Client ID y Client Secret de la aplicación. El chat IRC puede seguir funcionando sin esas credenciales.');
+  const response=await fetch('https://id.twitch.tv/oauth2/token',{
+   method:'POST',
+   headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},
+   body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,grant_type:'client_credentials'})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.access_token)throw Error(data.error_description||data.message||data.error||`Twitch app OAuth HTTP ${response.status}`);
+  twitchAppAccess=data.access_token;
+  twitchAppAccessExpiresAt=Date.now()+Math.max(60,Number(data.expires_in||3600))*1000;
+  return twitchAppAccess;
+ })();
+ try{return await twitchAppAccessPending}finally{twitchAppAccessPending=null}
+}
 function markTwitchViewerUnavailable(source){
  const meta=viewerMeta.twitch;
  meta.source=String(source||'Twitch Helix · contador no disponible');
@@ -1532,17 +1554,26 @@ async function refreshCounterTwitch({strict=false}={}){
   counterTwitchRefreshing=true;
   try{
     let token=savedAuth.twitch?.access_token||twitchCfg?.token;
-    if(!token)throw Error('Para contar espectadores de Twitch, vincula tu cuenta de Twitch en GREÑA > Conexiones.');
+    let usingAppToken=!token;
+    if(!token)token=await getTwitchAppAccessToken();
     const request=async(t,path)=>twitchHelix(path,{token:t});
     const path=`/streams?user_login=${encodeURIComponent(login)}`;
     let data;
     try{data=await request(token,path)}
     catch(e){
-      if(!/401|unauthorized|invalid.*(oauth|token)|token.*(invalid|expired)/i.test(String(e?.message||e))||!savedAuth.twitch?.refresh_token)throw e;
-      await maintainTwitchAuth();
-      token=savedAuth.twitch?.access_token||twitchCfg?.token;
-      if(!token)throw Error('La autorización de Twitch venció. Vuelve a vincular Twitch en GREÑA.');
-      data=await request(token,path);
+      const unauthorized=/401|unauthorized|invalid.*(oauth|token)|token.*(invalid|expired)/i.test(String(e?.message||e));
+      if(!unauthorized)throw e;
+      if(usingAppToken){
+        twitchAppAccess='';twitchAppAccessExpiresAt=0;
+        token=await getTwitchAppAccessToken();
+        data=await request(token,path);
+      }else{
+        if(!savedAuth.twitch?.refresh_token)throw e;
+        await maintainTwitchAuth();
+        token=savedAuth.twitch?.access_token||twitchCfg?.token;
+        if(!token)throw Error('La autorización de Twitch venció. Vuelve a vincular Twitch en GREÑA.');
+        data=await request(token,path);
+      }
     }
     let stream=data?.data?.[0];
     // Helix a veces devuelve un stream vacío por login, aunque el canal sí está LIVE.
