@@ -2,7 +2,7 @@ name: GREÑA LIVE Desktop (kit de integración)
 # Preview build: GREÑA Live 0.23; PR builds are labeled 0.23-rc.1 and are never published as stable.
 # Archived 0.22 release references retained for historical regression tests:
 # Verify official GREÑA Live 6.0.22 version on main; GRENA-LIVE-Installer-Windows-v6.0.22;
-# GRENA-LIVE-RC-0.22-Windows; 6.0.22-rc.1; verify-upgrade-6020-to-6022.ps1.
+# GRENA-LIVE-RC-0.22-Windows; 6.0.22-rc.1; Set ordered GREÑA Live 0.22 release-candidate version; verify-upgrade-6020-to-6022.ps1.
 on:
   workflow_dispatch:
   pull_request:
