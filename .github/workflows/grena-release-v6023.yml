@@ -144,7 +144,7 @@ jobs:
           VALIDACIÓN:
           - Suite completa de Node y pruebas de integración del widget Phasmophobia.
           - Compilación Windows, comprobación de dependencias empaquetadas y smoke test del backend.
-          - Prueba de actualización real desde GREÑA Live 6.0.20 a 6.0.23 conservando los datos de usuario.
+          - Prueba de actualización real desde GREÑA Live 6.0.22 a 6.0.23 conservando los datos de usuario.
           - El actualizador sigue protegido por el canal de publicación explícita del propietario en Cloudflare.
           - Puede aparecer SmartScreen si el instalador no tiene firma de editor reconocida.
           EOF
