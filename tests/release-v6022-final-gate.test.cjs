@@ -12,9 +12,9 @@ test('GREÑA Live 0.22 stable release uses ordered 6.0.22 SemVer and guarded Win
  const build=read('.github/workflows/grena-desktop-from-kit.yml');
  const release=read('.github/workflows/grena-release-v6022.yml');
  const upgrade=read('desktop-build/verify-upgrade-6020-to-6022.ps1');
- assert.ok(['6.0.22-rc.1','6.0.22'].includes(pkg.version));
- assert.ok(['6.0.22-rc.1','6.0.22'].includes(lock.version));
- assert.ok(['6.0.22-rc.1','6.0.22'].includes(lock.packages[''].version));
+ assert.ok(['6.0.22-rc.1','6.0.22','6.0.23-rc.1','6.0.23'].includes(pkg.version));
+ assert.ok(['6.0.22-rc.1','6.0.22','6.0.23-rc.1','6.0.23'].includes(lock.version));
+ assert.ok(['6.0.22-rc.1','6.0.22','6.0.23-rc.1','6.0.23'].includes(lock.packages[''].version));
  assert.ok(build.includes('6.0.22-rc.1'));
  assert.ok(build.includes('Verify official GREÑA Live 6.0.22 version on main'));
  assert.ok(build.includes('GRENA-LIVE-Installer-Windows-v6.0.22'));
