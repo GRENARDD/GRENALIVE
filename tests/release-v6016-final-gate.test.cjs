@@ -14,7 +14,7 @@ test('6.0.16 historical release remains archived with original OBS Super Chat wi
   const widget = read('superchat-pro-v3.html');
   const horizontal = read('alertas-horizontal-pro.html');
   const overlay = read('multichat-overlay.html');
-  assert.ok(['0.22','0.22-rc.1','0.22.0-rc.1','6.0.21','6.0.22-rc.1','6.0.22'].includes(pkg.version));
+  assert.ok(['0.22','0.22-rc.1','0.22.0-rc.1','6.0.21','6.0.22-rc.1','6.0.22','6.0.23-rc.1','6.0.23'].includes(pkg.version));
   assert.ok(build.includes('Verify official GREÑA Live 6.0.22 version on main'));
   assert.ok(build.includes('GRENA-LIVE-Installer-Windows-v6.0.22'));
   assert.ok(release.includes("VERSION: '6.0.16'"));

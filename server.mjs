@@ -1668,7 +1668,16 @@ async function refreshTwitchViewers(){
     }
   }finally{twitchViewerRefreshing=false}
 }
-function startTwitchViewerPolling(){if(twitchViewerTimer)clearInterval(twitchViewerTimer);refreshTwitchViewers();twitchViewerTimer=setInterval(refreshTwitchViewers,5000)}
+function startTwitchViewerPolling(){
+ if(twitchViewerTimer){clearInterval(twitchViewerTimer);twitchViewerTimer=null}
+ // Use the dedicated login-based counter with the already-authorized user token.
+ // Prefer the explicitly configured counter channel; otherwise use the authorized account.
+ const target=autoPrefs.counterTwitchEnabled&&autoPrefs.counterTwitch
+  ? autoPrefs.counterTwitch
+  : (twitchCfg?.login||'');
+ if(!target)return;
+ connectCounterTwitch(target).catch(e=>console.warn('Twitch viewer counter:',e?.message||e));
+}
 async function startTwitch(token){const cfg={token};const me=await twitchHelix('/users',cfg);if(!me.data?.[0])throw Error('No se pudo leer la cuenta de Twitch.');cfg.userId=me.data[0].id;cfg.login=me.data[0].login||me.data[0].display_name;cfg.displayName=me.data[0].display_name||cfg.login;twitchCfg=cfg;savedAuth.twitch={...(savedAuth.twitch||{}),login:cfg.login,displayName:cfg.displayName,userId:cfg.userId};await persistAuth();setStatus('twitch',false,`${cfg.displayName} · autorizando eventos…`,cfg.displayName);await syncCreatorAccount('twitch',cfg.login).catch(()=>{});openTwitchWS();startTwitchViewerPolling();startTwitchValidation();refreshTwitchGiftCatalog(true).catch(e=>console.warn('Catálogo Twitch:',e?.message||e))}
 async function twitchUserByLogin(login,cfg=twitchCfg){
  if(!cfg?.token)throw Error('Conecta tu cuenta de Twitch en GREÑA para moderar.');
